@@ -1,1 +1,212 @@
-IiIiU3Rvcnlib2FyZCBnZW5lcmF0aW9uIOKAlCBkZXRlcm1pbmlzdGljLCBvZmZsaW5lLCB6ZXJvIGRlcGVuZGVuY2llcy4KClR1cm5zIGEgb25lLWxpbmUgaWRlYSBpbnRvIGEgc2hvdC1ieS1zaG90IHN0b3J5Ym9hcmQgZm9yIEFJIHZpZGVvIHRvb2xzOgp2aXN1YWwgcHJvbXB0LCBuZWdhdGl2ZSBwcm9tcHQsIGNhbWVyYSwgZHVyYXRpb24gYW5kIGFuIEVuZ2xpc2ggdm9pY2VvdmVyCmxpbmUgZm9yIGV2ZXJ5IHNob3QuIE5vIG5ldHdvcmssIG5vIEFQSSBrZXksIG5vIG1vZGVsIGRvd25sb2FkLgoKdjAuMjogMTAgYmlsaW5ndWFsIGdlbnJlcywgcGxhdGZvcm0gcHJlc2V0cywgdXAgdG8gMTAgYmVhdHMuCiIiIgpmcm9tIF9fZnV0dXJlX18gaW1wb3J0IGFubm90YXRpb25zCgppbXBvcnQgcmUKZnJvbSBkYXRhY2xhc3NlcyBpbXBvcnQgZGF0YWNsYXNzLCBhc2RpY3QKCkdFTlJFUzogZGljdFtzdHIsIGRpY3RdID0gewogICAgImhlYWxpbmciOiB7CiAgICAgICAgImtleXMiOiBbImhlYWxpbmciLCAiY296eSIsICJjYWxtIiwgIuayu+aEiCIsICLmuKnppqgiLCAi5pel5bi4Il0sCiAgICAgICAgInN0eWxlIjogInNvZnQgbmF0dXJhbCBsaWdodCwgd2FybSBwYXN0ZWwgcGFsZXR0ZSwgZ2VudGxlIHNsb3cgbW90aW9uIiwKICAgICAgICAiY2FtZXJhIjogWyJzbG93IHB1c2gtaW4iLCAiZ2VudGxlIHBhbiIsICJzdGF0aWMgd2lkZSBzaG90Il0sCiAgICAgICAgIm11c2ljIjogInNvZnQgcGlhbm8gYW5kIGFtYmllbnQgcGFkcywgbG93IHZvbHVtZSIsCiAgICB9LAogICAgImNvbWVkeSI6IHsKICAgICAgICAia2V5cyI6IFsiZnVubnkiLCAiY29tZWR5IiwgIuaQnueskSIsICLlub3pu5giLCAi5qKXIiwgImZ1biJdLAogICAgICAgICJzdHlsZSI6ICJicmlnaHQgZGF5bGlnaHQsIGV4YWdnZXJhdGVkIGV4cHJlc3Npb25zLCBxdWljayBjdXRzIiwKICAgICAgICAiY2FtZXJhIjogWyJxdWljayB6b29tLWluIiwgIndoaXAgcGFuIiwgImNsb3NlLXVwIHJlYWN0aW9uIHNob3QiXSwKICAgICAgICAibXVzaWMiOiAicGxheWZ1bCBwaXp6aWNhdG8sIGNvbWljIHRpbWluZyBwYXVzZXMiLAogICAgfSwKICAgICJlcGljIjogewogICAgICAgICJrZXlzIjogWyJlcGljIiwgImhlcm8iLCAiYmF0dGxlIiwgIuWPsuivlyIsICLoi7Hpm4QiLCAi5oiY5paXIl0sCiAgICAgICAgInN0eWxlIjogImNpbmVtYXRpYyBjb250cmFzdCwgZHJhbWF0aWMgcmltIGxpZ2h0LCBsb3cgYW5nbGUiLAogICAgICAgICJjYW1lcmEiOiBbImxvdy1hbmdsZSBkb2xseSIsICJzbG93IG9yYml0IiwgImNyYW5lIHJldmVhbCJdLAogICAgICAgICJtdXNpYyI6ICJvcmNoZXN0cmFsIHN3ZWxsLCBkZWVwIGRydW1zIiwKICAgIH0sCiAgICAicm9tYW5jZSI6IHsKICAgICAgICAia2V5cyI6IFsibG92ZSIsICJyb21hbmNlIiwgImRhdGUiLCAi54ix5oOFIiwgIue6puS8miIsICLmtarmvKsiXSwKICAgICAgICAic3R5bGUiOiAiZ29sZGVuIGhvdXIsIHNoYWxsb3cgZGVwdGggb2YgZmllbGQsIGRyZWFteSBib2tlaCIsCiAgICAgICAgImNhbWVyYSI6IFsib3Zlci10aGUtc2hvdWxkZXIiLCAic2xvdyB0cmFja2luZyBzaG90IiwgInR3by1zaG90IGNsb3NlLXVwIl0sCiAgICAgICAgIm11c2ljIjogIndhcm0gc3RyaW5ncyBhbmQgc29mdCBndWl0YXIiLAogICAgfSwKICAgICJwcm9kdWN0IjogewogICAgICAgICJrZXlzIjogWyJwcm9kdWN0IiwgImFkIiwgImNvbW1lcmNpYWwiLCAic2VsbCIsICLkuqflk4EiLCAi5bm/5ZGKIiwgIuW4pui0pyIsICLnp43ojYkiXSwKICAgICAgICAic3R5bGUiOiAiY2xlYW4gc3R1ZGlvIGxpZ2h0LCBoZXJvIHByb2R1Y3Qgc2hvdCwgY3Jpc3AgcmVmbGVjdGlvbnMsIGJyYW5kIHBhbGV0dGUiLAogICAgICAgICJjYW1lcmEiOiBbIjM2MCBvcmJpdCBwcm9kdWN0IHNob3QiLCAibWFjcm8gZGV0YWlsIGNsb3NlLXVwIiwgImhhbmRzLW9uIGRlbW8gc2hvdCJdLAogICAgICAgICJtdXNpYyI6ICJ1cGJlYXQgbGlnaHQgZWxlY3Ryb25pYywgY29uZmlkZW50IGJlYXQiLAogICAgfSwKICAgICJlZHVjYXRpb24iOiB7CiAgICAgICAgImtleXMiOiBbImhvdyB0byIsICJ0dXRvcmlhbCIsICJsZWFybiIsICJleHBsYWluIiwgIuaVmeeoiyIsICLmlZnlraYiLCAi56eR5pmuIiwgIuiusuinoyJdLAogICAgICAgICJzdHlsZSI6ICJicmlnaHQgZXZlbiBsaWdodCwgY2xlYXIgZGlhZ3JhbXMsIHJlYWRhYmxlIHRleHQgc3BhY2UsIHN0ZXAtYnktc3RlcCBmcmFtaW5nIiwKICAgICAgICAiY2FtZXJhIjogWyJ0b3AtZG93biBmbGF0IGxheSIsICJtZWRpdW0gZXhwbGFpbmVyIHNob3QiLCAic2NyZWVuLWFuZC1oYW5kcyBzaG90Il0sCiAgICAgICAgIm11c2ljIjogIm5ldXRyYWwgYmFja2dyb3VuZCBsb29wLCB2b2ljZW92ZXIgZmlyc3QiLAogICAgfSwKICAgICJ0cmF2ZWwiOiB7CiAgICAgICAgImtleXMiOiBbInRyYXZlbCIsICJ0cmlwIiwgInZsb2ciLCAiY2l0eSIsICLml4XooYwiLCAi5peF5ri4IiwgIuaOouW6lyIsICLln47luIIiXSwKICAgICAgICAic3R5bGUiOiAidml2aWQgbG9jYXRpb24gY29sb3VyLCBnb2xkZW4gZGF5bGlnaHQsIHNlbnNlIG9mIHBsYWNlLCBsb2NhbCBkZXRhaWwiLAogICAgICAgICJjYW1lcmEiOiBbImRyb25lLXN0eWxlIGVzdGFibGlzaGluZyBzaG90IiwgIndhbGtpbmcgUE9WIiwgImxhbmRtYXJrIHJldmVhbCBwYW4iXSwKICAgICAgICAibXVzaWMiOiAibGlnaHQgYWNvdXN0aWMgdHJhdmVsIGdyb292ZSIsCiAgICB9LAogICAgImhvcnJvciI6IHsKICAgICAgICAia2V5cyI6IFsiaG9ycm9yIiwgInNjYXJ5IiwgImdob3N0IiwgIuaBkOaAliIsICLmg4rmgpoiLCAi6ay8Il0sCiAgICAgICAgInN0eWxlIjogImxvdy1rZXkgbGlnaHQsIGRlZXAgc2hhZG93cywgZGVzYXR1cmF0ZWQgcGFsZXR0ZSwgdW5lYXN5IHN0aWxsbmVzcyIsCiAgICAgICAgImNhbWVyYSI6IFsic2xvdyBjcmVlcC1pbiIsICJoYW5kaGVsZCBzdWJ0bGUgc2hha2UiLCAiZG9vcndheSBmcmFtaW5nIl0sCiAgICAgICAgIm11c2ljIjogImRpc3NvbmFudCBzdHJpbmdzLCBzdWItYmFzcyBkcm9uZSwgc2lsZW5jZSBiZWZvcmUgc2NhcmVzIiwKICAgIH0sCiAgICAia2lkcyI6IHsKICAgICAgICAia2V5cyI6IFsia2lkcyIsICJjaGlsZHJlbiIsICJjYXJ0b29uIGZvciBraWRzIiwgIuWEv+erpSIsICLkurLlrZAiLCAi5a6d5a6dIl0sCiAgICAgICAgInN0eWxlIjogImJyaWdodCBzYXR1cmF0ZWQgY29sb3Vycywgcm91bmRlZCBzaGFwZXMsIGZyaWVuZGx5IGZhY2VzLCBzYWZlIGFuZCBjaGVlcmZ1bCIsCiAgICAgICAgImNhbWVyYSI6IFsiZXllLWxldmVsIGZyaWVuZGx5IHNob3QiLCAiZ2VudGxlIGJvdW5jZSBtb3ZlIiwgImdyb3VwIHdpZGUgc2hvdCJdLAogICAgICAgICJtdXNpYyI6ICJjaGVlcmZ1bCB1a3VsZWxlIGFuZCB4eWxvcGhvbmUiLAogICAgfSwKICAgICJ0ZWNoIjogewogICAgICAgICJrZXlzIjogWyJ0ZWNoIiwgImFpIiwgInNvZnR3YXJlIiwgImFwcCIsICLnp5HmioAiLCAi6L2v5Lu2IiwgIuaVsOeggSIsICLor4TmtYsiXSwKICAgICAgICAic3R5bGUiOiAic2xlZWsgbW9kZXJuIHNldCwgbmVvbiBhY2NlbnQgbGlnaHQsIGNsZWFuIFVJIGNsb3NlLXVwcyIsCiAgICAgICAgImNhbWVyYSI6IFsic2NyZWVuIGNsb3NlLXVwIiwgIm92ZXItZGVzayB0cmFja2luZyIsICJwcmVzZW50ZXIgbWVkaXVtIHNob3QiXSwKICAgICAgICAibXVzaWMiOiAibWluaW1hbCBlbGVjdHJvbmljIHB1bHNlIiwKICAgIH0sCn0KREVGQVVMVF9HRU5SRSA9IHsKICAgICJzdHlsZSI6ICJjaW5lbWF0aWMsIGNsZWFuIGNvbXBvc2l0aW9uLCBjb25zaXN0ZW50IGNoYXJhY3RlcnMiLAogICAgImNhbWVyYSI6IFsiZXN0YWJsaXNoaW5nIHdpZGUgc2hvdCIsICJtZWRpdW0gc2hvdCIsICJjbG9zZS11cCJdLAogICAgIm11c2ljIjogImZpdHRpbmcgYmFja2dyb3VuZCBtdXNpYywgYmFsYW5jZWQgbWl4IiwKfQpQTEFURk9STVM6IGRpY3Rbc3RyLCBkaWN0XSA9IHsKICAgICJzaG9ydCI6IHsiYXNwZWN0X3JhdGlvIjogIjk6MTYiLCAibm90ZSI6ICJWZXJ0aWNhbCBzaG9ydCBwbGF0Zm9ybTogaG9vayBpbiBmaXJzdCAxcywga2VlcCBmYWNlcyBjZW50cmUtc2FmZSwgY2FwdGlvbnMgb24uIn0sCiAgICAiZG91eWluIjogeyJhc3BlY3RfcmF0aW8iOiAiOToxNiIsICJub3RlIjogIuaKlumfsy9UaWtUb2s6IOWJjTHnp5LlvLrpkqnlrZDvvIzlrZfluZXluLjlvIDvvIznu5PlsL7nlZnkupLliqjpl67popjjgIIifSwKICAgICJ0aWt0b2siOiB7ImFzcGVjdF9yYXRpbyI6ICI5OjE2IiwgIm5vdGUiOiAiVGlrVG9rL1JlZWxzL1Nob3J0czogaG9vayBpbiBmaXJzdCAxcywgY2FwdGlvbnMgb24sIGxvb3BhYmxlIGVuZGluZy4ifSwKICAgICJ5b3V0dWJlIjogeyJhc3BlY3RfcmF0aW8iOiAiMTY6OSIsICJub3RlIjogIllvdVR1YmUgbG9uZy1mb3JtOiB3aWRlciBlc3RhYmxpc2hpbmcgc2hvdHMsIGNoYXB0ZXItZnJpZW5kbHkgcGFjaW5nLiJ9LAogICAgImJpbGliaWxpIjogeyJhc3BlY3RfcmF0aW8iOiAiMTY6OSIsICJub3RlIjogIkJpbGliaWxpOiAxNjo5IOaoquWxj++8jOS/oeaBr+WvhuW6puWPr+mrmOS4gOeCue+8jOW8ueW5leail+mAgumHj+OAgiJ9LAogICAgInNxdWFyZSI6IHsiYXNwZWN0X3JhdGlvIjogIjE6MSIsICJub3RlIjogIlNxdWFyZSBmZWVkIHBvc3Q6IGNlbnRyZWQgc3ViamVjdCwgYm9sZCBmaXJzdCBmcmFtZS4ifSwKfQpORUdBVElWRSA9ICgKICAgICJleHRyYSBmaW5nZXJzLCBkZWZvcm1lZCBoYW5kcywgZmFjZSBjaGFuZ2luZyBiZXR3ZWVuIHNob3RzLCAiCiAgICAiZmxpY2tlciwgd2F0ZXJtYXJrLCB0ZXh0IGFydGlmYWN0cywgbG93IHF1YWxpdHkiCikKQkVBVFMgPSBbCiAgICAoIkhvb2siLCAiT3BlbiBvbiB0aGUgc3Ryb25nZXN0IHZpc3VhbCBtb21lbnQuIE5vIHNsb3cgaW50cm8uIiksCiAgICAoIlNldHVwIiwgIlNob3cgd2hvIC8gd2hlcmUgLyB3aGF0LCBpbiBvbmUgY2xlYXIgaW1hZ2UuIiksCiAgICAoIkJ1aWxkIiwgIkFkZCBjb250ZXh0LCBhIHNlY29uZCBkZXRhaWwsIG9yIGEgc3RlcCBmb3J3YXJkLiIpLAogICAgKCJUdXJuIiwgIlNvbWV0aGluZyBjaGFuZ2VzOiBhIGRpc2NvdmVyeSwgYSBqb2tlLCBhIHByb2JsZW0uIiksCiAgICAoIkVzY2FsYXRpb24iLCAiUmFpc2UgdGhlIHN0YWtlcyBvciB0aGUgZW1vdGlvbi4iKSwKICAgICgiRGV0YWlsIiwgIk9uZSBjbG9zZS11cCB0aGF0IHByb3ZlcyBxdWFsaXR5IC8gZmVlbGluZy4iKSwKICAgICgiUmVhY3Rpb24iLCAiU2hvdyB0aGUgaHVtYW4gKG9yIGNoYXJhY3RlcikgcmVzcG9uc2UuIiksCiAgICAoIlBheW9mZiIsICJEZWxpdmVyIHRoZSBlbW90aW9uIHRoZSBob29rIHByb21pc2VkLiIpLAogICAgKCJDYWxsYmFjayIsICJFY2hvIHRoZSBob29rIGltYWdlIHdpdGggYSBuZXcgbWVhbmluZy4iKSwKICAgICgiQnV0dG9uIiwgIkVuZCBvbiBhIG1lbW9yYWJsZSBzdGlsbCBmcmFtZSwgZWFzeSB0byBsb29wIG9yIHNoYXJlLiIpLApdCgoKQGRhdGFjbGFzcwpjbGFzcyBTaG90OgogICAgaW5kZXg6IGludAogICAgYmVhdDogc3RyCiAgICBzZWNvbmRzOiBmbG9hdAogICAgc3RhcnQ6IGZsb2F0CiAgICBlbmQ6IGZsb2F0CiAgICB2aXN1YWxfcHJvbXB0OiBzdHIKICAgIG5lZ2F0aXZlX3Byb21wdDogc3RyCiAgICBjYW1lcmE6IHN0cgogICAgdm9pY2VvdmVyX2VuOiBzdHIKICAgIG5vdGU6IHN0cgoKCmRlZiBfa2V5X21hdGNoZXMoa2V5OiBzdHIsIGxvdzogc3RyKSAtPiBib29sOgogICAgIyBBU0NJSSBrZXlzIG1hdGNoIG9uIHdvcmQgYm91bmRhcmllcyBzbyAiYWQiIGRvZXMgbm90IGZpcmUgaW5zaWRlICJicmVhZCI7CiAgICAjIENKSyBrZXlzIG1hdGNoIGFzIHN1YnN0cmluZ3MgKG5vIHdvcmQgYm91bmRhcmllcyBpbiBDaGluZXNlIHRleHQpLgogICAgaWYga2V5LmlzYXNjaWkoKToKICAgICAgICByZXR1cm4gcmUuc2VhcmNoKHJmIlxie3JlLmVzY2FwZShrZXkpfVxiIiwgbG93KSBpcyBub3QgTm9uZQogICAgcmV0dXJuIGtleSBpbiBsb3cKCgpkZWYgZGV0ZWN0X2dlbnJlKGlkZWE6IHN0cikgLT4gdHVwbGVbc3RyLCBkaWN0XToKICAgIGxvdyA9IGlkZWEubG93ZXIoKQogICAgZm9yIG5hbWUsIGcgaW4gR0VOUkVTLml0ZW1zKCk6CiAgICAgICAgaWYgYW55KF9rZXlfbWF0Y2hlcyhrLCBsb3cpIGZvciBrIGluIGdbImtleXMiXSk6CiAgICAgICAgICAgIHJldHVybiBuYW1lLCBnCiAgICByZXR1cm4gImdlbmVyYWwiLCBERUZBVUxUX0dFTlJFCgoKZGVmIHNwbGl0X3N1YmplY3QoaWRlYTogc3RyKSAtPiBzdHI6CiAgICBzID0gcmUuc3ViKHIiXHMrIiwgIiAiLCBpZGVhLnN0cmlwKCkuc3RyaXAoIuOAgi4h77yBIikpCiAgICByZXR1cm4gc1s6MTIwXSBpZiBzIGVsc2UgImFuIG9yaWdpbmFsIGNoYXJhY3RlciBpbiBhIG1lbW9yYWJsZSBzY2VuZSIKCgpkZWYgbWFrZV9zdG9yeWJvYXJkKGlkZWE6IHN0ciwgdG90YWxfc2Vjb25kczogaW50ID0gMjUsIHNob3RzOiBpbnQgPSA1LCBwbGF0Zm9ybTogc3RyID0gInNob3J0IikgLT4gZGljdDoKICAgIGlmIG5vdCAoNSA8PSB0b3RhbF9zZWNvbmRzIDw9IDYwMCk6CiAgICAgICAgcmFpc2UgVmFsdWVFcnJvcigidG90YWxfc2Vjb25kcyBtdXN0IGJlIGJldHdlZW4gNSBhbmQgNjAwIikKICAgIGlmIG5vdCAoMSA8PSBzaG90cyA8PSAxMCk6CiAgICAgICAgcmFpc2UgVmFsdWVFcnJvcigic2hvdHMgbXVzdCBiZSBiZXR3ZWVuIDEgYW5kIDEwIikKICAgIGlmIHBsYXRmb3JtIG5vdCBpbiBQTEFURk9STVM6CiAgICAgICAgcmFpc2UgVmFsdWVFcnJvcihmInBsYXRmb3JtIG11c3QgYmUgb25lIG9mIHtzb3J0ZWQoUExBVEZPUk1TKX0iKQogICAgZ2VucmVfbmFtZSwgZyA9IGRldGVjdF9nZW5yZShpZGVhKQogICAgc3ViamVjdCA9IHNwbGl0X3N1YmplY3QoaWRlYSkKICAgIHBsYXQgPSBQTEFURk9STVNbcGxhdGZvcm1dCiAgICBwZXIgPSByb3VuZCh0b3RhbF9zZWNvbmRzIC8gc2hvdHMsIDEpCiAgICBvdXQ6IGxpc3RbU2hvdF0gPSBbXQogICAgY3Vyc29yID0gMC4wCiAgICBmb3IgaSBpbiByYW5nZShzaG90cyk6CiAgICAgICAgYmVhdCwgbm90ZSA9IEJFQVRTW2kgJSBsZW4oQkVBVFMpXQogICAgICAgIGNhbWVyYSA9IGdbImNhbWVyYSJdW2kgJSBsZW4oZ1siY2FtZXJhIl0pXQogICAgICAgIGVuZCA9IHJvdW5kKHRvdGFsX3NlY29uZHMgaWYgaSA9PSBzaG90cyAtIDEgZWxzZSBjdXJzb3IgKyBwZXIsIDEpCiAgICAgICAgb3V0LmFwcGVuZCgKICAgICAgICAgICAgU2hvdCgKICAgICAgICAgICAgICAgIGluZGV4PWkgKyAxLAogICAgICAgICAgICAgICAgYmVhdD1iZWF0LAogICAgICAgICAgICAgICAgc2Vjb25kcz1yb3VuZChlbmQgLSBjdXJzb3IsIDEpLAogICAgICAgICAgICAgICAgc3RhcnQ9Y3Vyc29yLAogICAgICAgICAgICAgICAgZW5kPWVuZCwKICAgICAgICAgICAgICAgIHZpc3VhbF9wcm9tcHQ9ZiJ7c3ViamVjdH0sIGJlYXQ6IHtiZWF0Lmxvd2VyKCl9LCB7Z1snc3R5bGUnXX0sIHtjYW1lcmF9LCBjb25zaXN0ZW50IGNoYXJhY3RlciBkZXNpZ24sIGhpZ2ggZGV0YWlsIiwKICAgICAgICAgICAgICAgIG5lZ2F0aXZlX3Byb21wdD1ORUdBVElWRSwKICAgICAgICAgICAgICAgIGNhbWVyYT1jYW1lcmEsCiAgICAgICAgICAgICAgICB2b2ljZW92ZXJfZW49ZiJbe2JlYXR9XSBOYXJyYXRpb24gZm9yOiB7c3ViamVjdFs6NjBdfSIsCiAgICAgICAgICAgICAgICBub3RlPW5vdGUsCiAgICAgICAgICAgICkKICAgICAgICApCiAgICAgICAgY3Vyc29yID0gZW5kCiAgICByZXR1cm4gewogICAgICAgICJ0aXRsZSI6IHN1YmplY3RbOjYwXSwKICAgICAgICAiZ2VucmUiOiBnZW5yZV9uYW1lLAogICAgICAgICJwbGF0Zm9ybSI6IHBsYXRmb3JtLAogICAgICAgICJ0b3RhbF9zZWNvbmRzIjogdG90YWxfc2Vjb25kcywKICAgICAgICAiYXNwZWN0X3JhdGlvIjogcGxhdFsiYXNwZWN0X3JhdGlvIl0sCiAgICAgICAgInBsYXRmb3JtX25vdGUiOiBwbGF0WyJub3RlIl0sCiAgICAgICAgIm11c2ljX2RpcmVjdGlvbiI6IGdbIm11c2ljIl0sCiAgICAgICAgImNvbnNpc3RlbmN5X2xvY2siOiAiTG9jayBjaGFyYWN0ZXIsIG91dGZpdCwgcGFsZXR0ZSBhbmQgbGlnaHRpbmcgaW4gc2hvdCAxIGFuZCByZXVzZSB0aGVtIHZlcmJhdGltIGluIGV2ZXJ5IGxhdGVyIHByb21wdC4iLAogICAgICAgICJzaG90cyI6IFthc2RpY3QocykgZm9yIHMgaW4gb3V0XSwKICAgIH0KCgpkZWYgdG9fbWFya2Rvd24oYm9hcmQ6IGRpY3QpIC0+IHN0cjoKICAgIGxpbmVzID0gWwogICAgICAgIGYiIyBTdG9yeWJvYXJkOiB7Ym9hcmRbJ3RpdGxlJ119IiwKICAgICAgICAiIiwKICAgICAgICBmIi0gR2VucmU6ICoqe2JvYXJkWydnZW5yZSddfSoqIHwgUGxhdGZvcm06ICoqe2JvYXJkWydwbGF0Zm9ybSddfSoqICh7Ym9hcmRbJ2FzcGVjdF9yYXRpbyddfSkgfCBUb3RhbDogKip7Ym9hcmRbJ3RvdGFsX3NlY29uZHMnXX1zKioiLAogICAgICAgIGYiLSBQbGF0Zm9ybSBub3RlOiB7Ym9hcmRbJ3BsYXRmb3JtX25vdGUnXX0iLAogICAgICAgIGYiLSBNdXNpYzoge2JvYXJkWydtdXNpY19kaXJlY3Rpb24nXX0iLAogICAgICAgIGYiLSBDb25zaXN0ZW5jeSBsb2NrOiB7Ym9hcmRbJ2NvbnNpc3RlbmN5X2xvY2snXX0iLAogICAgICAgICIiLAogICAgICAgICJ8ICMgfCBCZWF0IHwgVGltZSB8IENhbWVyYSB8IiwKICAgICAgICAifC0tLXwtLS0tLS18LS0tLS0tfC0tLS0tLS0tfCIsCiAgICBdCiAgICBmb3IgcyBpbiBib2FyZFsic2hvdHMiXToKICAgICAgICBsaW5lcy5hcHBlbmQoZiJ8IHtzWydpbmRleCddfSB8IHtzWydiZWF0J119IHwge3NbJ3N0YXJ0J1194oCTe3NbJ2VuZCddfXMgfCB7c1snY2FtZXJhJ119IHwiKQogICAgbGluZXMuYXBwZW5kKCIiKQogICAgZm9yIHMgaW4gYm9hcmRbInNob3RzIl06CiAgICAgICAgbGluZXMgKz0gWwogICAgICAgICAgICBmIiMjIFNob3Qge3NbJ2luZGV4J119IOKAlCB7c1snYmVhdCddfSAoe3NbJ3NlY29uZHMnXX1zKSIsCiAgICAgICAgICAgIGYiLSBDYW1lcmE6IHtzWydjYW1lcmEnXX0iLAogICAgICAgICAgICBmIi0gUHJvbXB0OiBge3NbJ3Zpc3VhbF9wcm9tcHQnXX1gIiwKICAgICAgICAgICAgZiItIE5lZ2F0aXZlOiBge3NbJ25lZ2F0aXZlX3Byb21wdCddfWAiLAogICAgICAgICAgICBmIi0gVm9pY2VvdmVyIChFTik6IHtzWyd2b2ljZW92ZXJfZW4nXX0iLAogICAgICAgICAgICBmIi0gTm90ZToge3NbJ25vdGUnXX0iLAogICAgICAgICAgICAiIiwKICAgICAgICBdCiAgICByZXR1cm4gIlxuIi5qb2luKGxpbmVzKQo=
+"""Storyboard generation — deterministic, offline, zero dependencies.
+
+Turns a one-line idea into a shot-by-shot storyboard for AI video tools:
+visual prompt, negative prompt, camera, duration and an English voiceover
+line for every shot. No network, no API key, no model download.
+
+v0.2: 10 bilingual genres, platform presets, up to 10 beats.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, asdict
+
+GENRES: dict[str, dict] = {
+    "healing": {
+        "keys": ["healing", "cozy", "calm", "治愈", "温馨", "日常"],
+        "style": "soft natural light, warm pastel palette, gentle slow motion",
+        "camera": ["slow push-in", "gentle pan", "static wide shot"],
+        "music": "soft piano and ambient pads, low volume",
+    },
+    "comedy": {
+        "keys": ["funny", "comedy", "搞笑", "幽默", "梗", "fun"],
+        "style": "bright daylight, exaggerated expressions, quick cuts",
+        "camera": ["quick zoom-in", "whip pan", "close-up reaction shot"],
+        "music": "playful pizzicato, comic timing pauses",
+    },
+    "epic": {
+        "keys": ["epic", "hero", "battle", "史诗", "英雄", "战斗"],
+        "style": "cinematic contrast, dramatic rim light, low angle",
+        "camera": ["low-angle dolly", "slow orbit", "crane reveal"],
+        "music": "orchestral swell, deep drums",
+    },
+    "romance": {
+        "keys": ["love", "romance", "date", "爱情", "约会", "浪漫"],
+        "style": "golden hour, shallow depth of field, dreamy bokeh",
+        "camera": ["over-the-shoulder", "slow tracking shot", "two-shot close-up"],
+        "music": "warm strings and soft guitar",
+    },
+    "product": {
+        "keys": ["product", "ad", "commercial", "sell", "产品", "广告", "带货", "种草"],
+        "style": "clean studio light, hero product shot, crisp reflections, brand palette",
+        "camera": ["360 orbit product shot", "macro detail close-up", "hands-on demo shot"],
+        "music": "upbeat light electronic, confident beat",
+    },
+    "education": {
+        "keys": ["how to", "tutorial", "learn", "explain", "教程", "教学", "科普", "讲解"],
+        "style": "bright even light, clear diagrams, readable text space, step-by-step framing",
+        "camera": ["top-down flat lay", "medium explainer shot", "screen-and-hands shot"],
+        "music": "neutral background loop, voiceover first",
+    },
+    "travel": {
+        "keys": ["travel", "trip", "vlog", "city", "旅行", "旅游", "探店", "城市"],
+        "style": "vivid location colour, golden daylight, sense of place, local detail",
+        "camera": ["drone-style establishing shot", "walking POV", "landmark reveal pan"],
+        "music": "light acoustic travel groove",
+    },
+    "horror": {
+        "keys": ["horror", "scary", "ghost", "恐怖", "惊悚", "鬼"],
+        "style": "low-key light, deep shadows, desaturated palette, uneasy stillness",
+        "camera": ["slow creep-in", "handheld subtle shake", "doorway framing"],
+        "music": "dissonant strings, sub-bass drone, silence before scares",
+    },
+    "kids": {
+        "keys": ["kids", "children", "cartoon for kids", "儿童", "亲子", "宝宝"],
+        "style": "bright saturated colours, rounded shapes, friendly faces, safe and cheerful",
+        "camera": ["eye-level friendly shot", "gentle bounce move", "group wide shot"],
+        "music": "cheerful ukulele and xylophone",
+    },
+    "tech": {
+        "keys": ["tech", "ai", "software", "app", "科技", "软件", "数码", "评测"],
+        "style": "sleek modern set, neon accent light, clean UI close-ups",
+        "camera": ["screen close-up", "over-desk tracking", "presenter medium shot"],
+        "music": "minimal electronic pulse",
+    },
+}
+DEFAULT_GENRE = {
+    "style": "cinematic, clean composition, consistent characters",
+    "camera": ["establishing wide shot", "medium shot", "close-up"],
+    "music": "fitting background music, balanced mix",
+}
+PLATFORMS: dict[str, dict] = {
+    "short": {"aspect_ratio": "9:16", "note": "Vertical short platform: hook in first 1s, keep faces centre-safe, captions on."},
+    "douyin": {"aspect_ratio": "9:16", "note": "抖音/TikTok: 前1秒强钩子，字幕常开，结尾留互动问题。"},
+    "tiktok": {"aspect_ratio": "9:16", "note": "TikTok/Reels/Shorts: hook in first 1s, captions on, loopable ending."},
+    "youtube": {"aspect_ratio": "16:9", "note": "YouTube long-form: wider establishing shots, chapter-friendly pacing."},
+    "bilibili": {"aspect_ratio": "16:9", "note": "Bilibili: 16:9 横屏，信息密度可高一点，弹幕梗适量。"},
+    "square": {"aspect_ratio": "1:1", "note": "Square feed post: centred subject, bold first frame."},
+}
+NEGATIVE = (
+    "extra fingers, deformed hands, face changing between shots, "
+    "flicker, watermark, text artifacts, low quality"
+)
+BEATS = [
+    ("Hook", "Open on the strongest visual moment. No slow intro."),
+    ("Setup", "Show who / where / what, in one clear image."),
+    ("Build", "Add context, a second detail, or a step forward."),
+    ("Turn", "Something changes: a discovery, a joke, a problem."),
+    ("Escalation", "Raise the stakes or the emotion."),
+    ("Detail", "One close-up that proves quality / feeling."),
+    ("Reaction", "Show the human (or character) response."),
+    ("Payoff", "Deliver the emotion the hook promised."),
+    ("Callback", "Echo the hook image with a new meaning."),
+    ("Button", "End on a memorable still frame, easy to loop or share."),
+]
+
+
+@dataclass
+class Shot:
+    index: int
+    beat: str
+    seconds: float
+    start: float
+    end: float
+    visual_prompt: str
+    negative_prompt: str
+    camera: str
+    voiceover_en: str
+    note: str
+
+
+def _key_matches(key: str, low: str) -> bool:
+    # ASCII keys match on word boundaries so "ad" does not fire inside "bread";
+    # CJK keys match as substrings (no word boundaries in Chinese text).
+    if key.isascii():
+        return re.search(rf"\b{re.escape(key)}\b", low) is not None
+    return key in low
+
+
+def detect_genre(idea: str) -> tuple[str, dict]:
+    low = idea.lower()
+    for name, g in GENRES.items():
+        if any(_key_matches(k, low) for k in g["keys"]):
+            return name, g
+    return "general", DEFAULT_GENRE
+
+
+def split_subject(idea: str) -> str:
+    s = re.sub(r"\s+", " ", idea.strip().strip("。.!！"))
+    return s[:120] if s else "an original character in a memorable scene"
+
+
+def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform: str = "short") -> dict:
+    if not (5 <= total_seconds <= 600):
+        raise ValueError("total_seconds must be between 5 and 600")
+    if not (1 <= shots <= 10):
+        raise ValueError("shots must be between 1 and 10")
+    if platform not in PLATFORMS:
+        raise ValueError(f"platform must be one of {sorted(PLATFORMS)}")
+    genre_name, g = detect_genre(idea)
+    subject = split_subject(idea)
+    plat = PLATFORMS[platform]
+    per = round(total_seconds / shots, 1)
+    out: list[Shot] = []
+    cursor = 0.0
+    for i in range(shots):
+        beat, note = BEATS[i % len(BEATS)]
+        camera = g["camera"][i % len(g["camera"])]
+        end = round(total_seconds if i == shots - 1 else cursor + per, 1)
+        out.append(
+            Shot(
+                index=i + 1,
+                beat=beat,
+                seconds=round(end - cursor, 1),
+                start=cursor,
+                end=end,
+                visual_prompt=f"{subject}, beat: {beat.lower()}, {g['style']}, {camera}, consistent character design, high detail",
+                negative_prompt=NEGATIVE,
+                camera=camera,
+                voiceover_en=f"[{beat}] Narration for: {subject[:60]}",
+                note=note,
+            )
+        )
+        cursor = end
+    return {
+        "title": subject[:60],
+        "genre": genre_name,
+        "platform": platform,
+        "total_seconds": total_seconds,
+        "aspect_ratio": plat["aspect_ratio"],
+        "platform_note": plat["note"],
+        "music_direction": g["music"],
+        "consistency_lock": "Lock character, outfit, palette and lighting in shot 1 and reuse them verbatim in every later prompt.",
+        "shots": [asdict(s) for s in out],
+    }
+
+
+def to_markdown(board: dict) -> str:
+    lines = [
+        f"# Storyboard: {board['title']}",
+        "",
+        f"- Genre: **{board['genre']}** | Platform: **{board['platform']}** ({board['aspect_ratio']}) | Total: **{board['total_seconds']}s**",
+        f"- Platform note: {board['platform_note']}",
+        f"- Music: {board['music_direction']}",
+        f"- Consistency lock: {board['consistency_lock']}",
+        "",
+        "| # | Beat | Time | Camera |",
+        "|---|------|------|--------|",
+    ]
+    for s in board["shots"]:
+        lines.append(f"| {s['index']} | {s['beat']} | {s['start']}–{s['end']}s | {s['camera']} |")
+    lines.append("")
+    for s in board["shots"]:
+        lines += [
+            f"## Shot {s['index']} — {s['beat']} ({s['seconds']}s)",
+            f"- Camera: {s['camera']}",
+            f"- Prompt: `{s['visual_prompt']}`",
+            f"- Negative: `{s['negative_prompt']}`",
+            f"- Voiceover (EN): {s['voiceover_en']}",
+            f"- Note: {s['note']}",
+            "",
+        ]
+    return "\n".join(lines)
