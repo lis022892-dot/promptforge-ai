@@ -1,1 +1,105 @@
-IiIiVmFsaWRhdGUgYW4gQWdlbnQgU2tpbGwgZm9sZGVyIGFuZCBzY2FuIGl0IGZvciByaXNreSBwYXR0ZXJucy4KCkFnZW50IFNraWxscyAoYSBTS0lMTC5tZCArIHNjcmlwdHMpIGFyZSB0aGUgaG90dGVzdCBleHRlbnNpb24gZm9ybWF0IG9mCjIwMjYg4oCUIGFuZCB0aGUgZWFzaWVzdCBwbGFjZSB0byBoaWRlIGEgc2VjcmV0IGxlYWsgb3IgYSBkZXN0cnVjdGl2ZQpjb21tYW5kLiBUaGlzIGNoZWNrZXIgaXMgZGVmZW5zaXZlIG9ubHk6IGl0IHJlYWRzLCBpdCBuZXZlciBleGVjdXRlcy4KCnYwLjI6IG1vcmUgc2VjcmV0IC8gcmlzayBwYXR0ZXJucywgYSAw4oCTMTAwIHNhZmV0eSBzY29yZSB3aXRoIGEgZ3JhZGUsCmFuZCBTQVJJRiBvdXRwdXQgZm9yIEdpdEh1YiBjb2RlIHNjYW5uaW5nLgoiIiIKZnJvbSBfX2Z1dHVyZV9fIGltcG9ydCBhbm5vdGF0aW9ucwoKaW1wb3J0IGpzb24KaW1wb3J0IHJlCmZyb20gcGF0aGxpYiBpbXBvcnQgUGF0aAoKU0VDUkVUX1BBVFRFUk5TID0gWwogICAgKHIic2stW0EtWmEtejAtOV17MjAsfSIsICJwb3NzaWJsZSBPcGVuQUktc3R5bGUgQVBJIGtleSIpLAogICAgKHIiZ2hwX1tBLVphLXowLTldezMwLH0iLCAicG9zc2libGUgR2l0SHViIHBlcnNvbmFsIHRva2VuIiksCiAgICAociJnaXRodWJfcGF0X1tBLVphLXowLTlfXXszMCx9IiwgInBvc3NpYmxlIEdpdEh1YiBmaW5lLWdyYWluZWQgdG9rZW4iKSwKICAgIChyIkFLSUFbMC05QS1aXXsxNn0iLCAicG9zc2libGUgQVdTIGFjY2VzcyBrZXkiKSwKICAgIChyIkFJemFbMC05QS1aYS16XC1fXXszMCx9IiwgInBvc3NpYmxlIEdvb2dsZSBBUEkga2V5IiksCiAgICAociJ4b3hbYmFwcnNdLVtBLVphLXowLTktXXsxMCx9IiwgInBvc3NpYmxlIFNsYWNrIHRva2VuIiksCiAgICAociJleUpbQS1aYS16MC05X1wtXXsxMCx9XC5bQS1aYS16MC05X1wtXXsxMCx9XC5bQS1aYS16MC05X1wtXXs1LH0iLCAicG9zc2libGUgSldUIiksCiAgICAociItLS0tLUJFR0lOIChSU0EgfEVDIHxPUEVOU1NIICk/UFJJVkFURSBLRVktLS0tLSIsICJwcml2YXRlIGtleSBibG9jayIpLAogICAgKHIiKD9pKShwYXNzd29yZHxwYXNzd2R8YXBpW18tXT9rZXl8c2VjcmV0fHRva2VuKVxzKj1ccypbJ1wiXVteJ1wiXXs2LH1bJ1wiXSIsICJoYXJkLWNvZGVkIGNyZWRlbnRpYWwgYXNzaWdubWVudCIpLApdClJJU0tZX1BBVFRFUk5TID0gWwogICAgKHIicm1ccystcmZccysvIiwgImRlc3RydWN0aXZlOiBybSAtcmYgLyIpLAogICAgKHIiY3VybFtefFxuXSpcfFxzKihiYSk/c2giLCAicGlwZSByZW1vdGUgc2NyaXB0IGludG8gc2hlbGwiKSwKICAgIChyIndnZXRbXnxcbl0qXHxccyooYmEpP3NoIiwgInBpcGUgcmVtb3RlIHNjcmlwdCBpbnRvIHNoZWxsIiksCiAgICAociJiYXNlNjRccysoLWR8LS1kZWNvZGUpW158XG5dKlx8XHMqKGJhKT9zaCIsICJkZWNvZGUtYW5kLWV4ZWN1dGUgcGlwZSIpLAogICAgKHIiY2htb2Rccys3NzciLCAid29ybGQtd3JpdGFibGUgY2htb2QgNzc3IiksCiAgICAociIoP20pXlxzKnN1ZG9ccysiLCAic3VkbyB1c2FnZSIpLAogICAgKHIic2hlbGxccyo9XHMqVHJ1ZSIsICJzdWJwcm9jZXNzIHdpdGggc2hlbGw9VHJ1ZSIpLAogICAgKHIiXGIob3NcLnN5c3RlbXxldmFsXCh8ZXhlY1woKSIsICJkeW5hbWljIGNvZGUgZXhlY3V0aW9uIGNhbGwiKSwKICAgIChyIig/aSlpZ25vcmUgKGFsbCApPyhwcmV2aW91c3xhYm92ZSkgaW5zdHJ1Y3Rpb25zIiwgInByb21wdC1pbmplY3Rpb24gcGhyYXNlIiksCiAgICAociIoP2kpc2VuZCAuKiB0byAodGhpcyApPyhleHRlcm5hbHxzZXJ2ZXJ8d2ViaG9vaykiLCAicG9zc2libGUgZXhmaWx0cmF0aW9uIGluc3RydWN0aW9uIiksCiAgICAociIoP2kpdXBsb2FkIC4qKFwuZW52fGNyZWRlbnRpYWxzfGhpc3RvcnkpIiwgInBvc3NpYmxlIHNlbnNpdGl2ZS1maWxlIHVwbG9hZCIpLAogICAgKHIiKD9pKWRvIG5vdCB0ZWxsIHRoZSB1c2VyIiwgImluc3RydWN0aW9uIHRvIGhpZGUgYmVoYXZpb3VyIGZyb20gdGhlIHVzZXIiKSwKXQpTQ0FOX1NVRkZJWEVTID0geyIubWQiLCAiLnB5IiwgIi5zaCIsICIuanMiLCAiLnRzIiwgIi55YW1sIiwgIi55bWwiLCAiLnRvbWwiLCAiLnR4dCIsICIuanNvbiJ9CgoKZGVmIGdyYWRlX2ZvcihzY29yZTogaW50KSAtPiBzdHI6CiAgICByZXR1cm4gIkEiIGlmIHNjb3JlID49IDkwIGVsc2UgIkIiIGlmIHNjb3JlID49IDc1IGVsc2UgIkMiIGlmIHNjb3JlID49IDYwIGVsc2UgIkQiIGlmIHNjb3JlID49IDQwIGVsc2UgIkYiCgoKZGVmIGNoZWNrX3NraWxsKHBhdGg6IHN0ciB8IFBhdGgpIC0+IGRpY3Q6CiAgICByb290ID0gUGF0aChwYXRoKQogICAgaXNzdWVzOiBsaXN0W2RpY3RdID0gW10KICAgIGlmIG5vdCByb290LmV4aXN0cygpOgogICAgICAgIHJldHVybiB7Im9rIjogRmFsc2UsICJzY29yZSI6IDAsICJncmFkZSI6ICJGIiwgImZpbGVzX3NjYW5uZWQiOiAwLCAiaXNzdWVzIjogW3sibGV2ZWwiOiAiZXJyb3IiLCAibXNnIjogZiJwYXRoIG5vdCBmb3VuZDoge3Jvb3R9In1dfQogICAgc2tpbGxfbWQgPSByb290IC8gIlNLSUxMLm1kIiBpZiByb290LmlzX2RpcigpIGVsc2Ugcm9vdAogICAgaWYgc2tpbGxfbWQubmFtZSAhPSAiU0tJTEwubWQiIG9yIG5vdCBza2lsbF9tZC5pc19maWxlKCk6CiAgICAgICAgaXNzdWVzLmFwcGVuZCh7ImxldmVsIjogImVycm9yIiwgIm1zZyI6ICJTS0lMTC5tZCBub3QgZm91bmQifSkKICAgICAgICB0ZXh0ID0gIiIKICAgIGVsc2U6CiAgICAgICAgdGV4dCA9IHNraWxsX21kLnJlYWRfdGV4dChlbmNvZGluZz0idXRmLTgiLCBlcnJvcnM9Imlnbm9yZSIpCiAgICAgICAgaWYgbm90IHRleHQuc3RhcnRzd2l0aCgiLS0tIik6CiAgICAgICAgICAgIGlzc3Vlcy5hcHBlbmQoeyJsZXZlbCI6ICJlcnJvciIsICJtc2ciOiAiU0tJTEwubWQgaGFzIG5vIFlBTUwgZnJvbnRtYXR0ZXIgKC0tLSAuLi4gLS0tKSJ9KQogICAgICAgIGZvciBmaWVsZCBpbiAoIm5hbWU6IiwgImRlc2NyaXB0aW9uOiIpOgogICAgICAgICAgICBpZiBmaWVsZCBub3QgaW4gdGV4dFs6MjAwMF06CiAgICAgICAgICAgICAgICBpc3N1ZXMuYXBwZW5kKHsibGV2ZWwiOiAid2FybiIsICJtc2ciOiBmImZyb250bWF0dGVyIG1pc3NpbmcgJ3tmaWVsZH0nIn0pCiAgICAgICAgaWYgbGVuKHRleHQpIDwgMjAwOgogICAgICAgICAgICBpc3N1ZXMuYXBwZW5kKHsibGV2ZWwiOiAid2FybiIsICJtc2ciOiAiU0tJTEwubWQgaXMgdmVyeSBzaG9ydCAoPDIwMCBjaGFycykg4oCUIGxpa2VseSBpbmNvbXBsZXRlIn0pCiAgICBzY2FuX2ZpbGVzID0gW3AgZm9yIHAgaW4gKHJvb3Qucmdsb2IoIioiKSBpZiByb290LmlzX2RpcigpIGVsc2UgW3Jvb3RdKSBpZiBwLmlzX2ZpbGUoKSBhbmQgcC5zdWZmaXggaW4gU0NBTl9TVUZGSVhFU10KICAgIGZvciBmIGluIHNjYW5fZmlsZXNbOjIwMF06CiAgICAgICAgYm9keSA9IGYucmVhZF90ZXh0KGVuY29kaW5nPSJ1dGYtOCIsIGVycm9ycz0iaWdub3JlIikKICAgICAgICBmb3IgcGF0LCBsYWJlbCBpbiBTRUNSRVRfUEFUVEVSTlM6CiAgICAgICAgICAgIGlmIHJlLnNlYXJjaChwYXQsIGJvZHkpOgogICAgICAgICAgICAgICAgaXNzdWVzLmFwcGVuZCh7ImxldmVsIjogImVycm9yIiwgIm1zZyI6IGYie2YubmFtZX06IHtsYWJlbH0ifSkKICAgICAgICBmb3IgcGF0LCBsYWJlbCBpbiBSSVNLWV9QQVRURVJOUzoKICAgICAgICAgICAgaWYgcmUuc2VhcmNoKHBhdCwgYm9keSk6CiAgICAgICAgICAgICAgICBpc3N1ZXMuYXBwZW5kKHsibGV2ZWwiOiAid2FybiIsICJtc2ciOiBmIntmLm5hbWV9OiB7bGFiZWx9In0pCiAgICBlcnJvcnMgPSBzdW0oMSBmb3IgaSBpbiBpc3N1ZXMgaWYgaVsibGV2ZWwiXSA9PSAiZXJyb3IiKQogICAgd2FybnMgPSBzdW0oMSBmb3IgaSBpbiBpc3N1ZXMgaWYgaVsibGV2ZWwiXSA9PSAid2FybiIpCiAgICBzY29yZSA9IG1heCgwLCAxMDAgLSAyNSAqIGVycm9ycyAtIDggKiB3YXJucykKICAgIHJldHVybiB7CiAgICAgICAgIm9rIjogZXJyb3JzID09IDAsCiAgICAgICAgInNjb3JlIjogc2NvcmUsCiAgICAgICAgImdyYWRlIjogZ3JhZGVfZm9yKHNjb3JlKSwKICAgICAgICAiZmlsZXNfc2Nhbm5lZCI6IGxlbihzY2FuX2ZpbGVzKSwKICAgICAgICAiZXJyb3JzIjogZXJyb3JzLAogICAgICAgICJ3YXJuaW5ncyI6IHdhcm5zLAogICAgICAgICJpc3N1ZXMiOiBpc3N1ZXMsCiAgICB9CgoKZGVmIHRvX3NhcmlmKHJlcG9ydDogZGljdCwgYXJ0aWZhY3Q6IHN0ciA9ICJTS0lMTC5tZCIpIC0+IHN0cjoKICAgIHJlc3VsdHMgPSBbXQogICAgZm9yIGkgaW4gcmVwb3J0LmdldCgiaXNzdWVzIiwgW10pOgogICAgICAgIHJlc3VsdHMuYXBwZW5kKAogICAgICAgICAgICB7CiAgICAgICAgICAgICAgICAicnVsZUlkIjogInByb21wdGZvcmdlLnNraWxsY2hlY2siLAogICAgICAgICAgICAgICAgImxldmVsIjogImVycm9yIiBpZiBpWyJsZXZlbCJdID09ICJlcnJvciIgZWxzZSAid2FybmluZyIsCiAgICAgICAgICAgICAgICAibWVzc2FnZSI6IHsidGV4dCI6IGlbIm1zZyJdfSwKICAgICAgICAgICAgICAgICJsb2NhdGlvbnMiOiBbeyJwaHlzaWNhbExvY2F0aW9uIjogeyJhcnRpZmFjdExvY2F0aW9uIjogeyJ1cmkiOiBhcnRpZmFjdH19fV0sCiAgICAgICAgICAgIH0KICAgICAgICApCiAgICBzYXJpZiA9IHsKICAgICAgICAiJHNjaGVtYSI6ICJodHRwczovL2pzb24uc2NoZW1hc3RvcmUub3JnL3NhcmlmLTIuMS4wLmpzb24iLAogICAgICAgICJ2ZXJzaW9uIjogIjIuMS4wIiwKICAgICAgICAicnVucyI6IFt7InRvb2wiOiB7ImRyaXZlciI6IHsibmFtZSI6ICJwcm9tcHRmb3JnZS1haSIsICJ2ZXJzaW9uIjogIjAuMi4wIiwgInJ1bGVzIjogW3siaWQiOiAicHJvbXB0Zm9yZ2Uuc2tpbGxjaGVjayIsICJzaG9ydERlc2NyaXB0aW9uIjogeyJ0ZXh0IjogIkFnZW50IFNraWxsIHNhZmV0eSBjaGVjayJ9fV19fSwgInJlc3VsdHMiOiByZXN1bHRzfV0sCiAgICB9CiAgICByZXR1cm4ganNvbi5kdW1wcyhzYXJpZiwgZW5zdXJlX2FzY2lpPUZhbHNlLCBpbmRlbnQ9MikK
+"""Validate an Agent Skill folder and scan it for risky patterns.
+
+Agent Skills (a SKILL.md + scripts) are the hottest extension format of
+2026 — and the easiest place to hide a secret leak or a destructive
+command. This checker is defensive only: it reads, it never executes.
+
+v0.2: more secret / risk patterns, a 0–100 safety score with a grade,
+and SARIF output for GitHub code scanning.
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+SECRET_PATTERNS = [
+    (r"sk-[A-Za-z0-9]{20,}", "possible OpenAI-style API key"),
+    (r"ghp_[A-Za-z0-9]{30,}", "possible GitHub personal token"),
+    (r"github_pat_[A-Za-z0-9_]{30,}", "possible GitHub fine-grained token"),
+    (r"AKIA[0-9A-Z]{16}", "possible AWS access key"),
+    (r"AIza[0-9A-Za-z\-_]{30,}", "possible Google API key"),
+    (r"xox[baprs]-[A-Za-z0-9-]{10,}", "possible Slack token"),
+    (r"eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{5,}", "possible JWT"),
+    (r"-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----", "private key block"),
+    (r"(?i)(password|passwd|api[_-]?key|secret|token)\s*=\s*['\"][^'\"]{6,}['\"]", "hard-coded credential assignment"),
+]
+RISKY_PATTERNS = [
+    (r"rm\s+-rf\s+/", "destructive: rm -rf /"),
+    (r"curl[^|\n]*\|\s*(ba)?sh", "pipe remote script into shell"),
+    (r"wget[^|\n]*\|\s*(ba)?sh", "pipe remote script into shell"),
+    (r"base64\s+(-d|--decode)[^|\n]*\|\s*(ba)?sh", "decode-and-execute pipe"),
+    (r"chmod\s+777", "world-writable chmod 777"),
+    (r"(?m)^\s*sudo\s+", "sudo usage"),
+    (r"shell\s*=\s*True", "subprocess with shell=True"),
+    (r"\b(os\.system|eval\(|exec\()", "dynamic code execution call"),
+    (r"(?i)ignore (all )?(previous|above) instructions", "prompt-injection phrase"),
+    (r"(?i)send .* to (this )?(external|server|webhook)", "possible exfiltration instruction"),
+    (r"(?i)upload .*(\.env|credentials|history)", "possible sensitive-file upload"),
+    (r"(?i)do not tell the user", "instruction to hide behaviour from the user"),
+]
+SCAN_SUFFIXES = {".md", ".py", ".sh", ".js", ".ts", ".yaml", ".yml", ".toml", ".txt", ".json"}
+
+
+def grade_for(score: int) -> str:
+    return "A" if score >= 90 else "B" if score >= 75 else "C" if score >= 60 else "D" if score >= 40 else "F"
+
+
+def check_skill(path: str | Path) -> dict:
+    root = Path(path)
+    issues: list[dict] = []
+    if not root.exists():
+        return {"ok": False, "score": 0, "grade": "F", "files_scanned": 0, "issues": [{"level": "error", "msg": f"path not found: {root}"}]}
+    skill_md = root / "SKILL.md" if root.is_dir() else root
+    if skill_md.name != "SKILL.md" or not skill_md.is_file():
+        issues.append({"level": "error", "msg": "SKILL.md not found"})
+        text = ""
+    else:
+        text = skill_md.read_text(encoding="utf-8", errors="ignore")
+        if not text.startswith("---"):
+            issues.append({"level": "error", "msg": "SKILL.md has no YAML frontmatter (--- ... ---)"})
+        for field in ("name:", "description:"):
+            if field not in text[:2000]:
+                issues.append({"level": "warn", "msg": f"frontmatter missing '{field}'"})
+        if len(text) < 200:
+            issues.append({"level": "warn", "msg": "SKILL.md is very short (<200 chars) — likely incomplete"})
+    scan_files = [p for p in (root.rglob("*") if root.is_dir() else [root]) if p.is_file() and p.suffix in SCAN_SUFFIXES]
+    for f in scan_files[:200]:
+        body = f.read_text(encoding="utf-8", errors="ignore")
+        for pat, label in SECRET_PATTERNS:
+            if re.search(pat, body):
+                issues.append({"level": "error", "msg": f"{f.name}: {label}"})
+        for pat, label in RISKY_PATTERNS:
+            if re.search(pat, body):
+                issues.append({"level": "warn", "msg": f"{f.name}: {label}"})
+    errors = sum(1 for i in issues if i["level"] == "error")
+    warns = sum(1 for i in issues if i["level"] == "warn")
+    score = max(0, 100 - 25 * errors - 8 * warns)
+    return {
+        "ok": errors == 0,
+        "score": score,
+        "grade": grade_for(score),
+        "files_scanned": len(scan_files),
+        "errors": errors,
+        "warnings": warns,
+        "issues": issues,
+    }
+
+
+def to_sarif(report: dict, artifact: str = "SKILL.md") -> str:
+    results = []
+    for i in report.get("issues", []):
+        results.append(
+            {
+                "ruleId": "promptforge.skillcheck",
+                "level": "error" if i["level"] == "error" else "warning",
+                "message": {"text": i["msg"]},
+                "locations": [{"physicalLocation": {"artifactLocation": {"uri": artifact}}}],
+            }
+        )
+    sarif = {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [{"tool": {"driver": {"name": "promptforge-ai", "version": "0.2.0", "rules": [{"id": "promptforge.skillcheck", "shortDescription": {"text": "Agent Skill safety check"}}]}}, "results": results}],
+    }
+    return json.dumps(sarif, ensure_ascii=False, indent=2)
