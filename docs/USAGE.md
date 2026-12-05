@@ -1,1 +1,50 @@
-IyBVc2FnZSBHdWlkZQoKIyMgMS4gU3Rvcnlib2FyZHMKCmBgYGJhc2gKcHJvbXB0Zm9yZ2Ugc3Rvcnlib2FyZCAi5LiA5Y+q5bCP576K5Zyo5rW36L6555yL5pel6JC955qE5rK75oSI5pel5bi4IiAtLXNlY29uZHMgMjUgLS1zaG90cyA1CnByb21wdGZvcmdlIHN0b3J5Ym9hcmQgIm5ldyBwcm9kdWN0IGFkIGZvciBhIHNtYXJ0IGxhbXAiIC0tcGxhdGZvcm0geW91dHViZSAtLXNlY29uZHMgNjAgLS1zaG90cyA4CnByb21wdGZvcmdlIHN0b3J5Ym9hcmQgImEgaG9ycm9yIGdob3N0IHN0b3J5IiAtLWZvcm1hdCBzcnQgICAgICMgc3VidGl0bGUgZmlsZSBmb3IgeW91ciBlZGl0b3IKcHJvbXB0Zm9yZ2Ugc3Rvcnlib2FyZCAiaG93IHRvIGJha2UgYnJlYWQiIC0tZm9ybWF0IGNzdiAgICAgICAgIyBzaG90IGxpc3QgZm9yIGEgc3ByZWFkc2hlZXQgLyBlZGl0b3IKcHJvbXB0Zm9yZ2Ugc3Rvcnlib2FyZCAidHJhdmVsIHZsb2cgaW4gS3lvdG8iIC0tZm9ybWF0IGpzb24gICAgIyBtYWNoaW5lLXJlYWRhYmxlCmBgYAoKLSAqKkdlbnJlcyBhdXRvLWRldGVjdGVkKiogKEVOICsg5Lit5paHKTogaGVhbGluZyDmsrvmhIgsIGNvbWVkeSDmkJ7nrJEsIGVwaWMg5Y+y6K+XLCByb21hbmNlIOeIseaDhSwKICBwcm9kdWN0IOS6p+WTgS/lub/lkYosIGVkdWNhdGlvbiDmlZnnqIsv56eR5pmuLCB0cmF2ZWwg5peF6KGMLCBob3Jyb3Ig5oGQ5oCWLCBraWRzIOWEv+erpSwgdGVjaCDnp5HmioAuCi0gKipQbGF0Zm9ybXMqKjogYHNob3J0YCAvIGBkb3V5aW5gIC8gYHRpa3Rva2AgKDk6MTYpLCBgeW91dHViZWAgLyBgYmlsaWJpbGlgICgxNjo5KSwgYHNxdWFyZWAgKDE6MSkuCiAgRWFjaCBwcmVzZXQgc2V0cyB0aGUgYXNwZWN0IHJhdGlvIGFuZCBhIHBsYXRmb3JtLXNwZWNpZmljIHByb2R1Y3Rpb24gbm90ZS4KLSAqKkJlYXRzKio6IHNob3RzIGZvbGxvdyBIb29rIOKGkiBTZXR1cCDihpIgQnVpbGQg4oaSIFR1cm4g4oaSIEVzY2FsYXRpb24g4oaSIERldGFpbCDihpIgUmVhY3Rpb24g4oaSCiAgUGF5b2ZmIOKGkiBDYWxsYmFjayDihpIgQnV0dG9uLCB0cnVuY2F0ZWQgdG8gdGhlIHNob3QgY291bnQgeW91IGFzayBmb3IuCgpXb3JrZmxvdyB0aGF0IHdvcmtzIHdlbGwgaW4gcHJhY3RpY2U6CgoxLiBHZW5lcmF0ZSB0aGUgY2hhcmFjdGVyIHNoZWV0IGZpcnN0IChiZWxvdykgYW5kIGxvY2sgeW91ciBjaGFyYWN0ZXIuCjIuIEdlbmVyYXRlIHRoZSBzdG9yeWJvYXJkOyBwYXN0ZSB0aGUgbG9jayBwcm9tcHQgaW50byBldmVyeSBzaG90IHByb21wdC4KMy4gR2VuZXJhdGUgZWFjaCBzaG90IGluIHlvdXIgdmlkZW8gdG9vbCwgY2hlY2tpbmcgZXllcyAvIG91dGZpdCAvIHNpZ25hdHVyZSBhY2Nlc3NvcnkgcGVyIGZyYW1lLgo0LiBFeHBvcnQgU1JUIGZyb20gdGhlIHNhbWUgc3Rvcnlib2FyZCBhbmQgZHJvcCBpdCBpbnRvIHlvdXIgZWRpdG9yIGZvciBjYXB0aW9ucy4KCiMjIDIuIENoYXJhY3RlciBzaGVldHMKCmBgYGJhc2gKcHJvbXB0Zm9yZ2UgY2hhcmFjdGVyICJNb29uY3VybCIgImNyZWFtLXllbGxvdyBsYW1iLCB0d28gbW9vbiBjdXJscyBvbiBoZWFkLCBvbmUgZWFyIHVwIG9uZSBlYXIgZG93biIgIm1pbnQgbW9vbi1wcmludCBwYWphbWFzIGFuZCBhbiBvcmFuZ2Ugc2NhcmYiIC0tcGVyc29uYWxpdHkgImdlbnRsZSBhbmQgY3VyaW91cyIKYGBgCgpZb3UgZ2V0OiBhIGNvcHktcGFzdGUgbG9jayBwcm9tcHQsIDYgdHVybmFyb3VuZCBwcm9tcHRzIChmcm9udCAvIHRocmVlLXF1YXJ0ZXIgLyBzaWRlIC8KYmFjayAvIGZ1bGwgYm9keSAvIGNsb3NlLXVwKSBhbmQgNiBleHByZXNzaW9uIHByb21wdHMsIHBsdXMgYSBEbyAvIERvbid0IGNoZWNrbGlzdC4KCiMjIDMuIFNraWxsIGNoZWNraW5nCgpgYGBiYXNoCnByb21wdGZvcmdlIGNoZWNrLXNraWxsIGV4YW1wbGVzL2RlbW8tc2tpbGwgICAgICAgICAgICAgICAgICMgSlNPTiByZXBvcnQgd2l0aCBzY29yZQpwcm9tcHRmb3JnZSBjaGVjay1za2lsbCB+Ly5jbGF1ZGUvc2tpbGxzL3NvbWUtc2tpbGwgLS1mb3JtYXQgdGV4dApwcm9tcHRmb3JnZSBjaGVjay1za2lsbCAuL2Etc2tpbGwgLS1mb3JtYXQgc2FyaWYgPiByZXBvcnQuc2FyaWYgICAjIGZvciBHaXRIdWIgY29kZSBzY2FubmluZwpgYGAKClNjb3Jpbmc6IHN0YXJ0IGF0IDEwMCwg4oiSMjUgcGVyIGVycm9yIChzZWNyZXRzLCBtaXNzaW5nIFNLSUxMLm1kLCBiYWQgZnJvbnRtYXR0ZXIpLAriiJI4IHBlciB3YXJuaW5nIChyaXNreSBjb21tYW5kcywgaW5qZWN0aW9uIHBocmFzZXMpLiBHcmFkZXM6IEEg4omlIDkwLCBCIOKJpSA3NSwgQyDiiaUgNjAsIEQg4omlIDQwLCBlbHNlIEYuCkV4aXQgY29kZSBpcyAwIG9ubHkgd2hlbiB0aGVyZSBhcmUgbm8gZXJyb3JzLCBzbyBpdCBkcm9wcyBzdHJhaWdodCBpbnRvIENJLgoKIyMgNC4gTUNQIHNlcnZlcgoKU2VlIFtNQ1AubWRdKE1DUC5tZCkuCg==
+# Usage Guide
+
+## 1. Storyboards
+
+```bash
+promptforge storyboard "一只小羊在海边看日落的治愈日常" --seconds 25 --shots 5
+promptforge storyboard "new product ad for a smart lamp" --platform youtube --seconds 60 --shots 8
+promptforge storyboard "a horror ghost story" --format srt     # subtitle file for your editor
+promptforge storyboard "how to bake bread" --format csv        # shot list for a spreadsheet / editor
+promptforge storyboard "travel vlog in Kyoto" --format json    # machine-readable
+```
+
+- **Genres auto-detected** (EN + 中文): healing 治愈, comedy 搞笑, epic 史诗, romance 爱情,
+  product 产品/广告, education 教程/科普, travel 旅行, horror 恐怖, kids 儿童, tech 科技.
+- **Platforms**: `short` / `douyin` / `tiktok` (9:16), `youtube` / `bilibili` (16:9), `square` (1:1).
+  Each preset sets the aspect ratio and a platform-specific production note.
+- **Beats**: shots follow Hook → Setup → Build → Turn → Escalation → Detail → Reaction →
+  Payoff → Callback → Button, truncated to the shot count you ask for.
+
+Workflow that works well in practice:
+
+1. Generate the character sheet first (below) and lock your character.
+2. Generate the storyboard; paste the lock prompt into every shot prompt.
+3. Generate each shot in your video tool, checking eyes / outfit / signature accessory per frame.
+4. Export SRT from the same storyboard and drop it into your editor for captions.
+
+## 2. Character sheets
+
+```bash
+promptforge character "Mooncurl" "cream-yellow lamb, two moon curls on head, one ear up one ear down" "mint moon-print pajamas and an orange scarf" --personality "gentle and curious"
+```
+
+You get: a copy-paste lock prompt, 6 turnaround prompts (front / three-quarter / side /
+back / full body / close-up) and 6 expression prompts, plus a Do / Don't checklist.
+
+## 3. Skill checking
+
+```bash
+promptforge check-skill examples/demo-skill                 # JSON report with score
+promptforge check-skill ~/.claude/skills/some-skill --format text
+promptforge check-skill ./a-skill --format sarif > report.sarif   # for GitHub code scanning
+```
+
+Scoring: start at 100, −25 per error (secrets, missing SKILL.md, bad frontmatter),
+−8 per warning (risky commands, injection phrases). Grades: A ≥ 90, B ≥ 75, C ≥ 60, D ≥ 40, else F.
+Exit code is 0 only when there are no errors, so it drops straight into CI.
+
+## 4. MCP server
+
+See [MCP.md](MCP.md).
