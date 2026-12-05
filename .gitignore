@@ -1,1 +1,9 @@
-X19weWNhY2hlX18vCioucHljCi52ZW52LwoucHl0ZXN0X2NhY2hlLwpkaXN0LwpidWlsZC8KKi5lZ2ctaW5mby8KLmVudgouRFNfU3RvcmUK
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+.env
+.DS_Store
