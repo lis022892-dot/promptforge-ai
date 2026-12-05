@@ -1,1 +1,4 @@
-IiIiUHJvbXB0Rm9yZ2UgQUkg4oCUIGxvY2FsLWZpcnN0IHN0b3J5Ym9hcmQgKyBBZ2VudCBTa2lsbCB0b29scy4iIiIKCl9fdmVyc2lvbl9fID0gIjAuMi4wIgpfX2FsbF9fID0gWyJfX3ZlcnNpb25fXyJdCg==
+"""PromptForge AI — local-first storyboard + Agent Skill tools."""
+
+__version__ = "0.2.0"
+__all__ = ["__version__"]
