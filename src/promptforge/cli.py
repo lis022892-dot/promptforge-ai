@@ -1,4 +1,4 @@
-"""CLI: promptforge storyboard | character | check-skill | cinematic | lint-prompt | fix-prompt | preview | compare | mcp"""
+"""CLI: promptforge storyboard | character | check-skill | cinematic | lint-prompt | fix-prompt | preview | compare | eval | mcp"""
 from __future__ import annotations
 
 import argparse
@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .character import character_to_markdown, make_character_sheet
 from .core import PLATFORMS, make_storyboard, to_markdown
+from .dialects import TARGETS as MODEL_TARGETS
 from .exporters import to_csv, to_srt
 from .skillcheck import check_skill, to_sarif
 
@@ -26,8 +27,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="local (default, offline), a provider name (grok/openai/claude/gemini/deepseek/openrouter/custom — enhance via that API, needs its *_API_KEY env var, falls back to local without one), or auto (first key found, priority grok > openai > claude > gemini > deepseek > openrouter > custom)")
     s.add_argument("--model", default=None,
                    help="model for the chosen provider (default: PROMPTFORGE_<PROVIDER>_MODEL env var, else the provider's built-in default)")
-    s.add_argument("--model-target", choices=["none", "seedance", "kling"], default="none",
-                   help="validate the storyboard against a video model's documented limits (dialect layer: seedance / kling); warnings go to stderr, output is never silently rewritten")
+    s.add_argument("--model-target", choices=MODEL_TARGETS, default="none",
+                   help="validate the storyboard against a video model's documented limits (dialect layer: seedance / kling / veo / sora); warnings go to stderr, output is never silently rewritten")
 
     ch = sub.add_parser("character", help="build a character consistency sheet")
     ch.add_argument("name")
@@ -49,8 +50,8 @@ def main(argv: list[str] | None = None) -> int:
     ci.add_argument("--camera", choices=["imax", "alexa", "anamorphic", "16mm"], default="imax")
     ci.add_argument("--character", default=None, help="character description to lock across shots")
     ci.add_argument("--self-check", action="store_true", help="append the 10-item lint score")
-    ci.add_argument("--model-target", choices=["none", "seedance", "kling"], default="none",
-                    help="validate the prompt against a video model's documented limits (dialect layer: seedance / kling); warnings go to stderr, the prompt is never silently rewritten")
+    ci.add_argument("--model-target", choices=MODEL_TARGETS, default="none",
+                    help="validate the prompt against a video model's documented limits (dialect layer: seedance / kling / veo / sora); warnings go to stderr, the prompt is never silently rewritten")
 
     lp = sub.add_parser("lint-prompt", help="score any video prompt against the 10-item cinematic checklist")
     lp.add_argument("path", help="text file containing the prompt")
@@ -84,6 +85,10 @@ def main(argv: list[str] | None = None) -> int:
     cp.add_argument("--aspect", choices=["16:9", "9:16"], default="16:9")
     cp.add_argument("--camera", choices=["imax", "alexa", "anamorphic", "16mm"], default="imax")
     cp.add_argument("--full", action="store_true", help="also print both full outputs after the table")
+
+    ev = sub.add_parser("eval", help="run the declarative regression eval suite (evals/cases.json) and report the pass rate")
+    ev.add_argument("--file", default="evals/cases.json", help="path to the eval cases JSON (default: evals/cases.json)")
+    ev.add_argument("--format", choices=["text", "json"], default="text")
 
     sub.add_parser("mcp", help="run the MCP server on stdio")
 
@@ -204,6 +209,20 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0 if report["ok"] else 1
+    if args.cmd == "eval":
+        from .evals import format_report, load_cases, run_suite
+
+        try:
+            cases = load_cases(args.file)
+        except (OSError, ValueError, KeyError) as exc:
+            print(f"promptforge: cannot load eval cases from {args.file}: {exc}", file=sys.stderr)
+            return 2
+        summary = run_suite(cases)
+        if args.format == "json":
+            print(json.dumps(summary, ensure_ascii=False, indent=2))
+        else:
+            print(format_report(summary))
+        return 0 if summary["failed"] == 0 else 1
     if args.cmd == "mcp":
         from .mcp_server import main as mcp_main
 

@@ -9,9 +9,9 @@ from promptforge.dialects import (
 
 
 def test_registry_has_seedance_and_kling():
-    assert set(DIALECTS) == {"seedance", "kling"}
+    assert set(DIALECTS) == {"seedance", "kling", "veo", "sora"}
     with pytest.raises(ValueError):
-        get_dialect("veo")
+        get_dialect("runway")
 
 
 def test_seedance_limits_match_documentation():

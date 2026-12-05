@@ -11,58 +11,46 @@ Everything is local and deterministic: no network, no API key.
 """
 from __future__ import annotations
 
+import json
 import re
+from pathlib import Path
 
 CAMERAS: dict[str, str] = {
     "imax": "simulated IMAX film camera + Panavision C-series lens (35mm focal, f/4 aperture)",
     "alexa": "simulated ARRI Alexa 65 + Cooke S7 lens (40mm focal, f/2.8 aperture)",
     "anamorphic": "simulated Panavision anamorphic lens (50mm focal, f/2.8 aperture), gentle horizontal flare",
-    "16mm": "simulated Bolex 16mm film camera (25mm focal, f/2.8 aperture), coarse organic grain",
+    "16mm": "simulated Bolex H16 16mm film camera + Kern Switar lens (25mm focal, f/2.8 aperture), coarse organic grain",
 }
 
-# genre -> (core-theme tags, imperfection bank, mid-action beat, empty ending)
-GENRE_PACKS: dict[str, tuple[str, str, str, str]] = {
-    "healing": ("quiet healing slice-of-life | soft morning light | gentle realism",
-                "a chipped ceramic mug, a slightly wrinkled shirt, dust motes drifting in the light",
-                "the character breathes out slowly and smiles at something small and ordinary",
-                "just the character sitting in the quiet light, the kettle clicking off in another room"),
-    "comedy": ("dry physical comedy | everyday setting | deadpan realism",
-               "a squeaky shoe, a crooked name tag, one balloon losing air in the corner",
-               "the character commits fully to the bit with a completely straight face",
-               "just the character frozen mid-pose, staring at the camera, saying nothing"),
-    "epic": ("gritty epic realism | battle-worn world | mythic scale",
-            "mud on the boots, a torn cloak hem, scratches and old scars on the skin",
-            "the character pushes forward against wind and debris, fabric snapping",
-            "just the figure standing small against the vast landscape, cloak settling"),
-    "romance": ("tender romantic realism | golden hour | unspoken feelings",
-                "a coffee gone cold between them, a loose thread on a sleeve, nervous hands",
-                "their hands almost touch over the table, then hesitate a second too long",
-                "just the two of them in the fading light, the untouched coffee steaming less and less"),
-    "product": ("premium product film | tactile macro detail | honest materials",
-                "fine scratches on the metal, a fingerprint smudge wiped away, real dust in the light",
-                "a hand turns the product slowly so the light rakes across its surface",
-                "just the product resting in the light, the hand gone, workshop sounds fading"),
-    "education": ("clear explainer realism | bright workspace | trustworthy tone",
-                  "a notebook full of crossings-out, a pen running dry mid-word, sticky notes slightly curled",
-                  "the character points at the one line that matters and underlines it twice",
-                  "just the finished page on the desk, the character already reaching for the next problem"),
-    "travel": ("wanderlust realism | lived-in places | golden travel light",
-               "a scuffed backpack strap, a map folded wrong too many times, sunburn on one shoulder",
-               "the character steps out of the shade into the open square and looks up",
-               "just the empty square and the character's shadow walking out of frame"),
-    "horror": ("found-footage dread | imperfect night vision | things barely seen",
-               "a flickering tube light, water damage on the ceiling, a door that never fully closes",
-               "the camera holder stops breathing as something shifts at the edge of the light",
-               "just the empty corridor and the light still flickering, nothing jumps out"),
-    "kids": ("warm family realism | playful everyday magic | soft colors",
-             "a grass stain on one knee, a drawing taped crookedly to the fridge, mismatched socks",
-             "the child character shows the discovery to the camera with both hands and total seriousness",
-             "just the drawing on the fridge, swaying a little in the kitchen draft"),
-    "tech": ("near-future tech realism | clean lab light | human first",
-             "cable ties slightly loose, a monitor bezel smudged, coffee ring on the desk edge",
-             "the character's hand hovers over the control, then commits and presses",
-             "just the screen's glow on the empty chair after the character walks away"),
-}
+# Genre packs are data files, not code (v0.8 template assetisation):
+# one Markdown file per pack in data/genres/<name>.md, listed in
+# data/genres/index.json. Each file carries four `key: value` lines —
+# tags (core-theme tags), flaws (imperfection bank), mid (mid-action
+# beat), ending (empty/quiet ending). Adding a pack = adding a file and
+# an index entry; no code change needed.
+_GENRE_DIR = Path(__file__).parent / "data" / "genres"
+_PACK_KEYS = ("tags", "flaws", "mid", "ending")
+
+
+def _load_genre_packs() -> dict[str, tuple[str, str, str, str]]:
+    index = json.loads((_GENRE_DIR / "index.json").read_text(encoding="utf-8"))
+    packs: dict[str, tuple[str, str, str, str]] = {}
+    for entry in index["genres"]:
+        fields: dict[str, str] = {}
+        for line in (_GENRE_DIR / entry["file"]).read_text(encoding="utf-8").splitlines():
+            if ": " in line and not line.lstrip().startswith(("<!--", "#")):
+                key, value = line.split(": ", 1)
+                if key.strip() in _PACK_KEYS:
+                    fields[key.strip()] = value.strip()
+        missing = [k for k in _PACK_KEYS if k not in fields]
+        if missing:
+            raise ValueError(f"genre pack {entry['file']} is missing keys: {missing}")
+        packs[entry["name"]] = tuple(fields[k] for k in _PACK_KEYS)  # type: ignore[assignment]
+    return packs
+
+
+GENRE_PACKS: dict[str, tuple[str, str, str, str]] = _load_genre_packs()
+
 DEFAULT_PACK = GENRE_PACKS["epic"]
 
 
@@ -105,7 +93,7 @@ def build_cinematic_prompt(idea: str, genre: str = "epic", duration: int = 10,
 
 _CHECKS: list[tuple[str, re.Pattern]] = [
     ("real camera body named", re.compile(r"IMAX|Alexa|Bolex|RED |Panavision camera|film camera", re.I)),
-    ("lens named", re.compile(r"Panavision|Cooke|Zeiss|Leica|anamorphic lens", re.I)),
+    ("lens named", re.compile(r"Panavision|Cooke|Zeiss|Leica|Switar|anamorphic lens", re.I)),
     ("focal length + aperture", re.compile(r"\d+\s*mm.*f/\d", re.I)),
     ("imperfections described", re.compile(r"scar|worn|torn|scratch|mud|stain|blemish|pores|chipped|fingerprint", re.I)),
     ("per-second / per-shot beats", re.compile(r"\d+\s*[-–]\s*\d+\s*s\b|shot \d", re.I)),

@@ -119,7 +119,22 @@ promptforge compare "a funny cat chef"
 ```
 
 Dialect sheets (limits, reference syntax, negative rules, sources):
-`src/promptforge/data/dialects/seedance.md` and `…/kling.md`.
+`src/promptforge/data/dialects/{seedance,kling,veo,sora}.md`. Veo and
+Sora additionally validate *discrete* documented lengths — Veo
+generations are 4/6/8 s, Sora's `seconds` parameter is 4/8/12/16/20 —
+so an in-range but unlisted length (5 s for Veo, 10 s for Sora) warns
+too. Veo negatives belong in the `negativePrompt` parameter; Sora has
+no negative field at all, so nothing is flagged there.
+
+## 4c. Regression evals
+
+```bash
+# Declarative case suite (evals/cases.json): score ranges, required
+# phrases and warning triggers asserted against the real generators.
+# Exits non-zero when a case fails; CI runs it on every push.
+promptforge eval
+promptforge eval --file evals/cases.json --format json
+```
 
 ## 5. HTML preview pages
 

@@ -1,0 +1,162 @@
+"""Declarative regression evals — promptfoo's lesson, kept zero-dependency.
+
+`lint-prompt` scores one prompt; this module scores *PromptForge
+itself*. A suite of cases lives in `evals/cases.json` at the repo root:
+each case names a generator (storyboard / cinematic / lint / fix /
+dialect), its inputs, and the assertions its output must satisfy
+(score ranges, required/forbidden phrases, warning triggers). Running
+the suite before and after a change turns "the prompts feel worse"
+into a number that can fail CI.
+
+Case format (JSON, one object per case)::
+
+    {"id": "cinematic-epic", "kind": "cinematic",
+     "idea": "a swordsman in the rain", "genre": "epic",
+     "expect": {"lint_min": 10, "contains": ["Panavision"]}}
+
+Kinds and their inputs:
+- ``lint``      — ``prompt``; expect: score_min/score_max,
+  missing_contains (lint item names that must be missing).
+- ``cinematic`` — ``idea`` (+ genre/duration/aspect/camera);
+  expect: lint_min/lint_max, contains/not_contains on the prompt.
+- ``storyboard``— ``idea`` (+ seconds/shots/platform, ``format``
+  md|srt|csv for the rendered text); expect: genre, aspect, shots,
+  contains/not_contains on the rendered output.
+- ``fix``       — ``prompt``; expect: before_max, after_min, lift_min,
+  aspect.
+- ``dialect``   — ``target``, ``text`` (+ duration/aspect);
+  expect: warns (bool), warn_contains, warn_count_min.
+
+Everything runs locally and deterministically: no network, no API key.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+
+def load_cases(path: str | Path) -> list[dict]:
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    cases = data["cases"] if isinstance(data, dict) else data
+    if not isinstance(cases, list) or not cases:
+        raise ValueError(f"{path}: no cases found")
+    return cases
+
+
+def _check_text(failures: list[str], text: str, expect: dict) -> None:
+    for needle in expect.get("contains", []):
+        if needle not in text:
+            failures.append(f"output does not contain {needle!r}")
+    for needle in expect.get("not_contains", []):
+        if needle in text:
+            failures.append(f"output must not contain {needle!r}")
+
+
+def _run_case(case: dict) -> list[str]:
+    kind = case.get("kind")
+    expect = case.get("expect", {})
+    failures: list[str] = []
+
+    if kind == "lint":
+        from .cinematic import lint_prompt
+
+        r = lint_prompt(case["prompt"])
+        if "score_min" in expect and r["score"] < expect["score_min"]:
+            failures.append(f"lint score {r['score']} < expected min {expect['score_min']}")
+        if "score_max" in expect and r["score"] > expect["score_max"]:
+            failures.append(f"lint score {r['score']} > expected max {expect['score_max']}")
+        for name in expect.get("missing_contains", []):
+            if name not in r["missing"]:
+                failures.append(f"expected lint item {name!r} to be missing, it passed")
+
+    elif kind == "cinematic":
+        from .cinematic import build_cinematic_prompt, lint_prompt
+
+        out = build_cinematic_prompt(
+            case["idea"], genre=case.get("genre", "epic"),
+            duration=case.get("duration", 10), aspect=case.get("aspect", "16:9"),
+            camera=case.get("camera", "imax"), character=case.get("character"))
+        r = lint_prompt(out)
+        if "lint_min" in expect and r["score"] < expect["lint_min"]:
+            failures.append(f"cinematic lint {r['score']} < expected min {expect['lint_min']}")
+        if "lint_max" in expect and r["score"] > expect["lint_max"]:
+            failures.append(f"cinematic lint {r['score']} > expected max {expect['lint_max']}")
+        _check_text(failures, out, expect)
+
+    elif kind == "storyboard":
+        from .core import make_storyboard, to_markdown
+        from .exporters import to_csv, to_srt
+
+        board = make_storyboard(case["idea"], case.get("seconds", 25),
+                                case.get("shots", 5), case.get("platform", "short"))
+        fmt = case.get("format", "md")
+        text = {"md": to_markdown(board), "srt": to_srt(board),
+                "csv": to_csv(board)}.get(fmt)
+        if text is None:
+            failures.append(f"unknown storyboard format {fmt!r}")
+            text = ""
+        if "genre" in expect and board["genre"] != expect["genre"]:
+            failures.append(f"genre {board['genre']!r} != expected {expect['genre']!r}")
+        if "aspect" in expect and board["aspect_ratio"] != expect["aspect"]:
+            failures.append(f"aspect {board['aspect_ratio']!r} != expected {expect['aspect']!r}")
+        if "shots" in expect and len(board["shots"]) != expect["shots"]:
+            failures.append(f"{len(board['shots'])} shots != expected {expect['shots']}")
+        _check_text(failures, text, expect)
+
+    elif kind == "fix":
+        from .fixprompt import fix_prompt
+
+        r = fix_prompt(case["prompt"], genre=case.get("genre"),
+                       duration=case.get("duration", 10), camera=case.get("camera", "imax"))
+        before, after = r["before"]["score"], r["after"]["score"]
+        if "before_max" in expect and before > expect["before_max"]:
+            failures.append(f"fix before-score {before} > expected max {expect['before_max']}")
+        if "after_min" in expect and after < expect["after_min"]:
+            failures.append(f"fix after-score {after} < expected min {expect['after_min']}")
+        if "lift_min" in expect and after - before < expect["lift_min"]:
+            failures.append(f"fix lift {after - before} < expected min {expect['lift_min']}")
+        if "aspect" in expect and r["aspect"] != expect["aspect"]:
+            failures.append(f"fix aspect {r['aspect']!r} != expected {expect['aspect']!r}")
+        _check_text(failures, r["fixed"], expect)
+
+    elif kind == "dialect":
+        from .dialects import validate_prompt_text
+
+        warnings = validate_prompt_text(case.get("text", ""), case["target"],
+                                        duration=case.get("duration"),
+                                        aspect=case.get("aspect"))
+        joined = "\n".join(warnings)
+        if "warns" in expect and bool(warnings) != bool(expect["warns"]):
+            failures.append(f"expected warns={expect['warns']}, got {len(warnings)} warning(s)")
+        if "warn_count_min" in expect and len(warnings) < expect["warn_count_min"]:
+            failures.append(f"{len(warnings)} warning(s) < expected min {expect['warn_count_min']}")
+        if "warn_contains" in expect and expect["warn_contains"] not in joined:
+            failures.append(f"warnings do not contain {expect['warn_contains']!r}: {joined!r}")
+
+    else:
+        failures.append(f"unknown case kind {kind!r}")
+    return failures
+
+
+def run_suite(cases: list[dict]) -> dict:
+    results = []
+    for case in cases:
+        try:
+            failures = _run_case(case)
+        except Exception as exc:  # a crashing generator is a failed case, not a crashed suite
+            failures = [f"error: {type(exc).__name__}: {exc}"]
+        results.append({"id": case.get("id", "<unnamed>"), "kind": case.get("kind"),
+                        "ok": not failures, "failures": failures})
+    passed = sum(1 for r in results if r["ok"])
+    return {"total": len(results), "passed": passed,
+            "failed": len(results) - passed, "results": results}
+
+
+def format_report(summary: dict) -> str:
+    lines = [f"eval: {summary['passed']}/{summary['total']} cases passed"]
+    for r in summary["results"]:
+        mark = "PASS" if r["ok"] else "FAIL"
+        lines.append(f"  [{mark}] {r['id']} ({r['kind']})")
+        for f in r["failures"]:
+            lines.append(f"         - {f}")
+    return "\n".join(lines)

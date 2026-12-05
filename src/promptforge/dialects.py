@@ -1,10 +1,12 @@
-"""Model dialect layer v1 — per-model prompt validation.
+"""Model dialect layer — per-model prompt validation.
 
 PromptForge's generators are model-agnostic; the models are not. Each
 target model has its own documented limits and grammar (Seedance's
 ``@Image 1`` role-assignment references and 15 s generation window,
 Kling's separate ``negative_prompt`` field and 2,500-character prompt
-cap, …). This module encodes those documented rules — summarised in
+cap, Veo's discrete 4/6/8 s lengths and ``negativePrompt`` parameter,
+Sora's discrete 4/8/12/16/20 s ``seconds`` parameter, …). This module
+encodes those documented rules — summarised in
 ``data/dialects/<name>.md`` from the vendors' official documentation —
 and validates a generated prompt / storyboard against them.
 
@@ -35,6 +37,13 @@ class Dialect:
     negative_mode: str  # "inline" | "separate_field"
     doc_file: str
     notes: tuple[str, ...] = field(default=())
+    # Discrete documented generation lengths (Veo 4/6/8, Sora
+    # 4/8/12/16/20); None = any length inside [min_seconds, max_seconds].
+    allowed_durations: frozenset[int] | None = None
+    # Name of the separate negative field/parameter when
+    # negative_mode == "separate_field" (Kling: negative_prompt,
+    # Veo: negativePrompt).
+    negative_field: str = "negative_prompt"
 
 
 DIALECTS: dict[str, Dialect] = {
@@ -67,6 +76,40 @@ DIALECTS: dict[str, Dialect] = {
             "Negatives belong in the separate negative_prompt field, not in the main prompt.",
             "One clear action per shot; keep each shot's prompt concrete and comparatively short.",
         ),
+    ),
+    "veo": Dialect(
+        name="veo",
+        display="Veo 3.1 (Google)",
+        min_seconds=4,
+        max_seconds=8,
+        aspects=frozenset({"16:9", "9:16"}),
+        max_prompt_chars=None,
+        negative_mode="separate_field",
+        doc_file="veo.md",
+        negative_field="negativePrompt",
+        notes=(
+            "Exclusions belong in the separate negativePrompt parameter, not in the prompt text.",
+            "Duration, aspect ratio and resolution are parameters, not prose; "
+            "reference-image generations are always 8s and take at most 3 asset images.",
+        ),
+        allowed_durations=frozenset({4, 6, 8}),
+    ),
+    "sora": Dialect(
+        name="sora",
+        display="Sora 2 / Sora 2 Pro (OpenAI)",
+        min_seconds=4,
+        max_seconds=20,
+        aspects=frozenset({"16:9", "9:16"}),
+        max_prompt_chars=None,
+        negative_mode="inline",
+        doc_file="sora.md",
+        notes=(
+            "Model, size and length are API parameters only (seconds: 4/8/12/16/20) — "
+            "prose cannot change the container.",
+            "One camera setup and one subject action per shot block; dialogue goes in "
+            "its own Dialogue block; there is no negative-prompt parameter, so steer positively.",
+        ),
+        allowed_durations=frozenset({4, 8, 12, 16, 20}),
     ),
 }
 
@@ -105,6 +148,13 @@ def validate_prompt_text(text: str, target: str, *, duration: int | None = None,
             warnings.append(
                 f"{d.display}: planned duration {duration}s is below the "
                 f"{d.min_seconds}s single-generation minimum.")
+        elif d.allowed_durations is not None and duration not in d.allowed_durations:
+            allowed = "/".join(f"{s}s" for s in sorted(d.allowed_durations))
+            warnings.append(
+                f"{d.display}: planned duration {duration}s is not a documented "
+                f"generation length for this model (allowed: {allowed}) — "
+                f"pick the nearest allowed length; the length is a parameter, "
+                f"prose cannot change it.")
     if aspect is not None and aspect not in d.aspects:
         warnings.append(
             f"{d.display}: aspect ratio {aspect} is not supported "
@@ -116,8 +166,8 @@ def validate_prompt_text(text: str, target: str, *, duration: int | None = None,
     if d.negative_mode == "separate_field" and _NEGATIVE_SECTION.search(text):
         warnings.append(
             f"{d.display}: this prompt carries an inline negative/guardrail section — "
-            f"Kling expects negatives in the separate negative_prompt field; move that "
-            f"section out of the positive prompt.")
+            f"{d.display} expects negatives in the separate {d.negative_field} field; "
+            f"move that section out of the positive prompt.")
     if d.name == "seedance" and _REF_WORDS.search(text) and not _REF_SYNTAX.search(text):
         warnings.append(
             f"{d.display}: the prompt talks about reference assets but never names one "

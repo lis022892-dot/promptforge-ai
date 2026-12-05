@@ -1,0 +1,266 @@
+{
+  "cases": [
+    {
+      "expect": {
+        "score_max": 3,
+        "score_min": 0
+      },
+      "id": "lint-naive-scores-low",
+      "kind": "lint",
+      "prompt": "epic cinematic 4K video of a swordsman"
+    },
+    {
+      "expect": {
+        "score_min": 10
+      },
+      "id": "lint-complete-prompt-scores-full",
+      "kind": "lint",
+      "prompt": "Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. Guardrails: no readable text, no logos."
+    },
+    {
+      "expect": {
+        "missing_contains": [
+          "audio rule"
+        ],
+        "score_max": 9,
+        "score_min": 8
+      },
+      "id": "lint-missing-audio-rule",
+      "kind": "lint",
+      "prompt": "Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud and scratches on worn boots. 0-3s: the gate opens; handheld, breath-like float. Ending: no dialogue, just the empty street. Guardrails: no readable text, no logos."
+    },
+    {
+      "expect": {
+        "contains": [
+          "Panavision",
+          "production audio only",
+          "no readable text"
+        ],
+        "lint_min": 10
+      },
+      "genre": "epic",
+      "id": "cinematic-epic-self-check",
+      "idea": "a lone swordsman in the rain at night",
+      "kind": "cinematic"
+    },
+    {
+      "aspect": "9:16",
+      "expect": {
+        "contains": [
+          "Vertical 9:16"
+        ],
+        "lint_min": 10
+      },
+      "genre": "romance",
+      "id": "cinematic-vertical-aspect",
+      "idea": "a dancer spins in a sunlit studio",
+      "kind": "cinematic"
+    },
+    {
+      "expect": {
+        "contains": [
+          "flickering tube light"
+        ],
+        "lint_min": 10
+      },
+      "genre": "horror",
+      "id": "cinematic-horror-pack-flaws",
+      "idea": "someone explores an abandoned hospital wing",
+      "kind": "cinematic"
+    },
+    {
+      "camera": "16mm",
+      "expect": {
+        "contains": [
+          "Bolex H16",
+          "Switar"
+        ],
+        "lint_min": 10
+      },
+      "genre": "travel",
+      "id": "cinematic-16mm-camera-anchor",
+      "idea": "a street market in the morning",
+      "kind": "cinematic"
+    },
+    {
+      "expect": {
+        "aspect": "9:16",
+        "contains": [
+          "whip pan"
+        ],
+        "genre": "comedy",
+        "shots": 5
+      },
+      "id": "storyboard-comedy-detection",
+      "idea": "a funny cat chef slips on a banana peel",
+      "kind": "storyboard",
+      "platform": "short",
+      "seconds": 25,
+      "shots": 5
+    },
+    {
+      "expect": {
+        "aspect": "9:16",
+        "genre": "healing",
+        "shots": 4
+      },
+      "id": "storyboard-chinese-healing-detection",
+      "idea": "一只小羊在海边看日落的治愈日常",
+      "kind": "storyboard",
+      "platform": "douyin",
+      "seconds": 20,
+      "shots": 4
+    },
+    {
+      "expect": {
+        "aspect": "16:9",
+        "genre": "education",
+        "shots": 6
+      },
+      "id": "storyboard-youtube-landscape",
+      "idea": "how to explain black holes to a ten year old",
+      "kind": "storyboard",
+      "platform": "youtube",
+      "seconds": 60,
+      "shots": 6
+    },
+    {
+      "expect": {
+        "contains": [
+          "-->"
+        ],
+        "genre": "tech"
+      },
+      "format": "srt",
+      "id": "storyboard-srt-export-shape",
+      "idea": "a tech reviewer unboxes a tiny robot",
+      "kind": "storyboard",
+      "platform": "short",
+      "seconds": 15,
+      "shots": 3
+    },
+    {
+      "expect": {
+        "after_min": 9,
+        "before_max": 3,
+        "lift_min": 6
+      },
+      "id": "fix-naive-cat-video",
+      "kind": "fix",
+      "prompt": "a cat video"
+    },
+    {
+      "expect": {
+        "after_min": 9,
+        "aspect": "9:16"
+      },
+      "id": "fix-vertical-detection",
+      "kind": "fix",
+      "prompt": "vertical 9:16 video of a dancer in the rain"
+    },
+    {
+      "duration": 25,
+      "expect": {
+        "warn_contains": "8s single-generation maximum",
+        "warns": true
+      },
+      "id": "dialect-veo-overlong-board",
+      "kind": "dialect",
+      "target": "veo",
+      "text": "a plain prompt"
+    },
+    {
+      "aspect": "16:9",
+      "duration": 5,
+      "expect": {
+        "warn_contains": "not a documented generation length",
+        "warns": true
+      },
+      "id": "dialect-veo-discrete-length",
+      "kind": "dialect",
+      "target": "veo",
+      "text": "a plain prompt"
+    },
+    {
+      "aspect": "16:9",
+      "duration": 8,
+      "expect": {
+        "warn_contains": "negativePrompt",
+        "warns": true
+      },
+      "id": "dialect-veo-inline-negative",
+      "kind": "dialect",
+      "target": "veo",
+      "text": "A lighthouse at dusk.\nGuardrails: no text, no logos"
+    },
+    {
+      "aspect": "9:16",
+      "duration": 6,
+      "expect": {
+        "warns": false
+      },
+      "id": "dialect-veo-clean",
+      "kind": "dialect",
+      "target": "veo",
+      "text": "a plain prompt about the sea"
+    },
+    {
+      "aspect": "16:9",
+      "duration": 12,
+      "expect": {
+        "warns": false
+      },
+      "id": "dialect-sora-allowed-length",
+      "kind": "dialect",
+      "target": "sora",
+      "text": "a plain prompt"
+    },
+    {
+      "duration": 10,
+      "expect": {
+        "warn_contains": "4s/8s/12s/16s/20s",
+        "warns": true
+      },
+      "id": "dialect-sora-discrete-length",
+      "kind": "dialect",
+      "target": "sora",
+      "text": "a plain prompt"
+    },
+    {
+      "aspect": "1:1",
+      "duration": 8,
+      "expect": {
+        "warn_contains": "not supported",
+        "warns": true
+      },
+      "id": "dialect-sora-square-aspect",
+      "kind": "dialect",
+      "target": "sora",
+      "text": "a plain prompt"
+    },
+    {
+      "duration": 10,
+      "expect": {
+        "warn_contains": "negative_prompt field",
+        "warns": true
+      },
+      "id": "dialect-kling-inline-negative",
+      "kind": "dialect",
+      "target": "kling",
+      "text": "A cat walks across a roof.\nNegative: blur, watermark"
+    },
+    {
+      "aspect": "4:3",
+      "duration": 10,
+      "expect": {
+        "warns": false
+      },
+      "id": "dialect-seedance-clean-board",
+      "kind": "dialect",
+      "target": "seedance",
+      "text": "a plain prompt"
+    }
+  ],
+  "description": "PromptForge regression evals. Run: promptforge eval (or promptforge eval --file evals/cases.json). Each case asserts score ranges, required phrases or warning triggers against the real generators; CI runs the suite on every push.",
+  "version": 1
+}

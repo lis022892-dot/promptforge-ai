@@ -3,7 +3,7 @@ name: promptforge
 description: Builds AI short-video storyboards, five-stage cinematic prompts, character consistency sheets and HTML preview pages from one-line ideas, validates prompts against Seedance/Kling model limits, and safety-checks other Agent Skills before installation. Use when the user wants a video storyboard or shot list, a film-grade video prompt, a prompt scored or fixed, a character sheet, or a safety report on a skill folder.
 license: MIT
 metadata:
-  version: 0.7.0
+  version: 0.8.0
   homepage: https://github.com/lis022892-dot/promptforge-ai
 ---
 
@@ -34,12 +34,17 @@ from a checkout of the repository.
   `storyboard` / `preview` sets aspect and pacing (9:16 vertical for the
   short platforms, 16:9 for youtube/bilibili, 1:1 for square).
 - `--format md|json|srt|csv` on `storyboard` for downstream tools.
-- `--model-target seedance|kling` on `storyboard` / `cinematic`
+- `--model-target seedance|kling|veo|sora` on `storyboard` / `cinematic`
   validates the result against that model's documented limits
-  (duration window, aspect ratios, Kling's prompt cap and separate
-  negative field, Seedance's `@Image 1` reference roles). Warnings go to
-  stderr; the output itself is never silently rewritten. Heed the
-  warnings before submitting the prompt to the model.
+  (duration window — Veo and Sora have discrete allowed lengths —
+  aspect ratios, Kling's prompt cap and separate negative field,
+  Veo's `negativePrompt` parameter, Seedance's `@Image 1` reference
+  roles). Warnings go to stderr; the output itself is never silently
+  rewritten. Heed the warnings before submitting the prompt to the
+  model.
+- `promptforge eval` runs the declarative regression suite
+  (`evals/cases.json`) over every generator and reports a pass rate;
+  use it after changing generator code to prove nothing regressed.
 - `--provider grok|openai|claude|gemini|deepseek|openrouter|custom|auto`
   enhances a storyboard with that provider's model **only if** its API
   key is already present in the environment (`XAI_API_KEY`,

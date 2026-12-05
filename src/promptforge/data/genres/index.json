@@ -1,0 +1,44 @@
+{
+  "genres": [
+    {
+      "name": "healing",
+      "file": "healing.md"
+    },
+    {
+      "name": "comedy",
+      "file": "comedy.md"
+    },
+    {
+      "name": "epic",
+      "file": "epic.md"
+    },
+    {
+      "name": "romance",
+      "file": "romance.md"
+    },
+    {
+      "name": "product",
+      "file": "product.md"
+    },
+    {
+      "name": "education",
+      "file": "education.md"
+    },
+    {
+      "name": "travel",
+      "file": "travel.md"
+    },
+    {
+      "name": "horror",
+      "file": "horror.md"
+    },
+    {
+      "name": "kids",
+      "file": "kids.md"
+    },
+    {
+      "name": "tech",
+      "file": "tech.md"
+    }
+  ]
+}
