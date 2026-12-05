@@ -1,1 +1,29 @@
-IiIiRXhwb3J0IGEgc3Rvcnlib2FyZCB0byBwcm9kdWN0aW9uIGZvcm1hdHM6IFNSVCBzdWJ0aXRsZXMgYW5kIENTViBzaG90IGxpc3QuIiIiCmZyb20gX19mdXR1cmVfXyBpbXBvcnQgYW5ub3RhdGlvbnMKCmltcG9ydCBjc3YKaW1wb3J0IGlvCgoKZGVmIF90cyhzZWNvbmRzOiBmbG9hdCkgLT4gc3RyOgogICAgbXMgPSBpbnQocm91bmQoc2Vjb25kcyAqIDEwMDApKQogICAgaCwgcmVtID0gZGl2bW9kKG1zLCAzXzYwMF8wMDApCiAgICBtLCByZW0gPSBkaXZtb2QocmVtLCA2MF8wMDApCiAgICBzLCBtcyA9IGRpdm1vZChyZW0sIDEwMDApCiAgICByZXR1cm4gZiJ7aDowMmR9OnttOjAyZH06e3M6MDJkfSx7bXM6MDNkfSIKCgpkZWYgdG9fc3J0KGJvYXJkOiBkaWN0KSAtPiBzdHI6CiAgICBibG9ja3MgPSBbXQogICAgZm9yIHMgaW4gYm9hcmRbInNob3RzIl06CiAgICAgICAgYmxvY2tzLmFwcGVuZChmIntzWydpbmRleCddfVxue190cyhzWydzdGFydCddKX0gLS0+IHtfdHMoc1snZW5kJ10pfVxue3NbJ3ZvaWNlb3Zlcl9lbiddfVxuIikKICAgIHJldHVybiAiXG4iLmpvaW4oYmxvY2tzKQoKCmRlZiB0b19jc3YoYm9hcmQ6IGRpY3QpIC0+IHN0cjoKICAgIGJ1ZiA9IGlvLlN0cmluZ0lPKCkKICAgIHcgPSBjc3Yud3JpdGVyKGJ1ZikKICAgIHcud3JpdGVyb3coWyJzaG90IiwgImJlYXQiLCAic3RhcnRfcyIsICJlbmRfcyIsICJzZWNvbmRzIiwgImNhbWVyYSIsICJ2aXN1YWxfcHJvbXB0IiwgIm5lZ2F0aXZlX3Byb21wdCIsICJ2b2ljZW92ZXJfZW4iLCAibm90ZSJdKQogICAgZm9yIHMgaW4gYm9hcmRbInNob3RzIl06CiAgICAgICAgdy53cml0ZXJvdyhbc1siaW5kZXgiXSwgc1siYmVhdCJdLCBzWyJzdGFydCJdLCBzWyJlbmQiXSwgc1sic2Vjb25kcyJdLCBzWyJjYW1lcmEiXSwgc1sidmlzdWFsX3Byb21wdCJdLCBzWyJuZWdhdGl2ZV9wcm9tcHQiXSwgc1sidm9pY2VvdmVyX2VuIl0sIHNbIm5vdGUiXV0pCiAgICByZXR1cm4gYnVmLmdldHZhbHVlKCkK
+"""Export a storyboard to production formats: SRT subtitles and CSV shot list."""
+from __future__ import annotations
+
+import csv
+import io
+
+
+def _ts(seconds: float) -> str:
+    ms = int(round(seconds * 1000))
+    h, rem = divmod(ms, 3_600_000)
+    m, rem = divmod(rem, 60_000)
+    s, ms = divmod(rem, 1000)
+    return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
+
+
+def to_srt(board: dict) -> str:
+    blocks = []
+    for s in board["shots"]:
+        blocks.append(f"{s['index']}\n{_ts(s['start'])} --> {_ts(s['end'])}\n{s['voiceover_en']}\n")
+    return "\n".join(blocks)
+
+
+def to_csv(board: dict) -> str:
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["shot", "beat", "start_s", "end_s", "seconds", "camera", "visual_prompt", "negative_prompt", "voiceover_en", "note"])
+    for s in board["shots"]:
+        w.writerow([s["index"], s["beat"], s["start"], s["end"], s["seconds"], s["camera"], s["visual_prompt"], s["negative_prompt"], s["voiceover_en"], s["note"]])
+    return buf.getvalue()
