@@ -1,1 +1,28 @@
-aW1wb3J0IHN5cwpmcm9tIHBhdGhsaWIgaW1wb3J0IFBhdGgKCnN5cy5wYXRoLmluc2VydCgwLCBzdHIoUGF0aChfX2ZpbGVfXykucGFyZW50LnBhcmVudCAvICJzcmMiKSkKCmZyb20gcHJvbXB0Zm9yZ2UuY29yZSBpbXBvcnQgZGV0ZWN0X2dlbnJlLCBtYWtlX3N0b3J5Ym9hcmQsIHRvX21hcmtkb3duCgoKZGVmIHRlc3RfaGVhbGluZ19nZW5yZV9jbigpOgogICAgbmFtZSwgXyA9IGRldGVjdF9nZW5yZSgi5LiA5Y+q5bCP576K55qE5rK75oSI5pel5bi4IikKICAgIGFzc2VydCBuYW1lID09ICJoZWFsaW5nIgoKCmRlZiB0ZXN0X3N0b3J5Ym9hcmRfc2hhcGUoKToKICAgIGIgPSBtYWtlX3N0b3J5Ym9hcmQoImEgZnVubnkgY2F0IGNoZWYiLCB0b3RhbF9zZWNvbmRzPTI1LCBzaG90cz01KQogICAgYXNzZXJ0IGJbImdlbnJlIl0gPT0gImNvbWVkeSIKICAgIGFzc2VydCBsZW4oYlsic2hvdHMiXSkgPT0gNQogICAgYXNzZXJ0IHN1bShzWyJzZWNvbmRzIl0gZm9yIHMgaW4gYlsic2hvdHMiXSkgPT0gMjUuMAogICAgYXNzZXJ0IGFsbChzWyJuZWdhdGl2ZV9wcm9tcHQiXSBmb3IgcyBpbiBiWyJzaG90cyJdKQogICAgYXNzZXJ0ICJTaG90IDEiIGluIHRvX21hcmtkb3duKGIpCgoKZGVmIHRlc3RfaW52YWxpZF9kdXJhdGlvbigpOgogICAgdHJ5OgogICAgICAgIG1ha2Vfc3Rvcnlib2FyZCgieCIsIHRvdGFsX3NlY29uZHM9MikKICAgIGV4Y2VwdCBWYWx1ZUVycm9yOgogICAgICAgIHJldHVybgogICAgcmFpc2UgQXNzZXJ0aW9uRXJyb3IoImV4cGVjdGVkIFZhbHVlRXJyb3IiKQo=
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+
+from promptforge.core import detect_genre, make_storyboard, to_markdown
+
+
+def test_healing_genre_cn():
+    name, _ = detect_genre("一只小羊的治愈日常")
+    assert name == "healing"
+
+
+def test_storyboard_shape():
+    b = make_storyboard("a funny cat chef", total_seconds=25, shots=5)
+    assert b["genre"] == "comedy"
+    assert len(b["shots"]) == 5
+    assert sum(s["seconds"] for s in b["shots"]) == 25.0
+    assert all(s["negative_prompt"] for s in b["shots"])
+    assert "Shot 1" in to_markdown(b)
+
+
+def test_invalid_duration():
+    try:
+        make_storyboard("x", total_seconds=2)
+    except ValueError:
+        return
+    raise AssertionError("expected ValueError")
