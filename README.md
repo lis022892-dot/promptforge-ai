@@ -1,11 +1,34 @@
 # PromptForge AI 🔨
 
-**Local-first AI video toolkit: storyboard generator, character consistency sheets, Agent Skill safety checker, and an MCP server.**
-No API key. No network. No model download. Pure Python standard library.
+**Local-first AI video toolkit: storyboard generator, character consistency sheets, Agent Skill safety checker, and an MCP server — now with optional Grok (xAI) enhancement.**
+Works fully offline with no API key; add a Grok API key and the same storyboards get enhanced by a Grok model. Pure Python standard library, zero dependencies either way.
 
 把一句话想法，变成能直接喂给 AI 视频工具的分镜表；把角色定妆锁死不串样；顺手还能给 Agent Skill 做带评分的安全体检。
 
 ![CI](https://github.com/lis022892-dot/promptforge-ai/actions/workflows/ci.yml/badge.svg)
+
+## Building with Grok
+
+PromptForge is built to work **with Grok**: the local generator produces a deterministic storyboard skeleton (beats, camera moves, timestamps, platform presets), and the optional **Grok provider** sends that skeleton to a Grok model on the [xAI API](https://docs.x.ai) to rewrite every shot's visual prompt and English voiceover line — richer, more specific prompts, same structure.
+
+- **API**: xAI's OpenAI-compatible API, base URL `https://api.x.ai/v1`, endpoint `/chat/completions`, called with nothing but `urllib` from the standard library.
+- **Model**: `grok-4.7` by default (the flagship Grok model in the official xAI docs). Override with `--model` or the `PROMPTFORGE_GROK_MODEL` environment variable.
+- **Key handling**: the key is read *only* from the `XAI_API_KEY` environment variable. It is never hard-coded, never written to a file, and never printed.
+- **Offline fallback**: no key, or any API error → you get the local offline storyboard plus a clear notice on stderr. Nothing breaks.
+
+```bash
+# 1) Get a key at https://console.x.ai and export it (never commit it)
+export XAI_API_KEY="xai-..."        # PowerShell: $env:XAI_API_KEY = "xai-..."
+
+# 2) Enhance a storyboard with Grok
+promptforge storyboard "a funny cat chef" --provider grok
+promptforge storyboard "一只小羊在海边看日落的治愈日常" --provider grok --model grok-4.7 --format json
+
+# 3) No key set? It still works — local generation, with a fallback notice
+promptforge storyboard "a funny cat chef" --provider grok
+```
+
+The MCP tools accept the same options: pass `"provider": "grok"` (and optionally `"model"`) to `make_storyboard` or `storyboard_srt`, with `XAI_API_KEY` set in the MCP server's environment.
 
 ## Why this, why now (Dec 2026)
 
@@ -27,7 +50,8 @@ PromptForge sits exactly at that intersection — and unlike most of them, it ru
 - 🧍 **Character consistency sheets** — the #1 AI-video pain is a character drifting between shots. Generate a lock prompt once, plus 6 turnaround and 6 expression prompts, and paste it into every shot.
 - 🛡️ **Agent Skill checker** — validates `SKILL.md` frontmatter and scans for hard-coded keys (OpenAI / GitHub / AWS / Google / Slack / JWT / private keys), destructive commands, pipe-to-shell installs, dynamic code execution and prompt-injection phrases. Returns a **0–100 safety score with an A–F grade**, plus **SARIF** output for GitHub code scanning. **Read-only: it never executes the skill.**
 - 🔌 **MCP server** — 4 tools (`make_storyboard`, `storyboard_srt`, `make_character_sheet`, `check_skill`) over stdio JSON-RPC, ready for any MCP client.
-- 📦 **Zero dependencies** — Python 3.10+ standard library only.
+- 🤖 **Grok provider (optional)** — `--provider grok` enhances storyboards with a Grok model via the xAI API (see [Building with Grok](#building-with-grok)). Off by default; automatic local fallback without a key.
+- 📦 **Zero dependencies** — Python 3.10+ standard library only, including the Grok API client (`urllib`).
 
 ## Quick start
 
@@ -46,6 +70,9 @@ promptforge check-skill ~/.claude/skills/some-skill-you-downloaded --format text
 
 # 4) Run as an MCP server
 promptforge mcp
+
+# 5) Optional: enhance with Grok (needs XAI_API_KEY, see "Building with Grok")
+promptforge storyboard "a funny cat chef" --provider grok
 ```
 
 Full guide: [docs/USAGE.md](docs/USAGE.md) · MCP details: [docs/MCP.md](docs/MCP.md)
@@ -83,7 +110,7 @@ Skill check: Score: 100/100 (grade A) — OK
 - [x] Genre packs: product, education, travel, horror, kids, tech
 - [x] Character consistency sheets
 - [x] SRT / CSV export, SARIF output, safety scoring
-- [ ] Optional OpenAI-compatible endpoint for richer storyboards (bring your own key, off by default)
+- [x] Grok / xAI API integration: OpenAI-compatible endpoint (`https://api.x.ai/v1`) for richer, Grok-enhanced storyboards (bring your own `XAI_API_KEY`, off by default, local fallback)
 - [ ] HTML storyboard preview page
 
 ## Contributing
@@ -96,7 +123,7 @@ python -m pytest tests/ -q
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md). Current version: **0.2.0**.
+See [CHANGELOG.md](CHANGELOG.md). Current version: **0.3.0**.
 
 ## License
 

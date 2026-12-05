@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 — 2026-12-05
+
+- **Grok / xAI provider** (new, `src/promptforge/grok.py`): optional storyboard enhancement with a Grok model via xAI's OpenAI-compatible API (`https://api.x.ai/v1`, `/chat/completions`), implemented with the standard library only (`urllib`) — still zero dependencies. Default model `grok-4.7` (per the official xAI docs), overridable via `--model` or `PROMPTFORGE_GROK_MODEL`.
+- **Key safety**: the API key is read only from the `XAI_API_KEY` environment variable; it is never hard-coded, written to a file, or included in any notice or error message.
+- **Fallback**: with `--provider grok` but no key, or on any API/network error, generation falls back to the local offline storyboard and prints a clear notice (stderr on the CLI, a note in MCP Markdown output).
+- **CLI**: `storyboard` gains `--provider {local,grok}` and `--model`.
+- **MCP**: `make_storyboard` and `storyboard_srt` accept optional `provider` / `model` arguments (defaults unchanged, fully backward compatible); server version now reports the package version.
+- **Docs**: new "Building with Grok" README section (setup, examples, fallback behaviour); the roadmap's "Optional OpenAI-compatible endpoint" item is now shipped as the Grok/xAI integration; usage guide updated.
+- **Tests**: 13 → 22, including mocked-network Grok tests (request construction with the env key, no-key fallback, HTTP-error fallback without key leakage, network-error fallback, unusable-reply fallback).
+
 ## 0.2.0 — 2026-12-05
 
 - **Genres**: 4 → 10 (added product, education, travel, horror, kids, tech), bilingual EN/中文 detection.

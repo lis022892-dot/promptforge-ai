@@ -24,6 +24,22 @@ Workflow that works well in practice:
 3. Generate each shot in your video tool, checking eyes / outfit / signature accessory per frame.
 4. Export SRT from the same storyboard and drop it into your editor for captions.
 
+### Optional: enhance a storyboard with Grok (xAI)
+
+```bash
+export XAI_API_KEY="xai-..."   # get a key at https://console.x.ai — env var only, never commit it
+promptforge storyboard "a funny cat chef" --provider grok
+promptforge storyboard "a funny cat chef" --provider grok --model grok-4.7 --format json
+```
+
+- Calls xAI's OpenAI-compatible API (`https://api.x.ai/v1/chat/completions`) using only the
+  standard library. Default model `grok-4.7`; override with `--model` or `PROMPTFORGE_GROK_MODEL`.
+- Grok rewrites each shot's visual prompt and English voiceover line (and the music
+  direction); shot count, beats, camera moves and timestamps stay exactly as generated locally.
+- **Fallback**: no `XAI_API_KEY`, or any API error → the local offline storyboard is
+  returned and a notice is printed to stderr. The key never appears in output or errors.
+- The board JSON then carries `provider: "grok"`, `model`, and `grok_enhanced: true|false`.
+
 ## 2. Character sheets
 
 ```bash

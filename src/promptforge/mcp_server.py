@@ -9,10 +9,24 @@ from __future__ import annotations
 import json
 import sys
 
+from . import __version__
 from .character import character_to_markdown, make_character_sheet
 from .core import make_storyboard, to_markdown
 from .exporters import to_srt
 from .skillcheck import check_skill
+
+
+def _board(args: dict, with_platform: bool = True) -> tuple[dict, list[str]]:
+    """Build a storyboard honouring the optional grok provider arguments."""
+    platform = args.get("platform", "short") if with_platform else "short"
+    if args.get("provider", "local") == "grok":
+        from .grok import make_storyboard_with_provider
+
+        return make_storyboard_with_provider(
+            args["idea"], args.get("total_seconds", 25), args.get("shots", 5),
+            platform, provider="grok", model=args.get("model"),
+        )
+    return make_storyboard(args["idea"], args.get("total_seconds", 25), args.get("shots", 5), platform), []
 
 TOOLS = [
     {
@@ -25,6 +39,8 @@ TOOLS = [
                 "total_seconds": {"type": "integer", "default": 25},
                 "shots": {"type": "integer", "default": 5},
                 "platform": {"type": "string", "default": "short", "enum": ["short", "douyin", "tiktok", "youtube", "bilibili", "square"]},
+                "provider": {"type": "string", "default": "local", "enum": ["local", "grok"], "description": "grok enhances via the xAI API (needs XAI_API_KEY in the server environment; falls back to local without one)"},
+                "model": {"type": "string", "description": "Grok model for provider=grok (default grok-4.7)"},
             },
             "required": ["idea"],
         },
@@ -34,7 +50,7 @@ TOOLS = [
         "description": "Generate a storyboard and return its voiceover lines as an SRT subtitle file.",
         "inputSchema": {
             "type": "object",
-            "properties": {"idea": {"type": "string"}, "total_seconds": {"type": "integer", "default": 25}, "shots": {"type": "integer", "default": 5}},
+            "properties": {"idea": {"type": "string"}, "total_seconds": {"type": "integer", "default": 25}, "shots": {"type": "integer", "default": 5}, "provider": {"type": "string", "default": "local", "enum": ["local", "grok"]}, "model": {"type": "string"}},
             "required": ["idea"],
         },
     },
@@ -64,16 +80,20 @@ TOOLS = [
 def handle(req: dict) -> dict | None:
     method, rid = req.get("method"), req.get("id")
     if method == "initialize":
-        result = {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "promptforge-ai", "version": "0.2.0"}}
+        result = {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}}, "serverInfo": {"name": "promptforge-ai", "version": __version__}}
     elif method == "tools/list":
         result = {"tools": TOOLS}
     elif method == "tools/call":
         name = req["params"]["name"]
         args = req["params"].get("arguments", {})
         if name == "make_storyboard":
-            text = to_markdown(make_storyboard(args["idea"], args.get("total_seconds", 25), args.get("shots", 5), args.get("platform", "short")))
+            board, notices = _board(args)
+            text = to_markdown(board)
+            if notices:
+                text += "\n" + "\n".join(f"> {n}" for n in notices) + "\n"
         elif name == "storyboard_srt":
-            text = to_srt(make_storyboard(args["idea"], args.get("total_seconds", 25), args.get("shots", 5)))
+            board, _notices = _board(args, with_platform=False)
+            text = to_srt(board)
         elif name == "make_character_sheet":
             text = character_to_markdown(make_character_sheet(args["name"], args["appearance"], args["outfit"], args.get("palette", "warm pastel"), args.get("personality", "gentle and curious")))
         elif name == "check_skill":

@@ -21,6 +21,10 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--shots", type=int, default=5)
     s.add_argument("--platform", choices=sorted(PLATFORMS), default="short")
     s.add_argument("--format", choices=["md", "json", "srt", "csv"], default="md")
+    s.add_argument("--provider", choices=["local", "grok"], default="local",
+                   help="local (default, offline) or grok (enhance via the xAI API; needs XAI_API_KEY, falls back to local without one)")
+    s.add_argument("--model", default=None,
+                   help="Grok model for --provider grok (default: PROMPTFORGE_GROK_MODEL or grok-4.7)")
 
     ch = sub.add_parser("character", help="build a character consistency sheet")
     ch.add_argument("name")
@@ -38,7 +42,17 @@ def main(argv: list[str] | None = None) -> int:
 
     args = p.parse_args(argv)
     if args.cmd == "storyboard":
-        board = make_storyboard(args.idea, args.seconds, args.shots, args.platform)
+        if args.provider == "grok":
+            from .grok import make_storyboard_with_provider
+
+            board, notices = make_storyboard_with_provider(
+                args.idea, args.seconds, args.shots, args.platform,
+                provider="grok", model=args.model,
+            )
+            for notice in notices:  # stderr, so md/json/srt/csv on stdout stays clean
+                print(f"promptforge: {notice}", file=sys.stderr)
+        else:
+            board = make_storyboard(args.idea, args.seconds, args.shots, args.platform)
         if args.format == "json":
             print(json.dumps(board, ensure_ascii=False, indent=2))
         elif args.format == "srt":
