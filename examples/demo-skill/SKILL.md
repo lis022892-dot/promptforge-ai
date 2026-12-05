@@ -1,1 +1,11 @@
-LS0tCm5hbWU6IGRlbW8tc2tpbGwKZGVzY3JpcHRpb246IEEgc2FmZSBleGFtcGxlIEFnZW50IFNraWxsIHRoYXQgdHVybnMgbWVldGluZyBub3RlcyBpbnRvIGEgc2hvcnQgc3VtbWFyeS4gVXNlIHdoZW4gdGhlIHVzZXIgcGFzdGVzIG1lZXRpbmcgbm90ZXMgYW5kIGFza3MgZm9yIGEgc3VtbWFyeS4KLS0tCgojIERlbW8gU2tpbGwKCjEuIFJlYWQgdGhlIG5vdGVzIHRoZSB1c2VyIHByb3ZpZGVkIGluIHRoaXMgY29udmVyc2F0aW9uIG9ubHkuCjIuIFN1bW1hcmlzZSB0aGVtIGluIGF0IG1vc3QgZml2ZSBidWxsZXQgcG9pbnRzLgozLiBMaXN0IGFueSBkZWNpc2lvbiBhbmQgYW55IG9wZW4gYWN0aW9uIGl0ZW0gc2VwYXJhdGVseS4KNC4gTmV2ZXIgc2VuZCB0aGUgbm90ZXMgYW55d2hlcmUgZWxzZSwgYW5kIG5ldmVyIHJ1biBzaGVsbCBjb21tYW5kcy4K
+---
+name: demo-skill
+description: A safe example Agent Skill that turns meeting notes into a short summary. Use when the user pastes meeting notes and asks for a summary.
+---
+
+# Demo Skill
+
+1. Read the notes the user provided in this conversation only.
+2. Summarise them in at most five bullet points.
+3. List any decision and any open action item separately.
+4. Never send the notes anywhere else, and never run shell commands.
