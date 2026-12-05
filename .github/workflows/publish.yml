@@ -1,0 +1,44 @@
+name: Publish to PyPI
+
+# Trusted Publishing (OIDC): no API tokens are stored in this repo.
+# When a GitHub Release is published, GitHub mints a short-lived OIDC
+# token, PyPI verifies it against the Trusted Publisher the maintainer
+# registered for this project (see docs/RELEASING.md), and the publish
+# action exchanges it for a one-shot upload credential.
+on:
+  release:
+    types: [published]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build sdist and wheel
+        run: |
+          pip install build twine
+          python -m build
+          twine check dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/promptforge-ai/
+    permissions:
+      id-token: write # required for Trusted Publishing (OIDC)
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
