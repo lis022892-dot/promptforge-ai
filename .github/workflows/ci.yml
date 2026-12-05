@@ -15,3 +15,4 @@ jobs:
       - run: python -m pytest tests/ -q
       - run: promptforge storyboard "a healing lamb by the sea" --seconds 25 --shots 5
       - run: promptforge check-skill examples/demo-skill
+      - run: promptforge eval
