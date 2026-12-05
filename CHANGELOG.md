@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.0 — 2026-12-05
+
+- **New: cinematic 5-stage prompt builder** (`promptforge cinematic`) —
+  generates model-ready video prompts in the five-stage structure used by
+  top AI-short-film creators: core-theme tags, character & scene with
+  deliberate imperfections, real camera/lens anchoring (IMAX + Panavision,
+  ARRI Alexa 65, anamorphic, 16mm), breath-like handheld camera rules,
+  per-second storyboard beats, an empty ending, production-audio-only
+  rule and no-readable-text guardrails. Ten genre packs.
+- **New: `promptforge lint-prompt`** — scores any video prompt against a
+  10-item cinematic checklist (camera body, lens, focal/aperture,
+  imperfections, beats, camera rule, quiet ending, audio rule,
+  guardrails, aspect). Generated prompts self-check at 10/10; a naive
+  "epic cinematic 4K" prompt scores 3/10.
+- 29 tests.
+
+
 ## 0.3.0 — 2026-12-05
 
 - **Grok / xAI provider** (new, `src/promptforge/grok.py`): optional storyboard enhancement with a Grok model via xAI's OpenAI-compatible API (`https://api.x.ai/v1`, `/chat/completions`), implemented with the standard library only (`urllib`) — still zero dependencies. Default model `grok-4.7` (per the official xAI docs), overridable via `--model` or `PROMPTFORGE_GROK_MODEL`.
