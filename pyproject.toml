@@ -1,1 +1,25 @@
-W2J1aWxkLXN5c3RlbV0KcmVxdWlyZXMgPSBbInNldHVwdG9vbHM+PTY4Il0KYnVpbGQtYmFja2VuZCA9ICJzZXR1cHRvb2xzLmJ1aWxkX21ldGEiCgpbcHJvamVjdF0KbmFtZSA9ICJwcm9tcHRmb3JnZS1haSIKdmVyc2lvbiA9ICIwLjIuMCIKZGVzY3JpcHRpb24gPSAiTG9jYWwtZmlyc3QgQUkgdmlkZW8gc3Rvcnlib2FyZCBnZW5lcmF0b3IsIGNoYXJhY3RlciBjb25zaXN0ZW5jeSBzaGVldHMsIEFnZW50IFNraWxsIHNhZmV0eSBjaGVja2VyIHdpdGggc2NvcmluZyArIFNBUklGLCBhbmQgYW4gTUNQIHNlcnZlci4gTm8gQVBJIGtleSByZXF1aXJlZC4iCnJlYWRtZSA9ICJSRUFETUUubWQiCnJlcXVpcmVzLXB5dGhvbiA9ICI+PTMuMTAiCmxpY2Vuc2UgPSB7IHRleHQgPSAiTUlUIiB9CmF1dGhvcnMgPSBbeyBuYW1lID0gIlByb21wdEZvcmdlIENvbnRyaWJ1dG9ycyIgfV0Ka2V5d29yZHMgPSBbImFpIiwgImFnZW50LXNraWxscyIsICJtY3AiLCAic3Rvcnlib2FyZCIsICJwcm9tcHQtZW5naW5lZXJpbmciLCAic2hvcnQtdmlkZW8iXQpjbGFzc2lmaWVycyA9IFsKICAiUHJvZ3JhbW1pbmcgTGFuZ3VhZ2UgOjogUHl0aG9uIDo6IDMiLAogICJMaWNlbnNlIDo6IE9TSSBBcHByb3ZlZCA6OiBNSVQgTGljZW5zZSIsCiAgIlRvcGljIDo6IE11bHRpbWVkaWEgOjogVmlkZW8iLAogICJUb3BpYyA6OiBTb2Z0d2FyZSBEZXZlbG9wbWVudCA6OiBMaWJyYXJpZXMiLApdCgpbcHJvamVjdC5zY3JpcHRzXQpwcm9tcHRmb3JnZSA9ICJwcm9tcHRmb3JnZS5jbGk6bWFpbiIKClt0b29sLnNldHVwdG9vbHMucGFja2FnZXMuZmluZF0Kd2hlcmUgPSBbInNyYyJdCg==
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "promptforge-ai"
+version = "0.2.0"
+description = "Local-first AI video storyboard generator, character consistency sheets, Agent Skill safety checker with scoring + SARIF, and an MCP server. No API key required."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "PromptForge Contributors" }]
+keywords = ["ai", "agent-skills", "mcp", "storyboard", "prompt-engineering", "short-video"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Multimedia :: Video",
+  "Topic :: Software Development :: Libraries",
+]
+
+[project.scripts]
+promptforge = "promptforge.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
