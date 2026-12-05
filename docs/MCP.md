@@ -1,1 +1,38 @@
-IyBNQ1AgU2VydmVyCgpQcm9tcHRGb3JnZSBzaGlwcyBhIHplcm8tZGVwZW5kZW5jeSBNQ1Agc2VydmVyIG9uIHN0ZGlvIChKU09OLVJQQyAyLjApLgoKIyMgUnVuCgpgYGBiYXNoCnByb21wdGZvcmdlIG1jcAojIG9yCnB5dGhvbiAtbSBwcm9tcHRmb3JnZS5tY3Bfc2VydmVyCmBgYAoKIyMgQ2xpZW50IGNvbmZpZwoKYGBganNvbgp7CiAgIm1jcFNlcnZlcnMiOiB7CiAgICAicHJvbXB0Zm9yZ2UiOiB7ICJjb21tYW5kIjogInByb21wdGZvcmdlIiwgImFyZ3MiOiBbIm1jcCJdIH0KICB9Cn0KYGBgCgpXb3JrcyB3aXRoIGFueSBNQ1AgY2xpZW50IChDbGF1ZGUgQ29kZSwgQ3Vyc29yLCBHZW1pbmkgQ0xJLCBDb3BpbG90LCDigKYpLgoKIyMgVG9vbHMKCnwgVG9vbCB8IElucHV0IHwgUmV0dXJucyB8CnwtLS0tLS18LS0tLS0tLXwtLS0tLS0tLS18CnwgYG1ha2Vfc3Rvcnlib2FyZGAgfCBgaWRlYWAsIG9wdGlvbmFsIGB0b3RhbF9zZWNvbmRzYCwgYHNob3RzYCwgYHBsYXRmb3JtYCB8IFN0b3J5Ym9hcmQgaW4gTWFya2Rvd24gfAp8IGBzdG9yeWJvYXJkX3NydGAgfCBgaWRlYWAsIG9wdGlvbmFsIGB0b3RhbF9zZWNvbmRzYCwgYHNob3RzYCB8IFNSVCBzdWJ0aXRsZSB0ZXh0IHwKfCBgbWFrZV9jaGFyYWN0ZXJfc2hlZXRgIHwgYG5hbWVgLCBgYXBwZWFyYW5jZWAsIGBvdXRmaXRgLCBvcHRpb25hbCBgcGFsZXR0ZWAsIGBwZXJzb25hbGl0eWAgfCBDaGFyYWN0ZXIgc2hlZXQgaW4gTWFya2Rvd24gfAp8IGBjaGVja19za2lsbGAgfCBgcGF0aGAgfCBKU09OIHNhZmV0eSByZXBvcnQgd2l0aCBzY29yZSBhbmQgZ3JhZGUgKHJlYWQtb25seSkgfAoKIyMgUHJvdG9jb2wgbm90ZXMKCi0gSW1wbGVtZW50cyBgaW5pdGlhbGl6ZWAsIGB0b29scy9saXN0YCwgYHRvb2xzL2NhbGxgOyBub3RpZmljYXRpb25zIGFyZSBhY2NlcHRlZCBhbmQgaWdub3JlZC4KLSBCYWQgaW5wdXQgcmV0dXJucyBhIEpTT04tUlBDIGVycm9yIG9iamVjdDsgdGhlIHNlcnZlciBzdGF5cyBhbGl2ZS4KLSBObyBuZXR3b3JrIGFjY2Vzcywgbm8gZmlsZSB3cml0ZXMuIGBjaGVja19za2lsbGAgb25seSByZWFkcyB0aGUgZm9sZGVyIGl0IGlzIGdpdmVuLgo=
+# MCP Server
+
+PromptForge ships a zero-dependency MCP server on stdio (JSON-RPC 2.0).
+
+## Run
+
+```bash
+promptforge mcp
+# or
+python -m promptforge.mcp_server
+```
+
+## Client config
+
+```json
+{
+  "mcpServers": {
+    "promptforge": { "command": "promptforge", "args": ["mcp"] }
+  }
+}
+```
+
+Works with any MCP client (Claude Code, Cursor, Gemini CLI, Copilot, …).
+
+## Tools
+
+| Tool | Input | Returns |
+|------|-------|---------|
+| `make_storyboard` | `idea`, optional `total_seconds`, `shots`, `platform` | Storyboard in Markdown |
+| `storyboard_srt` | `idea`, optional `total_seconds`, `shots` | SRT subtitle text |
+| `make_character_sheet` | `name`, `appearance`, `outfit`, optional `palette`, `personality` | Character sheet in Markdown |
+| `check_skill` | `path` | JSON safety report with score and grade (read-only) |
+
+## Protocol notes
+
+- Implements `initialize`, `tools/list`, `tools/call`; notifications are accepted and ignored.
+- Bad input returns a JSON-RPC error object; the server stays alive.
+- No network access, no file writes. `check_skill` only reads the folder it is given.
