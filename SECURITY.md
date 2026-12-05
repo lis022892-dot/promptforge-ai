@@ -1,1 +1,24 @@
-IyBTZWN1cml0eSBQb2xpY3kKCiMjIFdoYXQgdGhpcyBwcm9qZWN0IGlzCgpQcm9tcHRGb3JnZSBBSSBpcyAqKmRlZmVuc2l2ZSBhbmQgY3JlYXRpdmUgdG9vbGluZyoqOgoKLSBJdCBnZW5lcmF0ZXMgdmlkZW8gcHJvbXB0cywgY2hhcmFjdGVyIHNoZWV0cyBhbmQgc3VidGl0bGVzIGxvY2FsbHkuCi0gSXRzIHNraWxsIGNoZWNrZXIgKipyZWFkcyoqIEFnZW50IFNraWxsIGZvbGRlcnMgYW5kIHJlcG9ydHMgcmlza3kgcGF0dGVybnMuCiAgSXQgbmV2ZXIgZXhlY3V0ZXMgYSBza2lsbCwgbmV2ZXIgaW5zdGFsbHMgYW55dGhpbmcsIGFuZCBuZXZlciBzZW5kcyBkYXRhIGFueXdoZXJlLgoKIyMgUmVwb3J0aW5nIGEgcHJvYmxlbQoKSWYgdGhlIGNoZWNrZXIgbWlzc2VzIGEgZGFuZ2Vyb3VzIHBhdHRlcm4sIG9yIGEgcGF0dGVybiBmYWxzZS1wb3NpdGl2ZXMgb24gYQpsZWdpdGltYXRlIHNraWxsLCBvcGVuIGFuIGlzc3VlIHdpdGggYSBtaW5pbWFsIHNhbXBsZSAocmVkYWN0IGFueSByZWFsIHNlY3JldHMKZmlyc3Qg4oCUIHVzZSBmYWtlIHZhbHVlcyB0aGF0IHN0aWxsIG1hdGNoIHRoZSBzaGFwZSkuCgpJZiB5b3UgZmluZCBhIHZ1bG5lcmFiaWxpdHkgaW4gUHJvbXB0Rm9yZ2UgaXRzZWxmLCBwbGVhc2Ugb3BlbiBhIHByaXZhdGUKc2VjdXJpdHkgYWR2aXNvcnkgb24gR2l0SHViIGluc3RlYWQgb2YgYSBwdWJsaWMgaXNzdWUuCgojIyBPdXQgb2Ygc2NvcGUKClJlcXVlc3RzIHRvIGFkZCBzY3JhcGluZywgYWNjb3VudCBhdXRvbWF0aW9uLCBlbmdhZ2VtZW50IG1hbmlwdWxhdGlvbiwKdm9pY2UvZmFjZSBjbG9uaW5nLCBvciBieXBhc3NlcyBvZiBhbnkgcGxhdGZvcm0ncyBydWxlcyB3aWxsIGJlIGNsb3NlZC4KVGhhdCBpcyBhIGRlc2lnbiBkZWNpc2lvbiwgbm90IGFuIG92ZXJzaWdodC4K
+# Security Policy
+
+## What this project is
+
+PromptForge AI is **defensive and creative tooling**:
+
+- It generates video prompts, character sheets and subtitles locally.
+- Its skill checker **reads** Agent Skill folders and reports risky patterns.
+  It never executes a skill, never installs anything, and never sends data anywhere.
+
+## Reporting a problem
+
+If the checker misses a dangerous pattern, or a pattern false-positives on a
+legitimate skill, open an issue with a minimal sample (redact any real secrets
+first — use fake values that still match the shape).
+
+If you find a vulnerability in PromptForge itself, please open a private
+security advisory on GitHub instead of a public issue.
+
+## Out of scope
+
+Requests to add scraping, account automation, engagement manipulation,
+voice/face cloning, or bypasses of any platform's rules will be closed.
+That is a design decision, not an oversight.
