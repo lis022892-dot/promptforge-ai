@@ -9,7 +9,7 @@ promptforge mcp
 # or
 python -m promptforge.mcp_server
 # or, once the PyPI release is live:
-uvx promptforge-ai mcp
+uvx promptforge-video mcp
 ```
 
 > **It looks hung — it isn't.** A stdio MCP server prints nothing and
@@ -21,7 +21,7 @@ uvx promptforge-ai mcp
 ## Install by host
 
 All hosts take the same server (`command: promptforge`, `args: ["mcp"]`,
-or `uvx promptforge-ai` once published); only the file and shape differ.
+or `uvx promptforge-video` once published); only the file and shape differ.
 
 ### Claude Code
 
@@ -94,12 +94,12 @@ The repository root carries a `server.json` written against the
 official MCP Registry schema
 (`https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json`):
 name `io.github.lis022892-dot/promptforge`, a PyPI package entry
-(`promptforge-ai`, `uvx`, stdio, `mcp` argument) and the optional
+(`promptforge-video`, `uvx`, stdio, `mcp` argument) and the optional
 provider key variables, all marked secret. Its shape is pinned by
 `tests/test_skill_pack.py`.
 
 **Submission status: prepared, not yet submitted.** Two prerequisites
-are outside this repository: (1) the `promptforge-ai` package must be
+are outside this repository: (1) the `promptforge-video` package must be
 published on PyPI first (the registry verifies package ownership), and
 (2) publishing runs through `mcp-publisher login github`, which needs
 the maintainer's own GitHub account. Once both exist:

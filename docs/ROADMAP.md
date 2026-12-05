@@ -31,7 +31,7 @@ Built from the round-1 competitive study (11 similar projects: MCP official serv
 v1.0 is a *release-quality* milestone, not a feature dump. It ships when all of the following are true:
 
 **Maintainer steps (need the user's own accounts — cannot be automated away):**
-1. **PyPI正式上架** — register on pypi.org, enable 2FA, add the pending Trusted Publisher (project `promptforge-ai` / owner `lis022892-dot` / repo `promptforge-ai` / workflow `publish.yml` / environment `pypi`, per docs/RELEASING.md), then cut a release and confirm `pip install promptforge-ai` works from a clean environment.
+1. **PyPI正式上架** — register on pypi.org, enable 2FA, add the pending Trusted Publisher (project `promptforge-video` / owner `lis022892-dot` / repo `promptforge-ai` / workflow `publish.yml` / environment `pypi`, per docs/RELEASING.md), then cut a release and confirm `pip install promptforge-video` works from a clean environment. (Distribution renamed in v0.9.1: `promptforge-ai` was already taken on PyPI by an unrelated project.)
 2. **MCP Registry 提交完成** — after PyPI is live: `mcp-publisher login github` with the maintainer's GitHub account and submit the shipped `server.json`; then PR the server to awesome-mcp-servers / Glama.
 3. **Grok for Builders 结果确认** — the v0.3-era application is still pending; a 1.0 announcement should state the outcome honestly, whichever way it lands.
 

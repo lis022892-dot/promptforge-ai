@@ -30,7 +30,7 @@ done from CI or by a contributor:
 
    | Field | Value |
    |---|---|
-   | PyPI project name | `promptforge-ai` |
+   | PyPI project name | `promptforge-video` |
    | Owner | `lis022892-dot` |
    | Repository name | `promptforge-ai` |
    | Workflow name | `publish.yml` |
@@ -54,8 +54,8 @@ the GitHub Release — the workflow does the rest.
    smoke-test the wheel in a clean virtualenv.
 5. Push, wait for CI, then create the GitHub Release with tag
    `v<version>` — publishing it triggers the PyPI upload.
-6. Verify: `pip install promptforge-ai==<version>` in a scratch venv
-   and <https://pypi.org/project/promptforge-ai/> shows the release.
+6. Verify: `pip install promptforge-video==<version>` in a scratch venv
+   and <https://pypi.org/project/promptforge-video/> shows the release.
 
 ## Notes
 

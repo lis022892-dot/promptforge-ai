@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.1 — 2026-12-05
+
+Distribution rename only — no functional changes.
+
+- **PyPI distribution renamed `promptforge-ai` → `promptforge-video`** — the name `promptforge-ai` turned out to be already taken on PyPI by an unrelated project, so the pending Trusted Publisher registration and the first upload could not use it. The distribution name is now `promptforge-video` (`pip install promptforge-video`, `uvx promptforge-video mcp`, <https://pypi.org/project/promptforge-video/>). Updated everywhere the distribution name appears: `pyproject.toml`, the `server.json` package identifier, `docs/MCP.md`, `docs/RELEASING.md` (maintainer checklist), `docs/ROADMAP.md`, and the pinning test in `tests/test_skill_pack.py`.
+- **Unchanged**: the GitHub repository (`lis022892-dot/promptforge-ai`), the import package (`promptforge`), the `promptforge` command, and the MCP registry name (`io.github.lis022892-dot/promptforge`).
+
 ## 0.9.0 — 2026-12-05
 
 The series-production release: one manifest in, a folder of plans

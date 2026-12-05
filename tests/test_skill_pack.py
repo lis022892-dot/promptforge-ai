@@ -33,7 +33,7 @@ def test_server_json_matches_official_schema_constraints():
     assert data["repository"] == {
         "url": "https://github.com/lis022892-dot/promptforge-ai", "source": "github"}
     pkg = data["packages"][0]
-    assert pkg["registryType"] == "pypi" and pkg["identifier"] == "promptforge-ai"
+    assert pkg["registryType"] == "pypi" and pkg["identifier"] == "promptforge-video"
     assert pkg["version"] == __version__ and pkg["transport"] == {"type": "stdio"}
     assert pkg["runtimeHint"] == "uvx"
     assert [a["value"] for a in pkg["packageArguments"]] == ["mcp"]
