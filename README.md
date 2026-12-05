@@ -7,6 +7,19 @@ Works fully offline with no API key; add any provider's API key and the same sto
 
 ![CI](https://github.com/lis022892-dot/promptforge-ai/actions/workflows/ci.yml/badge.svg)
 
+## Demo
+
+**[▶ Watch the demo video (52s, 1280×720)](https://github.com/lis022892-dot/promptforge-ai/blob/main/docs/demo/promptforge-demo.mp4)** — a real run of the actual CLI, fully offline, no API key, no mocks. Every line of output in the video is what the tool printed on a real run:
+
+| Time | What happens |
+|---|---|
+| 0:04 | `promptforge storyboard "a lone swordsman in the rain at night…"` → a 5-shot storyboard with beats, camera moves, per-shot prompts and voiceover lines |
+| 0:17 | `promptforge cinematic … --genre epic --camera imax --self-check` → a 5-stage film-grade prompt (IMAX + Panavision anchor, imperfections, breath-like handheld, quiet ending), self-check **10/10** |
+| 0:30 | `promptforge lint-prompt` → the naive prompt `"epic cinematic 4K video of a swordsman"` scores **0/10**; the generated cinematic prompt scores **10/10** |
+| 0:42 | `promptforge storyboard … --provider auto` → no key set, so it falls back to local generation with a clear notice; set any provider key (Step 4 lists them) to enhance instead |
+
+The video file also lives in this repo at [`docs/demo/promptforge-demo.mp4`](docs/demo/promptforge-demo.mp4).
+
 ## Building with Grok
 
 PromptForge is built to work **with Grok**: the local generator produces a deterministic storyboard skeleton (beats, camera moves, timestamps, platform presets), and the optional **Grok provider** sends that skeleton to a Grok model on the [xAI API](https://docs.x.ai) to rewrite every shot's visual prompt and English voiceover line — richer, more specific prompts, same structure.
