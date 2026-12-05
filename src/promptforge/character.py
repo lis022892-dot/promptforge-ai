@@ -1,1 +1,43 @@
-IiIiQ2hhcmFjdGVyIGNvbnNpc3RlbmN5IHNoZWV0IOKAlCB0aGUgIzEgcGFpbiBpbiBBSSB2aWRlbyBpcyBhIGNoYXJhY3Rlcgp3aG9zZSBmYWNlIC8gb3V0Zml0IGRyaWZ0cyBiZXR3ZWVuIHNob3RzLiBUaGlzIGJ1aWxkcyBhIHJldXNhYmxlICdsb2NrCnNoZWV0JyB5b3UgcGFzdGUgaW50byBldmVyeSBwcm9tcHQuCiIiIgpmcm9tIF9fZnV0dXJlX18gaW1wb3J0IGFubm90YXRpb25zCgpFWFBSRVNTSU9OUyA9IFsibmV1dHJhbCBzbWlsZSIsICJqb3lmdWwgbGF1Z2giLCAic3VycHJpc2VkIiwgImRldGVybWluZWQiLCAic2xlZXB5IiwgInNoeSBibHVzaCJdCkFOR0xFUyA9IFsiZnJvbnQgdmlldyIsICJ0aHJlZS1xdWFydGVyIHZpZXciLCAic2lkZSBwcm9maWxlIiwgImJhY2sgdmlldyIsICJmdWxsIGJvZHkiLCAiY2xvc2UtdXAgcG9ydHJhaXQiXQoKCmRlZiBtYWtlX2NoYXJhY3Rlcl9zaGVldChuYW1lOiBzdHIsIGFwcGVhcmFuY2U6IHN0ciwgb3V0Zml0OiBzdHIsIHBhbGV0dGU6IHN0ciA9ICJ3YXJtIHBhc3RlbCIsIHBlcnNvbmFsaXR5OiBzdHIgPSAiZ2VudGxlIGFuZCBjdXJpb3VzIikgLT4gZGljdDoKICAgIGxvY2sgPSAoCiAgICAgICAgZiJ7bmFtZX06IHthcHBlYXJhbmNlfTsgYWx3YXlzIHdlYXJpbmcge291dGZpdH07IGNvbG91ciBwYWxldHRlOiB7cGFsZXR0ZX07ICIKICAgICAgICBmInBlcnNvbmFsaXR5IHJlYWQ6IHtwZXJzb25hbGl0eX0uIFNhbWUgZmFjZSwgc2FtZSBoYWlyc3R5bGUsIHNhbWUgb3V0Zml0IGluIGV2ZXJ5IHNob3Qg4oCUIG5ldmVyIHJlZGVzaWduLiIKICAgICkKICAgIHJldHVybiB7CiAgICAgICAgIm5hbWUiOiBuYW1lLAogICAgICAgICJhcHBlYXJhbmNlIjogYXBwZWFyYW5jZSwKICAgICAgICAib3V0Zml0Ijogb3V0Zml0LAogICAgICAgICJwYWxldHRlIjogcGFsZXR0ZSwKICAgICAgICAicGVyc29uYWxpdHkiOiBwZXJzb25hbGl0eSwKICAgICAgICAiY29uc2lzdGVuY3lfbG9ja19wcm9tcHQiOiBsb2NrLAogICAgICAgICJ0dXJuYXJvdW5kX3Byb21wdHMiOiBbZiJ7bG9ja30g4oCUIHthfSwgY2hhcmFjdGVyIHJlZmVyZW5jZSBzaGVldCwgcGxhaW4gYmFja2dyb3VuZCIgZm9yIGEgaW4gQU5HTEVTXSwKICAgICAgICAiZXhwcmVzc2lvbl9wcm9tcHRzIjogW2Yie2xvY2t9IOKAlCBleHByZXNzaW9uOiB7ZX0sIGNsb3NlLXVwIHBvcnRyYWl0IiBmb3IgZSBpbiBFWFBSRVNTSU9OU10sCiAgICAgICAgImRvIjogWwogICAgICAgICAgICAiR2VuZXJhdGUgdGhlIHJlZmVyZW5jZSBzaGVldCBmaXJzdCBhbmQgcmV1c2UgaXQgYXMgdGhlIGltYWdlIHJlZmVyZW5jZSBmb3IgZXZlcnkgc2hvdC4iLAogICAgICAgICAgICAiQ29weSB0aGUgbG9jayBwcm9tcHQgdmVyYmF0aW0g4oCUIGRvIG5vdCBwYXJhcGhyYXNlIGl0IGJldHdlZW4gc2hvdHMuIiwKICAgICAgICAgICAgIkNoZWNrIGV5ZXMsIHNpZ25hdHVyZSBhY2Nlc3NvcnkgYW5kIG91dGZpdCBjb2xvdXJzIG9uIGV2ZXJ5IGdlbmVyYXRlZCBmcmFtZS4iLAogICAgICAgIF0sCiAgICAgICAgImRvbnQiOiBbCiAgICAgICAgICAgICJEbyBub3QgZGVzY3JpYmUgdGhlIGNoYXJhY3RlciBkaWZmZXJlbnRseSBpbiBkaWZmZXJlbnQgc2hvdHMuIiwKICAgICAgICAgICAgIkRvIG5vdCBhZGQgbmV3IGFjY2Vzc29yaWVzIG1pZC12aWRlbyB1bmxlc3MgdGhlIHN0b3J5IGJlYXQgcmVxdWlyZXMgaXQuIiwKICAgICAgICAgICAgIkRvIG5vdCBzd2l0Y2ggYXJ0IHN0eWxlIG9yIHBhbGV0dGUgYmV0d2VlbiBzY2VuZXMuIiwKICAgICAgICBdLAogICAgfQoKCmRlZiBjaGFyYWN0ZXJfdG9fbWFya2Rvd24oc2hlZXQ6IGRpY3QpIC0+IHN0cjoKICAgIGxpbmVzID0gW2YiIyBDaGFyYWN0ZXIgU2hlZXQ6IHtzaGVldFsnbmFtZSddfSIsICIiLCBmIi0gQXBwZWFyYW5jZToge3NoZWV0WydhcHBlYXJhbmNlJ119IiwgZiItIE91dGZpdDoge3NoZWV0WydvdXRmaXQnXX0iLCBmIi0gUGFsZXR0ZToge3NoZWV0WydwYWxldHRlJ119IiwgZiItIFBlcnNvbmFsaXR5OiB7c2hlZXRbJ3BlcnNvbmFsaXR5J119IiwgIiIsICIjIyBMb2NrIHByb21wdCAocGFzdGUgaW50byBldmVyeSBzaG90KSIsIGYiYHtzaGVldFsnY29uc2lzdGVuY3lfbG9ja19wcm9tcHQnXX1gIiwgIiIsICIjIyBUdXJuYXJvdW5kIHByb21wdHMiXQogICAgbGluZXMgKz0gW2YiLSB7cH0iIGZvciBwIGluIHNoZWV0WyJ0dXJuYXJvdW5kX3Byb21wdHMiXV0KICAgIGxpbmVzICs9IFsiIiwgIiMjIEV4cHJlc3Npb24gcHJvbXB0cyJdICsgW2YiLSB7cH0iIGZvciBwIGluIHNoZWV0WyJleHByZXNzaW9uX3Byb21wdHMiXV0KICAgIGxpbmVzICs9IFsiIiwgIiMjIERvIl0gKyBbZiItIHtkfSIgZm9yIGQgaW4gc2hlZXRbImRvIl1dICsgWyIiLCAiIyMgRG9uJ3QiXSArIFtmIi0ge2R9IiBmb3IgZCBpbiBzaGVldFsiZG9udCJdXQogICAgcmV0dXJuICJcbiIuam9pbihsaW5lcykgKyAiXG4iCg==
+"""Character consistency sheet — the #1 pain in AI video is a character
+whose face / outfit drifts between shots. This builds a reusable 'lock
+sheet' you paste into every prompt.
+"""
+from __future__ import annotations
+
+EXPRESSIONS = ["neutral smile", "joyful laugh", "surprised", "determined", "sleepy", "shy blush"]
+ANGLES = ["front view", "three-quarter view", "side profile", "back view", "full body", "close-up portrait"]
+
+
+def make_character_sheet(name: str, appearance: str, outfit: str, palette: str = "warm pastel", personality: str = "gentle and curious") -> dict:
+    lock = (
+        f"{name}: {appearance}; always wearing {outfit}; colour palette: {palette}; "
+        f"personality read: {personality}. Same face, same hairstyle, same outfit in every shot — never redesign."
+    )
+    return {
+        "name": name,
+        "appearance": appearance,
+        "outfit": outfit,
+        "palette": palette,
+        "personality": personality,
+        "consistency_lock_prompt": lock,
+        "turnaround_prompts": [f"{lock} — {a}, character reference sheet, plain background" for a in ANGLES],
+        "expression_prompts": [f"{lock} — expression: {e}, close-up portrait" for e in EXPRESSIONS],
+        "do": [
+            "Generate the reference sheet first and reuse it as the image reference for every shot.",
+            "Copy the lock prompt verbatim — do not paraphrase it between shots.",
+            "Check eyes, signature accessory and outfit colours on every generated frame.",
+        ],
+        "dont": [
+            "Do not describe the character differently in different shots.",
+            "Do not add new accessories mid-video unless the story beat requires it.",
+            "Do not switch art style or palette between scenes.",
+        ],
+    }
+
+
+def character_to_markdown(sheet: dict) -> str:
+    lines = [f"# Character Sheet: {sheet['name']}", "", f"- Appearance: {sheet['appearance']}", f"- Outfit: {sheet['outfit']}", f"- Palette: {sheet['palette']}", f"- Personality: {sheet['personality']}", "", "## Lock prompt (paste into every shot)", f"`{sheet['consistency_lock_prompt']}`", "", "## Turnaround prompts"]
+    lines += [f"- {p}" for p in sheet["turnaround_prompts"]]
+    lines += ["", "## Expression prompts"] + [f"- {p}" for p in sheet["expression_prompts"]]
+    lines += ["", "## Do"] + [f"- {d}" for d in sheet["do"]] + ["", "## Don't"] + [f"- {d}" for d in sheet["dont"]]
+    return "\n".join(lines) + "\n"
