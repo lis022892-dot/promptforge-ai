@@ -1,1 +1,16 @@
-IyBDaGFuZ2Vsb2cKCiMjIDAuMi4wIOKAlCAyMDI2LTEyLTA1CgotICoqR2VucmVzKio6IDQg4oaSIDEwIChhZGRlZCBwcm9kdWN0LCBlZHVjYXRpb24sIHRyYXZlbCwgaG9ycm9yLCBraWRzLCB0ZWNoKSwgYmlsaW5ndWFsIEVOL+S4reaWhyBkZXRlY3Rpb24uCi0gKipQbGF0Zm9ybXMqKjogcHJlc2V0cyBmb3Igc2hvcnQgLyBkb3V5aW4gLyB0aWt0b2sgLyB5b3V0dWJlIC8gYmlsaWJpbGkgLyBzcXVhcmUgd2l0aCBhc3BlY3QgcmF0aW9zIGFuZCBwcm9kdWN0aW9uIG5vdGVzLgotICoqQmVhdHMqKjogZXh0ZW5kZWQgZnJvbSA1IHRvIDEwIHN0b3J5IGJlYXRzOyBzaG90cyBub3cgY2Fycnkgc3RhcnQvZW5kIHRpbWVzdGFtcHMuCi0gKipDaGFyYWN0ZXIgc2hlZXRzKiogKG5ldyk6IGNvbnNpc3RlbmN5IGxvY2sgcHJvbXB0LCA2IHR1cm5hcm91bmQgcHJvbXB0cywgNiBleHByZXNzaW9uIHByb21wdHMsIERvL0Rvbid0IGNoZWNrbGlzdC4gQ0xJIGBjaGFyYWN0ZXJgICsgTUNQIHRvb2wgYG1ha2VfY2hhcmFjdGVyX3NoZWV0YC4KLSAqKkV4cG9ydGVycyoqIChuZXcpOiBTUlQgc3VidGl0bGVzIGFuZCBDU1Ygc2hvdCBsaXN0cyBmcm9tIGFueSBzdG9yeWJvYXJkLiBDTEkgYC0tZm9ybWF0IHNydHxjc3ZgLCBNQ1AgdG9vbCBgc3Rvcnlib2FyZF9zcnRgLgotICoqU2tpbGwgY2hlY2tlcioqOiBtb3JlIHNlY3JldCBwYXR0ZXJucyAoR2l0SHViIFBBVCwgR29vZ2xlIEFQSSBrZXksIFNsYWNrIHRva2VuLCBKV1QpLCBtb3JlIHJpc2sgcGF0dGVybnMgKGJhc2U2NCBkZWNvZGUgcGlwZSwgY2htb2QgNzc3LCBzdWRvLCBzaGVsbD1UcnVlLCBldmFsL2V4ZWMsIGhpZGRlbi1iZWhhdmlvdXIgaW5zdHJ1Y3Rpb25zKSwgYSAw4oCTMTAwIHNhZmV0eSBzY29yZSB3aXRoIEHigJNGIGdyYWRlLCB0ZXh0IHJlcG9ydCwgYW5kIFNBUklGIG91dHB1dCBmb3IgR2l0SHViIGNvZGUgc2Nhbm5pbmcuCi0gKipEb2NzKio6IGZ1bGwgdXNhZ2UgZ3VpZGUsIE1DUCBndWlkZSwgY29udHJpYnV0aW5nIGd1aWRlLCBzZWN1cml0eSBwb2xpY3kuCi0gKipUZXN0cyoqOiA2IOKGkiAxMy4KCiMjIDAuMS4wIOKAlCAyMDI2LTEyLTA1CgotIEluaXRpYWwgcmVsZWFzZTogc3Rvcnlib2FyZCBnZW5lcmF0b3IgKDQgZ2VucmVzKSwgQWdlbnQgU2tpbGwgdmFsaWRhdG9yLCBNQ1Agc2VydmVyIHdpdGggMiB0b29scywgQ0xJLCBDSSwgTUlUIGxpY2Vuc2UuCg==
+# Changelog
+
+## 0.2.0 — 2026-12-05
+
+- **Genres**: 4 → 10 (added product, education, travel, horror, kids, tech), bilingual EN/中文 detection.
+- **Platforms**: presets for short / douyin / tiktok / youtube / bilibili / square with aspect ratios and production notes.
+- **Beats**: extended from 5 to 10 story beats; shots now carry start/end timestamps.
+- **Character sheets** (new): consistency lock prompt, 6 turnaround prompts, 6 expression prompts, Do/Don't checklist. CLI `character` + MCP tool `make_character_sheet`.
+- **Exporters** (new): SRT subtitles and CSV shot lists from any storyboard. CLI `--format srt|csv`, MCP tool `storyboard_srt`.
+- **Skill checker**: more secret patterns (GitHub PAT, Google API key, Slack token, JWT), more risk patterns (base64 decode pipe, chmod 777, sudo, shell=True, eval/exec, hidden-behaviour instructions), a 0–100 safety score with A–F grade, text report, and SARIF output for GitHub code scanning.
+- **Docs**: full usage guide, MCP guide, contributing guide, security policy.
+- **Tests**: 6 → 13.
+
+## 0.1.0 — 2026-12-05
+
+- Initial release: storyboard generator (4 genres), Agent Skill validator, MCP server with 2 tools, CLI, CI, MIT license.
