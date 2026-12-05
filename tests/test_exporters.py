@@ -1,1 +1,40 @@
-aW1wb3J0IHN5cwpmcm9tIHBhdGhsaWIgaW1wb3J0IFBhdGgKCnN5cy5wYXRoLmluc2VydCgwLCBzdHIoUGF0aChfX2ZpbGVfXykucGFyZW50LnBhcmVudCAvICJzcmMiKSkKCmZyb20gcHJvbXB0Zm9yZ2UuY29yZSBpbXBvcnQgbWFrZV9zdG9yeWJvYXJkCmZyb20gcHJvbXB0Zm9yZ2UuZXhwb3J0ZXJzIGltcG9ydCB0b19jc3YsIHRvX3NydAoKCmRlZiB0ZXN0X3NydF90aW1pbmcoKToKICAgIGIgPSBtYWtlX3N0b3J5Ym9hcmQoImEgdHJhdmVsIHZsb2cgaW4gS3lvdG8iLCB0b3RhbF9zZWNvbmRzPTIwLCBzaG90cz00KQogICAgc3J0ID0gdG9fc3J0KGIpCiAgICBhc3NlcnQgIjAwOjAwOjAwLDAwMCAtLT4gMDA6MDA6MDUsMDAwIiBpbiBzcnQKICAgIGFzc2VydCAiMDA6MDA6MTUsMDAwIC0tPiAwMDowMDoyMCwwMDAiIGluIHNydAogICAgYXNzZXJ0IHNydC5jb3VudCgiLS0+IikgPT0gNAoKCmRlZiB0ZXN0X2Nzdl9yb3dzKCk6CiAgICBiID0gbWFrZV9zdG9yeWJvYXJkKCJob3cgdG8gYmFrZSBicmVhZCwgYSB0dXRvcmlhbCIsIHRvdGFsX3NlY29uZHM9MzAsIHNob3RzPTMpCiAgICByb3dzID0gdG9fY3N2KGIpLnN0cmlwKCkuc3BsaXRsaW5lcygpCiAgICBhc3NlcnQgcm93c1swXS5zdGFydHN3aXRoKCJzaG90LGJlYXQsc3RhcnRfcyIpCiAgICBhc3NlcnQgbGVuKHJvd3MpID09IDQgICMgaGVhZGVyICsgMyBzaG90cwogICAgYXNzZXJ0IGJbImdlbnJlIl0gPT0gImVkdWNhdGlvbiIKCgpkZWYgdGVzdF9wbGF0Zm9ybV9hc3BlY3RzKCk6CiAgICBhc3NlcnQgbWFrZV9zdG9yeWJvYXJkKCJ4IiwgcGxhdGZvcm09InlvdXR1YmUiKVsiYXNwZWN0X3JhdGlvIl0gPT0gIjE2OjkiCiAgICBhc3NlcnQgbWFrZV9zdG9yeWJvYXJkKCJ4IiwgcGxhdGZvcm09ImRvdXlpbiIpWyJhc3BlY3RfcmF0aW8iXSA9PSAiOToxNiIKICAgIHRyeToKICAgICAgICBtYWtlX3N0b3J5Ym9hcmQoIngiLCBwbGF0Zm9ybT0ibm9wZSIpCiAgICBleGNlcHQgVmFsdWVFcnJvcjoKICAgICAgICByZXR1cm4KICAgIHJhaXNlIEFzc2VydGlvbkVycm9yKCJleHBlY3RlZCBWYWx1ZUVycm9yIikKCgpkZWYgdGVzdF9uZXdfZ2VucmVzKCk6CiAgICBhc3NlcnQgbWFrZV9zdG9yeWJvYXJkKCLmlrDlk4Hlub/lkYrvvIzkuqflk4Hnp43ojYkiKVsiZ2VucmUiXSA9PSAicHJvZHVjdCIKICAgIGFzc2VydCBtYWtlX3N0b3J5Ym9hcmQoImEgaG9ycm9yIGdob3N0IHN0b3J5IilbImdlbnJlIl0gPT0gImhvcnJvciIKICAgIGFzc2VydCBtYWtlX3N0b3J5Ym9hcmQoIuWEv+erpeS6suWtkOWKqOeUuyIpWyJnZW5yZSJdID09ICJraWRzIgogICAgYXNzZXJ0IG1ha2Vfc3Rvcnlib2FyZCgiQUkg6L2v5Lu26K+E5rWLIilbImdlbnJlIl0gPT0gInRlY2giCg==
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+
+from promptforge.core import make_storyboard
+from promptforge.exporters import to_csv, to_srt
+
+
+def test_srt_timing():
+    b = make_storyboard("a travel vlog in Kyoto", total_seconds=20, shots=4)
+    srt = to_srt(b)
+    assert "00:00:00,000 --> 00:00:05,000" in srt
+    assert "00:00:15,000 --> 00:00:20,000" in srt
+    assert srt.count("-->") == 4
+
+
+def test_csv_rows():
+    b = make_storyboard("how to bake bread, a tutorial", total_seconds=30, shots=3)
+    rows = to_csv(b).strip().splitlines()
+    assert rows[0].startswith("shot,beat,start_s")
+    assert len(rows) == 4  # header + 3 shots
+    assert b["genre"] == "education"
+
+
+def test_platform_aspects():
+    assert make_storyboard("x", platform="youtube")["aspect_ratio"] == "16:9"
+    assert make_storyboard("x", platform="douyin")["aspect_ratio"] == "9:16"
+    try:
+        make_storyboard("x", platform="nope")
+    except ValueError:
+        return
+    raise AssertionError("expected ValueError")
+
+
+def test_new_genres():
+    assert make_storyboard("新品广告，产品种草")["genre"] == "product"
+    assert make_storyboard("a horror ghost story")["genre"] == "horror"
+    assert make_storyboard("儿童亲子动画")["genre"] == "kids"
+    assert make_storyboard("AI 软件评测")["genre"] == "tech"
