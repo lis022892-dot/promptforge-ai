@@ -1,1 +1,50 @@
-IyBTdG9yeWJvYXJkOiDkuIDlj6rlsI/nvorlnKjmtbfovrnnnIvml6XokL3nmoTmsrvmhIjml6XluLgKCi0gR2VucmU6ICoqaGVhbGluZyoqIHwgUGxhdGZvcm06ICoqc2hvcnQqKiAoOToxNikgfCBUb3RhbDogKioyNXMqKgotIFBsYXRmb3JtIG5vdGU6IFZlcnRpY2FsIHNob3J0IHBsYXRmb3JtOiBob29rIGluIGZpcnN0IDFzLCBrZWVwIGZhY2VzIGNlbnRyZS1zYWZlLCBjYXB0aW9ucyBvbi4KLSBNdXNpYzogc29mdCBwaWFubyBhbmQgYW1iaWVudCBwYWRzLCBsb3cgdm9sdW1lCi0gQ29uc2lzdGVuY3kgbG9jazogTG9jayBjaGFyYWN0ZXIsIG91dGZpdCwgcGFsZXR0ZSBhbmQgbGlnaHRpbmcgaW4gc2hvdCAxIGFuZCByZXVzZSB0aGVtIHZlcmJhdGltIGluIGV2ZXJ5IGxhdGVyIHByb21wdC4KCnwgIyB8IEJlYXQgfCBUaW1lIHwgQ2FtZXJhIHwKfC0tLXwtLS0tLS18LS0tLS0tfC0tLS0tLS0tfAp8IDEgfCBIb29rIHwgMC4w4oCTNS4wcyB8IHNsb3cgcHVzaC1pbiB8CnwgMiB8IFNldHVwIHwgNS4w4oCTMTAuMHMgfCBnZW50bGUgcGFuIHwKfCAzIHwgQnVpbGQgfCAxMC4w4oCTMTUuMHMgfCBzdGF0aWMgd2lkZSBzaG90IHwKfCA0IHwgVHVybiB8IDE1LjDigJMyMC4wcyB8IHNsb3cgcHVzaC1pbiB8CnwgNSB8IEVzY2FsYXRpb24gfCAyMC4w4oCTMjVzIHwgZ2VudGxlIHBhbiB8CgojIyBTaG90IDEg4oCUIEhvb2sgKDUuMHMpCi0gQ2FtZXJhOiBzbG93IHB1c2gtaW4KLSBQcm9tcHQ6IGDkuIDlj6rlsI/nvorlnKjmtbfovrnnnIvml6XokL3nmoTmsrvmhIjml6XluLgsIGJlYXQ6IGhvb2ssIHNvZnQgbmF0dXJhbCBsaWdodCwgd2FybSBwYXN0ZWwgcGFsZXR0ZSwgZ2VudGxlIHNsb3cgbW90aW9uLCBzbG93IHB1c2gtaW4sIGNvbnNpc3RlbnQgY2hhcmFjdGVyIGRlc2lnbiwgaGlnaCBkZXRhaWxgCi0gTmVnYXRpdmU6IGBleHRyYSBmaW5nZXJzLCBkZWZvcm1lZCBoYW5kcywgZmFjZSBjaGFuZ2luZyBiZXR3ZWVuIHNob3RzLCBmbGlja2VyLCB3YXRlcm1hcmssIHRleHQgYXJ0aWZhY3RzLCBsb3cgcXVhbGl0eWAKLSBWb2ljZW92ZXIgKEVOKTogW0hvb2tdIE5hcnJhdGlvbiBmb3I6IOS4gOWPquWwj+e+iuWcqOa1t+i+ueeci+aXpeiQveeahOayu+aEiOaXpeW4uAotIE5vdGU6IE9wZW4gb24gdGhlIHN0cm9uZ2VzdCB2aXN1YWwgbW9tZW50LiBObyBzbG93IGludHJvLgoKIyMgU2hvdCAyIOKAlCBTZXR1cCAoNS4wcykKLSBDYW1lcmE6IGdlbnRsZSBwYW4KLSBQcm9tcHQ6IGDkuIDlj6rlsI/nvorlnKjmtbfovrnnnIvml6XokL3nmoTmsrvmhIjml6XluLgsIGJlYXQ6IHNldHVwLCBzb2Z0IG5hdHVyYWwgbGlnaHQsIHdhcm0gcGFzdGVsIHBhbGV0dGUsIGdlbnRsZSBzbG93IG1vdGlvbiwgZ2VudGxlIHBhbiwgY29uc2lzdGVudCBjaGFyYWN0ZXIgZGVzaWduLCBoaWdoIGRldGFpbGAKLSBOZWdhdGl2ZTogYGV4dHJhIGZpbmdlcnMsIGRlZm9ybWVkIGhhbmRzLCBmYWNlIGNoYW5naW5nIGJldHdlZW4gc2hvdHMsIGZsaWNrZXIsIHdhdGVybWFyaywgdGV4dCBhcnRpZmFjdHMsIGxvdyBxdWFsaXR5YAotIFZvaWNlb3ZlciAoRU4pOiBbU2V0dXBdIE5hcnJhdGlvbiBmb3I6IOS4gOWPquWwj+e+iuWcqOa1t+i+ueeci+aXpeiQveeahOayu+aEiOaXpeW4uAotIE5vdGU6IFNob3cgd2hvIC8gd2hlcmUgLyB3aGF0LCBpbiBvbmUgY2xlYXIgaW1hZ2UuCgojIyBTaG90IDMg4oCUIEJ1aWxkICg1LjBzKQotIENhbWVyYTogc3RhdGljIHdpZGUgc2hvdAotIFByb21wdDogYOS4gOWPquWwj+e+iuWcqOa1t+i+ueeci+aXpeiQveeahOayu+aEiOaXpeW4uCwgYmVhdDogYnVpbGQsIHNvZnQgbmF0dXJhbCBsaWdodCwgd2FybSBwYXN0ZWwgcGFsZXR0ZSwgZ2VudGxlIHNsb3cgbW90aW9uLCBzdGF0aWMgd2lkZSBzaG90LCBjb25zaXN0ZW50IGNoYXJhY3RlciBkZXNpZ24sIGhpZ2ggZGV0YWlsYAotIE5lZ2F0aXZlOiBgZXh0cmEgZmluZ2VycywgZGVmb3JtZWQgaGFuZHMsIGZhY2UgY2hhbmdpbmcgYmV0d2VlbiBzaG90cywgZmxpY2tlciwgd2F0ZXJtYXJrLCB0ZXh0IGFydGlmYWN0cywgbG93IHF1YWxpdHlgCi0gVm9pY2VvdmVyIChFTik6IFtCdWlsZF0gTmFycmF0aW9uIGZvcjog5LiA5Y+q5bCP576K5Zyo5rW36L6555yL5pel6JC955qE5rK75oSI5pel5bi4Ci0gTm90ZTogQWRkIGNvbnRleHQsIGEgc2Vjb25kIGRldGFpbCwgb3IgYSBzdGVwIGZvcndhcmQuCgojIyBTaG90IDQg4oCUIFR1cm4gKDUuMHMpCi0gQ2FtZXJhOiBzbG93IHB1c2gtaW4KLSBQcm9tcHQ6IGDkuIDlj6rlsI/nvorlnKjmtbfovrnnnIvml6XokL3nmoTmsrvmhIjml6XluLgsIGJlYXQ6IHR1cm4sIHNvZnQgbmF0dXJhbCBsaWdodCwgd2FybSBwYXN0ZWwgcGFsZXR0ZSwgZ2VudGxlIHNsb3cgbW90aW9uLCBzbG93IHB1c2gtaW4sIGNvbnNpc3RlbnQgY2hhcmFjdGVyIGRlc2lnbiwgaGlnaCBkZXRhaWxgCi0gTmVnYXRpdmU6IGBleHRyYSBmaW5nZXJzLCBkZWZvcm1lZCBoYW5kcywgZmFjZSBjaGFuZ2luZyBiZXR3ZWVuIHNob3RzLCBmbGlja2VyLCB3YXRlcm1hcmssIHRleHQgYXJ0aWZhY3RzLCBsb3cgcXVhbGl0eWAKLSBWb2ljZW92ZXIgKEVOKTogW1R1cm5dIE5hcnJhdGlvbiBmb3I6IOS4gOWPquWwj+e+iuWcqOa1t+i+ueeci+aXpeiQveeahOayu+aEiOaXpeW4uAotIE5vdGU6IFNvbWV0aGluZyBjaGFuZ2VzOiBhIGRpc2NvdmVyeSwgYSBqb2tlLCBhIHByb2JsZW0uCgojIyBTaG90IDUg4oCUIEVzY2FsYXRpb24gKDUuMHMpCi0gQ2FtZXJhOiBnZW50bGUgcGFuCi0gUHJvbXB0OiBg5LiA5Y+q5bCP576K5Zyo5rW36L6555yL5pel6JC955qE5rK75oSI5pel5bi4LCBiZWF0OiBlc2NhbGF0aW9uLCBzb2Z0IG5hdHVyYWwgbGlnaHQsIHdhcm0gcGFzdGVsIHBhbGV0dGUsIGdlbnRsZSBzbG93IG1vdGlvbiwgZ2VudGxlIHBhbiwgY29uc2lzdGVudCBjaGFyYWN0ZXIgZGVzaWduLCBoaWdoIGRldGFpbGAKLSBOZWdhdGl2ZTogYGV4dHJhIGZpbmdlcnMsIGRlZm9ybWVkIGhhbmRzLCBmYWNlIGNoYW5naW5nIGJldHdlZW4gc2hvdHMsIGZsaWNrZXIsIHdhdGVybWFyaywgdGV4dCBhcnRpZmFjdHMsIGxvdyBxdWFsaXR5YAotIFZvaWNlb3ZlciAoRU4pOiBbRXNjYWxhdGlvbl0gTmFycmF0aW9uIGZvcjog5LiA5Y+q5bCP576K5Zyo5rW36L6555yL5pel6JC955qE5rK75oSI5pel5bi4Ci0gTm90ZTogUmFpc2UgdGhlIHN0YWtlcyBvciB0aGUgZW1vdGlvbi4KCg==
+# Storyboard: 一只小羊在海边看日落的治愈日常
+
+- Genre: **healing** | Platform: **short** (9:16) | Total: **25s**
+- Platform note: Vertical short platform: hook in first 1s, keep faces centre-safe, captions on.
+- Music: soft piano and ambient pads, low volume
+- Consistency lock: Lock character, outfit, palette and lighting in shot 1 and reuse them verbatim in every later prompt.
+
+| # | Beat | Time | Camera |
+|---|------|------|--------|
+| 1 | Hook | 0.0–5.0s | slow push-in |
+| 2 | Setup | 5.0–10.0s | gentle pan |
+| 3 | Build | 10.0–15.0s | static wide shot |
+| 4 | Turn | 15.0–20.0s | slow push-in |
+| 5 | Escalation | 20.0–25s | gentle pan |
+
+## Shot 1 — Hook (5.0s)
+- Camera: slow push-in
+- Prompt: `一只小羊在海边看日落的治愈日常, beat: hook, soft natural light, warm pastel palette, gentle slow motion, slow push-in, consistent character design, high detail`
+- Negative: `extra fingers, deformed hands, face changing between shots, flicker, watermark, text artifacts, low quality`
+- Voiceover (EN): [Hook] Narration for: 一只小羊在海边看日落的治愈日常
+- Note: Open on the strongest visual moment. No slow intro.
+
+## Shot 2 — Setup (5.0s)
+- Camera: gentle pan
+- Prompt: `一只小羊在海边看日落的治愈日常, beat: setup, soft natural light, warm pastel palette, gentle slow motion, gentle pan, consistent character design, high detail`
+- Negative: `extra fingers, deformed hands, face changing between shots, flicker, watermark, text artifacts, low quality`
+- Voiceover (EN): [Setup] Narration for: 一只小羊在海边看日落的治愈日常
+- Note: Show who / where / what, in one clear image.
+
+## Shot 3 — Build (5.0s)
+- Camera: static wide shot
+- Prompt: `一只小羊在海边看日落的治愈日常, beat: build, soft natural light, warm pastel palette, gentle slow motion, static wide shot, consistent character design, high detail`
+- Negative: `extra fingers, deformed hands, face changing between shots, flicker, watermark, text artifacts, low quality`
+- Voiceover (EN): [Build] Narration for: 一只小羊在海边看日落的治愈日常
+- Note: Add context, a second detail, or a step forward.
+
+## Shot 4 — Turn (5.0s)
+- Camera: slow push-in
+- Prompt: `一只小羊在海边看日落的治愈日常, beat: turn, soft natural light, warm pastel palette, gentle slow motion, slow push-in, consistent character design, high detail`
+- Negative: `extra fingers, deformed hands, face changing between shots, flicker, watermark, text artifacts, low quality`
+- Voiceover (EN): [Turn] Narration for: 一只小羊在海边看日落的治愈日常
+- Note: Something changes: a discovery, a joke, a problem.
+
+## Shot 5 — Escalation (5.0s)
+- Camera: gentle pan
+- Prompt: `一只小羊在海边看日落的治愈日常, beat: escalation, soft natural light, warm pastel palette, gentle slow motion, gentle pan, consistent character design, high detail`
+- Negative: `extra fingers, deformed hands, face changing between shots, flicker, watermark, text artifacts, low quality`
+- Voiceover (EN): [Escalation] Narration for: 一只小羊在海边看日落的治愈日常
+- Note: Raise the stakes or the emotion.
+
