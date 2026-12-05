@@ -101,8 +101,10 @@ PromptForge sits exactly at that intersection — and unlike most of them, it ru
   - **Exports**: Markdown, JSON, **SRT subtitles**, **CSV shot list**
 - 🧍 **Character consistency sheets** — the #1 AI-video pain is a character drifting between shots. Generate a lock prompt once, plus 6 turnaround and 6 expression prompts, and paste it into every shot.
 - 🛡️ **Agent Skill checker** — validates `SKILL.md` frontmatter and scans for hard-coded keys (OpenAI / GitHub / AWS / Google / Slack / JWT / private keys), destructive commands, pipe-to-shell installs, dynamic code execution and prompt-injection phrases. Returns a **0–100 safety score with an A–F grade**, plus **SARIF** output for GitHub code scanning. **Read-only: it never executes the skill.**
-- 🎥 **Cinematic 5-stage prompt builder** — `promptforge cinematic "idea"` writes model-ready video prompts (Sora / Veo / Kling / Seedance / Runway) in the five-stage structure used by top AI-short-film creators: core-theme tags → character & scene with deliberate imperfections → real camera/lens anchoring (IMAX + Panavision C-series, ARRI Alexa 65, anamorphic, 16mm) → breath-like handheld camera rules → per-second storyboard beats with an empty ending, production-audio-only rule and no-readable-text guardrails. Ten genre packs. **`promptforge lint-prompt`** scores any prompt against the 10-item checklist — a naive "epic cinematic 4K stunning" prompt scores 3/10; a generated one self-checks at 10/10.
-- 🔌 **MCP server** — 4 tools (`make_storyboard`, `storyboard_srt`, `make_character_sheet`, `check_skill`) over stdio JSON-RPC, ready for any MCP client.
+- 🎥 **Cinematic 5-stage prompt builder** — `promptforge cinematic "idea"` writes model-ready video prompts (Sora / Veo / Kling / Seedance / Runway) in the five-stage structure used by top AI-short-film creators: core-theme tags → character & scene with deliberate imperfections → real camera/lens anchoring (IMAX + Panavision C-series, ARRI Alexa 65, anamorphic, 16mm) → breath-like handheld camera rules → per-second storyboard beats with an empty ending, production-audio-only rule and no-readable-text guardrails. Ten genre packs. **`promptforge lint-prompt`** scores any prompt against the 10-item checklist — naive prompts score 0–3/10; a generated one self-checks at 10/10.
+- 🔧 **Prompt auto-fix** — `promptforge fix-prompt "epic cinematic 4K video of a swordsman…"` rebuilds a naive prompt with the same five-stage machinery and reports the real lint scores on both sides (the bundled example: **0/10 → 10/10**). Genre auto-detects; vertical prompts stay vertical.
+- 🌐 **HTML storyboard preview** — `promptforge preview "idea" -o plan.html` renders a storyboard as **one self-contained HTML page**: shot cards with timestamps, camera, full prompts and voiceover, inline CSS only, no external resources — opens offline, shares as a single file. Also renders an existing storyboard JSON (`--from-json`).
+- 🔌 **MCP server** — 6 tools (`make_storyboard`, `storyboard_srt`, `make_character_sheet`, `check_skill`, `preview_storyboard`, `fix_prompt`) over stdio JSON-RPC, ready for any MCP client.
 - 🤖 **Multi-provider LLM enhancement (optional)** — `--provider grok|openai|claude|gemini|deepseek|openrouter|custom|auto` enhances storyboards with the model of your choice (see [Building with Grok](#building-with-grok) and [Multi-provider support](#multi-provider-support)). Off by default; automatic local fallback without a key.
 - 📦 **Zero dependencies** — Python 3.10+ standard library only, including every provider API client (`urllib`).
 
@@ -127,9 +129,15 @@ promptforge mcp
 # 5) Optional: enhance with an LLM provider (needs that provider's key, see above)
 promptforge storyboard "a funny cat chef" --provider grok     # or openai / claude / gemini / …
 promptforge storyboard "a funny cat chef" --provider auto     # first key found wins
+
+# 6) Share the plan as one self-contained HTML page
+promptforge preview "a funny cat chef" -o plan.html
+
+# 7) Rescue a naive prompt (prints before/after lint scores + the fixed prompt)
+promptforge fix-prompt "epic cinematic 4K video of a cat chef, stunning"
 ```
 
-Full guide: [docs/USAGE.md](docs/USAGE.md) · MCP details: [docs/MCP.md](docs/MCP.md)
+Full guide: [docs/USAGE.md](docs/USAGE.md) · **Recipes: [docs/COOKBOOK.md](docs/COOKBOOK.md)** · MCP details: [docs/MCP.md](docs/MCP.md) · What's next: [docs/ROADMAP.md](docs/ROADMAP.md)
 
 MCP client config:
 
@@ -154,6 +162,17 @@ MCP client config:
 Skill check: Score: 100/100 (grade A) — OK
 ```
 
+## Examples
+
+Real runs, not mock-ups — every file in [examples/](examples/README.md) is actual CLI output, with the exact command that produced it:
+
+- [storyboard-example.md](examples/storyboard-example.md) — a complete 5-shot storyboard (rain-soaked swordsman)
+- [cinematic-example.txt](examples/cinematic-example.txt) — a complete five-stage cinematic prompt, self-check 10/10
+- [preview-example.html](examples/preview-example.html) — the same storyboard as a self-contained HTML page (open it in a browser)
+- [fix-prompt-example.md](examples/fix-prompt-example.md) — a naive prompt rebuilt by `fix-prompt`: lint 0/10 → 10/10
+
+Eight end-to-end workflows built from these commands live in the [Cookbook](docs/COOKBOOK.md).
+
 ## Safety & legality
 
 - **Defensive and creative tooling only**: it generates prompts and *detects* risky patterns. No scraping, no account automation, no engagement manipulation, no voice/face cloning, no bypass of any platform rule. See [SECURITY.md](SECURITY.md).
@@ -166,7 +185,9 @@ Skill check: Score: 100/100 (grade A) — OK
 - [x] SRT / CSV export, SARIF output, safety scoring
 - [x] Grok / xAI API integration: OpenAI-compatible endpoint (`https://api.x.ai/v1`) for richer, Grok-enhanced storyboards (bring your own `XAI_API_KEY`, off by default, local fallback)
 - [x] Multi-provider support: OpenAI, Claude (Messages API), Gemini (generateContent), DeepSeek, OpenRouter and custom OpenAI-compatible endpoints, plus an `auto` mode that picks the first configured key
-- [ ] HTML storyboard preview page
+- [x] HTML storyboard preview page (`promptforge preview`), prompt auto-fix (`promptforge fix-prompt`), examples library and cookbook
+
+The forward backlog — v0.7 candidates (`compare`, PyPI preparation, MCP Registry materials), v0.8 and long-term — lives in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Contributing
 
@@ -178,7 +199,7 @@ python -m pytest tests/ -q
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md). Current version: **0.5.0**.
+See [CHANGELOG.md](CHANGELOG.md). Current version: **0.6.0**.
 
 ## License
 

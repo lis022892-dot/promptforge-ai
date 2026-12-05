@@ -87,6 +87,41 @@ Scoring: start at 100, −25 per error (secrets, missing SKILL.md, bad frontmatt
 −8 per warning (risky commands, injection phrases). Grades: A ≥ 90, B ≥ 75, C ≥ 60, D ≥ 40, else F.
 Exit code is 0 only when there are no errors, so it drops straight into CI.
 
-## 4. MCP server
+## 4. Cinematic prompts, lint and fix
+
+```bash
+# Five-stage cinematic prompt (see README feature list for the structure)
+promptforge cinematic "a lone swordsman in the rain at night" --genre epic --camera imax --self-check
+
+# Score any prompt file against the 10-item checklist (exit code 1 below 8/10)
+promptforge lint-prompt my-prompt.txt
+
+# Rebuild a naive prompt into a five-stage one, with real before/after scores.
+# Genre auto-detects from the text; aspect defaults to 9:16 when the prompt
+# says vertical/9:16, else 16:9. The input can also come from --file.
+promptforge fix-prompt "epic cinematic 4K video of a swordsman, stunning"
+# fix-prompt: 0/10 -> 10/10 (genre: epic, aspect: 16:9, camera: imax) + the fixed prompt
+promptforge fix-prompt --file my-prompt.txt --genre product --camera alexa
+```
+
+## 5. HTML preview pages
+
+```bash
+# One self-contained HTML page per storyboard: shot cards with timestamps,
+# camera, full prompts, voiceover and notes. Inline CSS only — no external
+# resources, opens offline, share it as a single file.
+promptforge preview "a lone swordsman in the rain at night" -o swordsman.html
+promptforge preview "a lone swordsman in the rain at night" --provider auto -o enhanced.html
+
+# Or render a storyboard JSON you exported earlier
+promptforge storyboard "a lone swordsman in the rain at night" --format json > board.json
+promptforge preview --from-json board.json -o swordsman.html
+```
+
+Without `-o`, the HTML is printed to stdout. A ready-made sample:
+[examples/preview-example.html](../examples/preview-example.html).
+End-to-end recipes for all commands: [COOKBOOK.md](COOKBOOK.md).
+
+## 6. MCP server
 
 See [MCP.md](MCP.md).

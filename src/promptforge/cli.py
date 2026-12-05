@@ -1,4 +1,4 @@
-"""CLI: promptforge storyboard | character | check-skill | mcp"""
+"""CLI: promptforge storyboard | character | check-skill | cinematic | lint-prompt | fix-prompt | preview | mcp"""
 from __future__ import annotations
 
 import argparse
@@ -51,6 +51,25 @@ def main(argv: list[str] | None = None) -> int:
     lp = sub.add_parser("lint-prompt", help="score any video prompt against the 10-item cinematic checklist")
     lp.add_argument("path", help="text file containing the prompt")
 
+    fp = sub.add_parser("fix-prompt", help="rebuild a naive video prompt as a five-stage cinematic prompt, with before/after lint scores")
+    fp.add_argument("prompt", nargs="?", help="the naive prompt text (or use --file)")
+    fp.add_argument("--file", default=None, help="read the prompt from a text file instead")
+    fp.add_argument("--genre", default=None, help="genre pack to use (default: auto-detect from the prompt, else epic)")
+    fp.add_argument("--duration", type=int, default=10)
+    fp.add_argument("--aspect", choices=["16:9", "9:16"], default=None, help="default: 9:16 if the prompt says vertical/9:16, else 16:9")
+    fp.add_argument("--camera", choices=["imax", "alexa", "anamorphic", "16mm"], default="imax")
+
+    pv = sub.add_parser("preview", help="render a storyboard as one self-contained HTML page (shot cards, timestamps, prompts, voiceover)")
+    pv.add_argument("idea", nargs="?", help="one-line idea (or use --from-json)")
+    pv.add_argument("--from-json", default=None, help="load an existing storyboard JSON file (promptforge storyboard ... --format json) instead of generating")
+    pv.add_argument("--seconds", type=int, default=25)
+    pv.add_argument("--shots", type=int, default=5)
+    pv.add_argument("--platform", choices=sorted(PLATFORMS), default="short")
+    pv.add_argument("--provider", choices=["local", "grok", "openai", "claude", "gemini", "deepseek", "openrouter", "custom", "auto"], default="local",
+                    help="same provider options as storyboard (ignored with --from-json)")
+    pv.add_argument("--model", default=None, help="model for the chosen provider")
+    pv.add_argument("-o", "--output", default=None, help="write the HTML to this file (default: print to stdout)")
+
     sub.add_parser("mcp", help="run the MCP server on stdio")
 
     args = p.parse_args(argv)
@@ -73,6 +92,42 @@ def main(argv: list[str] | None = None) -> int:
         for name in r["missing"]:
             print(f"  [ ] {name}")
         return 0 if r["score"] >= 8 else 1
+    if args.cmd == "fix-prompt":
+        from .fixprompt import fix_prompt, format_fix_report
+
+        text = Path(args.file).read_text(encoding="utf-8") if args.file else args.prompt
+        if not text:
+            p.error("fix-prompt needs a prompt text or --file")
+        result = fix_prompt(text, genre=args.genre, duration=args.duration,
+                            aspect=args.aspect, camera=args.camera)
+        print(format_fix_report(result))
+        return 0
+    if args.cmd == "preview":
+        from .preview import board_to_html, load_board_json
+
+        if args.from_json:
+            board = load_board_json(args.from_json)
+        elif args.idea:
+            if args.provider != "local":
+                from .providers import make_storyboard_with_provider
+
+                board, notices = make_storyboard_with_provider(
+                    args.idea, args.seconds, args.shots, args.platform,
+                    provider=args.provider, model=args.model,
+                )
+                for notice in notices:
+                    print(f"promptforge: {notice}", file=sys.stderr)
+            else:
+                board = make_storyboard(args.idea, args.seconds, args.shots, args.platform)
+        else:
+            p.error("preview needs an idea or --from-json")
+        page = board_to_html(board)
+        if args.output:
+            Path(args.output).write_text(page, encoding="utf-8")
+            print(f"promptforge: wrote {args.output} ({len(page.encode('utf-8'))} bytes)", file=sys.stderr)
+        else:
+            print(page, end="")
+        return 0
     if args.cmd == "storyboard":
         if args.provider != "local":
             from .providers import make_storyboard_with_provider

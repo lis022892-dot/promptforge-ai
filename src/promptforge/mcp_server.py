@@ -1,7 +1,9 @@
 """Minimal MCP server (stdio, JSON-RPC 2.0) — zero dependencies.
 
 Tools any MCP client (Claude Code, Cursor, Gemini CLI, ...) can call:
-`make_storyboard`, `storyboard_srt`, `make_character_sheet`, `check_skill`.
+`make_storyboard`, `storyboard_srt`, `make_character_sheet`, `check_skill`,
+plus (v0.6) `preview_storyboard` and `fix_prompt`. The original four tools
+are unchanged.
 Run:  python -m promptforge.mcp_server
 """
 from __future__ import annotations
@@ -82,6 +84,37 @@ TOOLS = [
         "description": "Validate an Agent Skill folder, scan for secrets / risky patterns, return a 0-100 safety score. Read-only.",
         "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]},
     },
+    {
+        "name": "preview_storyboard",
+        "description": "Generate a storyboard and return it as one self-contained HTML preview page (shot cards with timestamps, prompts, voiceover; inline CSS, no external resources).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "idea": {"type": "string"},
+                "total_seconds": {"type": "integer", "default": 25},
+                "shots": {"type": "integer", "default": 5},
+                "platform": {"type": "string", "default": "short", "enum": ["short", "douyin", "tiktok", "youtube", "bilibili", "square"]},
+                "provider": _PROVIDER_PROP,
+                "model": _MODEL_PROP,
+            },
+            "required": ["idea"],
+        },
+    },
+    {
+        "name": "fix_prompt",
+        "description": "Rebuild a naive video prompt as a five-stage cinematic prompt (same builder as the cinematic command) and report the lint-prompt score before and after.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "prompt": {"type": "string"},
+                "genre": {"type": "string", "description": "Genre pack (default: auto-detect from the prompt, else epic)"},
+                "duration": {"type": "integer", "default": 10},
+                "aspect": {"type": "string", "enum": ["16:9", "9:16"], "description": "Default: 9:16 if the prompt says vertical/9:16, else 16:9"},
+                "camera": {"type": "string", "default": "imax", "enum": ["imax", "alexa", "anamorphic", "16mm"]},
+            },
+            "required": ["prompt"],
+        },
+    },
 ]
 
 
@@ -106,6 +139,21 @@ def handle(req: dict) -> dict | None:
             text = character_to_markdown(make_character_sheet(args["name"], args["appearance"], args["outfit"], args.get("palette", "warm pastel"), args.get("personality", "gentle and curious")))
         elif name == "check_skill":
             text = json.dumps(check_skill(args["path"]), ensure_ascii=False, indent=2)
+        elif name == "preview_storyboard":
+            from .preview import board_to_html
+
+            board, notices = _board(args)
+            text = board_to_html(board)
+            if notices:
+                text = "<!-- " + " | ".join(notices) + " -->\n" + text
+        elif name == "fix_prompt":
+            from .fixprompt import fix_prompt, format_fix_report
+
+            text = format_fix_report(fix_prompt(
+                args["prompt"], genre=args.get("genre"),
+                duration=args.get("duration", 10), aspect=args.get("aspect"),
+                camera=args.get("camera", "imax"),
+            ))
         else:
             return {"jsonrpc": "2.0", "id": rid, "error": {"code": -32602, "message": f"unknown tool {name}"}}
         result = {"content": [{"type": "text", "text": text}]}
