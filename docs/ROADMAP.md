@@ -18,14 +18,27 @@ Built from the round-1 competitive study (11 similar projects: MCP official serv
 - [x] **Dialect layer v2** — Veo 3.1 and Sora 2 sheets + validation, including discrete-length checks (Veo 4/6/8 s; Sora 4/8/12/16/20 s) and per-model negative-field naming (`negativePrompt` vs `negative_prompt` vs none).
 - [x] **Template assetisation (cinematic packs)** — the ten genre packs now live in `src/promptforge/data/genres/*.md` + `index.json`, loaded at import with byte-identical output; adding a pack is a file + index entry.
 
-## v0.9 candidates (next up)
+## v0.9.0 (shipped)
 
-1. **Per-shot split plan** — when a storyboard exceeds a target's generation window, print the concrete per-shot generation plan (carried over from the v0.8 dialect item; warn-only becomes warn + plan).
-2. **check-skill three-in-one** — add spec-conformance checks (frontmatter whitelist, name/directory match, description length, body-size discipline) next to the existing safety scan, with grouped scoring.
-3. **failure→fix case library** — a `cases/` gallery (bad prompt → which lint items failed → fixed version → score change), doubling as eval material and teaching content.
-4. **More genre packs** — sports, food, fashion, real-estate, wedding for both the storyboard genre table and the cinematic packs (now cheap: cinematic packs are data files), each with its own camera/imperfection banks.
-5. **Real provider output gallery** — live provider outputs (same idea through Grok / OpenAI / Claude / Gemini) with the exact commands used. *Needs real API keys and a small spend budget — maintainer provides the key(s) and approves the spend.*
-6. **Batch / project-file mode** — `promptforge batch ideas.txt` and a small project file (idea + platform + character sheet reference) that produces a whole folder of storyboards, previews and SRTs in one run.
+- [x] **Batch / project-file mode** — `promptforge batch <file> -o <dir>`: JSON or Markdown manifests, per-item storyboards (+ optional cinematic prompts), `index.html` + `index.json`, per-item failure recording, `--provider` / `--model-target` passthrough.
+- [x] **Five more genre packs** — noir, cyberpunk, documentary, food, sports as data files (cinematic) and detection entries (storyboard): 15 genres total, each building a lint 10/10 prompt.
+- [x] **failure→fix case library** — `docs/failure-cases.md`: six real failure modes with tool-verified scores and warnings (a test recomputes them, so the doc cannot drift).
+- [x] **Eval suite 22 → 31** — new-pack cinematic cases, food/sports detection cases, and a `batch` eval kind.
+- Carried over, still open: per-shot split plan (dialect warn + concrete plan), check-skill three-in-one (spec conformance), real provider output gallery (needs maintainer keys + spend approval).
+
+## v1.0 criteria (next)
+
+v1.0 is a *release-quality* milestone, not a feature dump. It ships when all of the following are true:
+
+**Maintainer steps (need the user's own accounts — cannot be automated away):**
+1. **PyPI正式上架** — register on pypi.org, enable 2FA, add the pending Trusted Publisher (project `promptforge-ai` / owner `lis022892-dot` / repo `promptforge-ai` / workflow `publish.yml` / environment `pypi`, per docs/RELEASING.md), then cut a release and confirm `pip install promptforge-ai` works from a clean environment.
+2. **MCP Registry 提交完成** — after PyPI is live: `mcp-publisher login github` with the maintainer's GitHub account and submit the shipped `server.json`; then PR the server to awesome-mcp-servers / Glama.
+3. **Grok for Builders 结果确认** — the v0.3-era application is still pending; a 1.0 announcement should state the outcome honestly, whichever way it lands.
+
+**Code/content bar (agent can do, in this repo):**
+4. Full suite green at the tag: unit tests (127+), eval suite (31+), wheel build + `twine check`, clean-venv smoke over every command including `batch`.
+5. Shot recipe cards pilot (`templates/shots/`, `cinematic --shot <name>`) and check-skill three-in-one (safety + spec conformance + size discipline) landed or explicitly deferred with reasons in the 1.0 notes.
+6. README (EN + 中文版) and docs audited against the shipped CLI — every command in `--help` documented, every documented command working.
 
 ## Long term (exploratory, not scheduled)
 

@@ -136,6 +136,48 @@ promptforge eval
 promptforge eval --file evals/cases.json --format json
 ```
 
+## 4d. Batch / project-file mode
+
+One command is fine for one video; a series needs a manifest.
+`promptforge batch` reads a project file and writes a folder: one
+Markdown + JSON storyboard per item, an optional cinematic prompt per
+item (`--cinematic`), an `index.html` browsing page and an
+`index.json` summary. `--provider` / `--model` / `--model-target`
+apply to every item (dialect warnings land in `index.json` and on
+stderr). A malformed project file is a hard error (exit 2, nothing
+written); a single bad item is recorded as failed in the summary and
+the rest still run (exit 1).
+
+```bash
+promptforge batch project.json -o out/ --cinematic
+promptforge batch ideas.md -o out/
+```
+
+JSON format — an object with an optional `title` and an `items` list
+(a bare list also works). Each item needs an `idea`; the rest are
+optional overrides:
+
+```json
+{"title": "Rainy city series",
+ "items": [{"idea": "a detective in the rain", "genre": "noir"},
+           {"idea": "a street-food stall at night",
+            "platform": "douyin", "seconds": 20, "shots": 4}]}
+```
+
+Markdown format — one item per line (`#` first heading = title, list
+markers stripped), with an optional `| key=value, key=value` suffix:
+
+```markdown
+# Rainy city series
+- a detective in the rain | genre=noir
+- a street-food stall at night | platform=douyin, seconds=20, shots=4
+```
+
+Recognised item keys: `idea`, `seconds`, `shots`, `platform`
+(storyboard) and `genre`, `duration`, `aspect`, `camera` (cinematic).
+Worked failure examples — bad prompts, the exact lint/dialect findings
+and their repaired scores — live in [failure-cases.md](failure-cases.md).
+
 ## 5. HTML preview pages
 
 ```bash

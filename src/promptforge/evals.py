@@ -26,6 +26,8 @@ Kinds and their inputs:
   aspect.
 - ``dialect``   — ``target``, ``text`` (+ duration/aspect);
   expect: warns (bool), warn_contains, warn_count_min.
+- ``batch``     — ``items`` (project items, run through batch mode
+  into a temp dir); expect: ok, failed, cinematic_lint_min.
 
 Everything runs locally and deterministically: no network, no API key.
 """
@@ -132,6 +134,26 @@ def _run_case(case: dict) -> list[str]:
             failures.append(f"{len(warnings)} warning(s) < expected min {expect['warn_count_min']}")
         if "warn_contains" in expect and expect["warn_contains"] not in joined:
             failures.append(f"warnings do not contain {expect['warn_contains']!r}: {joined!r}")
+
+    elif kind == "batch":
+        import tempfile
+
+        from .batch import run_batch
+
+        with tempfile.TemporaryDirectory() as tmp:
+            summary = run_batch({"title": case.get("title", "eval batch"),
+                                 "items": case["items"]}, tmp,
+                                cinematic=case.get("cinematic", False))
+            if "ok" in expect and summary["ok"] != expect["ok"]:
+                failures.append(f"batch ok {summary['ok']} != expected {expect['ok']}")
+            if "failed" in expect and summary["failed"] != expect["failed"]:
+                failures.append(f"batch failed {summary['failed']} != expected {expect['failed']}")
+            if "cinematic_lint_min" in expect:
+                for entry in summary["items"]:
+                    if entry["ok"] and entry.get("cinematic_lint", 0) < expect["cinematic_lint_min"]:
+                        failures.append(
+                            f"batch item {entry['slug']} cinematic lint "
+                            f"{entry.get('cinematic_lint')} < expected min {expect['cinematic_lint_min']}")
 
     else:
         failures.append(f"unknown case kind {kind!r}")

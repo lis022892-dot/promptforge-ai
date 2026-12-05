@@ -39,6 +39,26 @@
     {
       "name": "tech",
       "file": "tech.md"
+    },
+    {
+      "name": "noir",
+      "file": "noir.md"
+    },
+    {
+      "name": "cyberpunk",
+      "file": "cyberpunk.md"
+    },
+    {
+      "name": "documentary",
+      "file": "documentary.md"
+    },
+    {
+      "name": "food",
+      "file": "food.md"
+    },
+    {
+      "name": "sports",
+      "file": "sports.md"
     }
   ]
 }

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.0 — 2026-12-05
+
+The series-production release: one manifest in, a folder of plans
+out; five more genre packs; and a failure library whose scores are
+recomputed by tests so it cannot drift from the tools.
+
+- **Batch / project-file mode** (`src/promptforge/batch.py`, new `promptforge batch <file> -o <dir> [--cinematic] [--provider …] [--model …] [--model-target …]`) — reads a project manifest in either of two boring formats: JSON (`{"title": …, "items": [{"idea": …, "genre": "noir", "platform": "douyin", "seconds": 20, "shots": 4}]}`) or a Markdown list (one idea per line, first `#` heading = title, optional `| key=value, key=value` overrides). Writes per item a Markdown + JSON storyboard and (with `--cinematic`) a five-stage cinematic prompt with its real lint score, plus an `index.html` browsing page and an `index.json` summary (provider notices and per-item dialect warnings included). Failure policy: a malformed file is a hard error (exit 2, nothing written); one bad item is recorded as failed and the batch continues (exit 1). Recognised item keys: `idea`, `seconds`, `shots`, `platform`, `genre`, `duration`, `aspect`, `camera`; unknown keys are rejected, not ignored.
+- **Five new genre packs** — noir, cyberpunk, documentary, food, sports, added the v0.8 way: one data file each in `src/promptforge/data/genres/` (tags/flaws/mid/ending) + an `index.json` entry, no code change in the loader. The storyboard genre table in `core.py` gains the same five (bilingual detection keys), so both generators now cover **15 genres**. Every new pack builds a lint **10/10** prompt, pinned by tests and evals.
+- **Failure → fix case library** (`docs/failure-cases.md`) — six real failure modes in the ai-shortfilm evals/failure style: the naive one-liner (**0/10**), a missing aspect declaration (**9/10**), no camera/lens/focal anchor (**7/10**), a missing readable-text guardrail (**9/10**), negatives buried in the prompt body (Kling dialect warning, verbatim), and a 25 s plan submitted to Veo (over its 8 s single-generation maximum, warning verbatim). Each case quotes the bad text, the exact lint items / dialect warning it triggered, and the repaired result (fix-prompt **10/10** for the lint cases; **0 warnings** for the dialect cases). A dedicated test recomputes every quoted score and warning against the tools, so the document cannot silently go stale.
+- **Eval suite 22 → 31 cases** — five cinematic cases pinning the new packs (required pack phrases + lint 10), two storyboard detection cases (food, sports), and a new `batch` eval kind (the runner executes a manifest into a temp dir and asserts ok/failed counts and per-item cinematic lint), including a bad-item-is-not-fatal case. All 31 pass; CI runs the suite as before.
+- **Tests**: 109 → 127, including batch loading (JSON object / bare list / Markdown with overrides), six malformed-manifest rejections, per-item outputs and index contents, failure policy, model-target warning capture, provider passthrough fallback, CLI exit codes (0/1/2), the genre-asset integrity set grown to 15 packs, and the failure-library honesty tests.
+
 ## 0.8.0 — 2026-12-05
 
 The distribution-and-regression release: everything needed to publish

@@ -1,4 +1,4 @@
-"""CLI: promptforge storyboard | character | check-skill | cinematic | lint-prompt | fix-prompt | preview | compare | eval | mcp"""
+"""CLI: promptforge storyboard | character | check-skill | cinematic | lint-prompt | fix-prompt | preview | compare | batch | eval | mcp"""
 from __future__ import annotations
 
 import argparse
@@ -85,6 +85,16 @@ def main(argv: list[str] | None = None) -> int:
     cp.add_argument("--aspect", choices=["16:9", "9:16"], default="16:9")
     cp.add_argument("--camera", choices=["imax", "alexa", "anamorphic", "16mm"], default="imax")
     cp.add_argument("--full", action="store_true", help="also print both full outputs after the table")
+
+    bt = sub.add_parser("batch", help="project-file mode: many ideas (JSON or Markdown list) -> a folder of storyboards (+ optional cinematic prompts), index.html and index.json")
+    bt.add_argument("file", help="project file: .json ({\"items\": [{\"idea\": …}]}) or a Markdown list (one idea per line, optional | key=value overrides)")
+    bt.add_argument("-o", "--out", default="batch-out", help="output directory (default: batch-out)")
+    bt.add_argument("--cinematic", action="store_true", help="also write a five-stage cinematic prompt per item")
+    bt.add_argument("--provider", choices=["local", "grok", "openai", "claude", "gemini", "deepseek", "openrouter", "custom", "auto"], default="local",
+                    help="same provider options as storyboard, applied to every item")
+    bt.add_argument("--model", default=None, help="model for the chosen provider")
+    bt.add_argument("--model-target", choices=MODEL_TARGETS, default="none",
+                    help="validate every storyboard against a video model's documented limits; warnings land in index.json and on stderr")
 
     ev = sub.add_parser("eval", help="run the declarative regression eval suite (evals/cases.json) and report the pass rate")
     ev.add_argument("--file", default="evals/cases.json", help="path to the eval cases JSON (default: evals/cases.json)")
@@ -209,6 +219,25 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0 if report["ok"] else 1
+    if args.cmd == "batch":
+        from .batch import BatchError, format_batch_report, load_project, run_batch
+
+        try:
+            project = load_project(args.file)
+        except BatchError as exc:
+            print(f"promptforge: {exc}", file=sys.stderr)
+            return 2
+        summary = run_batch(project, args.out, cinematic=args.cinematic,
+                            provider=args.provider, model=args.model,
+                            model_target=args.model_target)
+        for notice in summary["notices"]:
+            print(f"promptforge: {notice}", file=sys.stderr)
+        for entry in summary["items"]:
+            for w in entry.get("model_target_warnings", []):
+                print(f"promptforge: {entry['slug']}: model-target warning: {w}",
+                      file=sys.stderr)
+        print(format_batch_report(summary, args.out))
+        return 0 if summary["failed"] == 0 else 1
     if args.cmd == "eval":
         from .evals import format_report, load_cases, run_suite
 

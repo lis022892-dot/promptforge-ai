@@ -24,7 +24,7 @@ def test_shipped_suite_is_large_enough_and_all_pass():
 
 def test_shipped_suite_covers_every_kind():
     kinds = {c["kind"] for c in load_cases(CASES_FILE)}
-    assert kinds == {"lint", "cinematic", "storyboard", "fix", "dialect"}
+    assert kinds == {"lint", "cinematic", "storyboard", "fix", "dialect", "batch"}
 
 
 def test_runner_catches_a_wrong_assertion():

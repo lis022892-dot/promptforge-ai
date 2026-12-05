@@ -259,6 +259,137 @@
       "kind": "dialect",
       "target": "seedance",
       "text": "a plain prompt"
+    },
+    {
+      "expect": {
+        "contains": [
+          "worn trench coat",
+          "venetian-blind shadows"
+        ],
+        "lint_min": 10
+      },
+      "genre": "noir",
+      "id": "cinematic-noir-pack",
+      "idea": "a detective waits under a streetlamp in the rain",
+      "kind": "cinematic"
+    },
+    {
+      "expect": {
+        "contains": [
+          "scratched visor",
+          "neon-drenched night city"
+        ],
+        "lint_min": 10
+      },
+      "genre": "cyberpunk",
+      "id": "cinematic-cyberpunk-pack",
+      "idea": "a courier crosses a neon market at midnight",
+      "kind": "cinematic"
+    },
+    {
+      "expect": {
+        "contains": [
+          "stained pages",
+          "observational documentary"
+        ],
+        "lint_min": 10
+      },
+      "genre": "documentary",
+      "id": "cinematic-documentary-pack",
+      "idea": "a lighthouse keeper starts his shift before dawn",
+      "kind": "cinematic"
+    },
+    {
+      "expect": {
+        "contains": [
+          "chipped enamel plate",
+          "honest food film"
+        ],
+        "lint_min": 10
+      },
+      "genre": "food",
+      "id": "cinematic-food-pack",
+      "idea": "a grandmother rolls noodles by hand in a small kitchen",
+      "kind": "cinematic"
+    },
+    {
+      "expect": {
+        "contains": [
+          "mud on the shoes",
+          "grassroots sports story"
+        ],
+        "lint_min": 10
+      },
+      "genre": "sports",
+      "id": "cinematic-sports-pack",
+      "idea": "a young goalkeeper trains alone at sunrise",
+      "kind": "cinematic"
+    },
+    {
+      "expect": {
+        "aspect": "9:16",
+        "genre": "food",
+        "shots": 4
+      },
+      "id": "storyboard-food-detection",
+      "idea": "a street food chef flips noodles in a night market",
+      "kind": "storyboard",
+      "platform": "douyin",
+      "seconds": 20,
+      "shots": 4
+    },
+    {
+      "expect": {
+        "aspect": "16:9",
+        "genre": "sports",
+        "shots": 5
+      },
+      "id": "storyboard-sports-detection",
+      "idea": "a high school football team plays the final match",
+      "kind": "storyboard",
+      "platform": "youtube",
+      "seconds": 30,
+      "shots": 5
+    },
+    {
+      "cinematic": true,
+      "expect": {
+        "cinematic_lint_min": 10,
+        "failed": 0,
+        "ok": 2
+      },
+      "id": "batch-two-items-with-cinematic",
+      "items": [
+        {
+          "genre": "noir",
+          "idea": "a detective in the rain"
+        },
+        {
+          "genre": "food",
+          "idea": "a street food stall at night",
+          "platform": "douyin",
+          "seconds": 20,
+          "shots": 4
+        }
+      ],
+      "kind": "batch"
+    },
+    {
+      "expect": {
+        "failed": 1,
+        "ok": 1
+      },
+      "id": "batch-bad-item-recorded-not-fatal",
+      "items": [
+        {
+          "idea": "a calm morning in a tea house"
+        },
+        {
+          "idea": "an impossible marathon",
+          "seconds": 9999
+        }
+      ],
+      "kind": "batch"
     }
   ],
   "description": "PromptForge regression evals. Run: promptforge eval (or promptforge eval --file evals/cases.json). Each case asserts score ranges, required phrases or warning triggers against the real generators; CI runs the suite on every push.",

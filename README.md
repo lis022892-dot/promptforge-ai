@@ -95,18 +95,19 @@ PromptForge sits exactly at that intersection — and unlike most of them, it ru
 ## Features
 
 - 🎬 **Storyboard generator** — one-line idea → shot list with visual prompt, negative prompt, camera move, timestamps, music direction and an English voiceover line per shot.
-  - **10 genres**, bilingual detection (EN / 中文): healing 治愈 · comedy 搞笑 · epic 史诗 · romance 爱情 · product 产品广告 · education 教程科普 · travel 旅行 · horror 恐怖 · kids 儿童 · tech 科技
+  - **15 genres**, bilingual detection (EN / 中文): healing 治愈 · comedy 搞笑 · epic 史诗 · romance 爱情 · product 产品广告 · education 教程科普 · travel 旅行 · horror 恐怖 · kids 儿童 · tech 科技 · noir 黑色电影 · cyberpunk 赛博朋克 · documentary 纪录片 · food 美食 · sports 运动
   - **Platform presets**: `short` / `douyin` / `tiktok` (9:16), `youtube` / `bilibili` (16:9), `square` (1:1), each with production notes
   - **10 story beats**: Hook → Setup → Build → Turn → Escalation → Detail → Reaction → Payoff → Callback → Button
   - **Exports**: Markdown, JSON, **SRT subtitles**, **CSV shot list**
 - 🧍 **Character consistency sheets** — the #1 AI-video pain is a character drifting between shots. Generate a lock prompt once, plus 6 turnaround and 6 expression prompts, and paste it into every shot.
 - 🛡️ **Agent Skill checker** — validates `SKILL.md` frontmatter and scans for hard-coded keys (OpenAI / GitHub / AWS / Google / Slack / JWT / private keys), destructive commands, pipe-to-shell installs, dynamic code execution and prompt-injection phrases. Returns a **0–100 safety score with an A–F grade**, plus **SARIF** output for GitHub code scanning. **Read-only: it never executes the skill.**
-- 🎥 **Cinematic 5-stage prompt builder** — `promptforge cinematic "idea"` writes model-ready video prompts (Sora / Veo / Kling / Seedance / Runway) in the five-stage structure used by top AI-short-film creators: core-theme tags → character & scene with deliberate imperfections → real camera/lens anchoring (IMAX + Panavision C-series, ARRI Alexa 65, anamorphic, 16mm) → breath-like handheld camera rules → per-second storyboard beats with an empty ending, production-audio-only rule and no-readable-text guardrails. Ten genre packs. **`promptforge lint-prompt`** scores any prompt against the 10-item checklist — naive prompts score 0–3/10; a generated one self-checks at 10/10.
+- 🎥 **Cinematic 5-stage prompt builder** — `promptforge cinematic "idea"` writes model-ready video prompts (Sora / Veo / Kling / Seedance / Runway) in the five-stage structure used by top AI-short-film creators: core-theme tags → character & scene with deliberate imperfections → real camera/lens anchoring (IMAX + Panavision C-series, ARRI Alexa 65, anamorphic, 16mm) → breath-like handheld camera rules → per-second storyboard beats with an empty ending, production-audio-only rule and no-readable-text guardrails. Fifteen genre packs (data files in `src/promptforge/data/genres/`, v0.9 adds noir, cyberpunk, documentary, food and sports). **`promptforge lint-prompt`** scores any prompt against the 10-item checklist — naive prompts score 0–3/10; a generated one self-checks at 10/10.
 - 🔧 **Prompt auto-fix** — `promptforge fix-prompt "epic cinematic 4K video of a swordsman…"` rebuilds a naive prompt with the same five-stage machinery and reports the real lint scores on both sides (the bundled example: **0/10 → 10/10**). Genre auto-detects; vertical prompts stay vertical.
 - 🌐 **HTML storyboard preview** — `promptforge preview "idea" -o plan.html` renders a storyboard as **one self-contained HTML page**: shot cards with timestamps, camera, full prompts and voiceover, inline CSS only, no external resources — opens offline, shares as a single file. Also renders an existing storyboard JSON (`--from-json`).
 - 🔌 **MCP server** — 6 tools (`make_storyboard`, `storyboard_srt`, `make_character_sheet`, `check_skill`, `preview_storyboard`, `fix_prompt`) over stdio JSON-RPC, ready for any MCP client. The repo ships a Registry-ready [`server.json`](server.json) (official MCP Registry schema) and per-host install guides in [docs/MCP.md](docs/MCP.md).
 - 🎯 **Model dialect validation** — `--model-target seedance|kling|veo|sora` on `storyboard` / `cinematic` validates output against the target model's *documented* limits (Seedance: 4–15 s generations, `@Image 1` reference roles, ≤9/≤3/≤3 reference files; Kling: 16:9/9:16/1:1 only, 2,500-char prompt cap, negatives in the separate `negative_prompt` field; Veo 3.1: discrete 4/6/8 s lengths, 16:9/9:16 only, negatives in the `negativePrompt` parameter; Sora 2: discrete 4/8/12/16/20 s `seconds` parameter, no negative field — steer positively). Violations print precise warnings; output is never silently rewritten. Dialect sheets live in `src/promptforge/data/dialects/`.
-- 🧪 **Regression evals** — `promptforge eval` runs the declarative case suite in [`evals/cases.json`](evals/cases.json) (22 cases over storyboard / cinematic / lint / fix / dialects: score ranges, required phrases, warning triggers) and reports a pass rate; a failing case exits non-zero, and CI runs the suite on every push, so generator changes can't silently regress prompt quality.
+- 🧪 **Regression evals** — `promptforge eval` runs the declarative case suite in [`evals/cases.json`](evals/cases.json) (31 cases over storyboard / cinematic / lint / fix / dialects / batch: score ranges, required phrases, warning triggers) and reports a pass rate; a failing case exits non-zero, and CI runs the suite on every push, so generator changes can't silently regress prompt quality.
+- 🗂️ **Batch / project mode** — `promptforge batch project.json -o out/ --cinematic` turns a manifest (JSON or a Markdown list, per-item overrides after a `|` suffix) into a folder of storyboards: Markdown + JSON per item, optional cinematic prompts, an `index.html` browsing page and an `index.json` summary. One bad item is recorded and skipped; a malformed file stops the run.
 - ⚖️ **Compare** — `promptforge compare "idea"` puts the local storyboard and the cinematic prompt side by side (size, lint scores, what each carries, when to use which). Fully offline.
 - 🧩 **Also an Agent Skill** — [`skills/promptforge/SKILL.md`](skills/promptforge/SKILL.md) plus `.claude-plugin/` manifests package PromptForge for Claude Code / agent hosts; the skill passes PromptForge's own checker at **100/100 (grade A)**.
 - 🤖 **Multi-provider LLM enhancement (optional)** — `--provider grok|openai|claude|gemini|deepseek|openrouter|custom|auto` enhances storyboards with the model of your choice (see [Building with Grok](#building-with-grok) and [Multi-provider support](#multi-provider-support)). Off by default; automatic local fallback without a key.
@@ -147,6 +148,9 @@ promptforge cinematic "a lighthouse at dusk" --duration 5 --model-target veo    
 
 # 9) Run the regression eval suite (also runs in CI)
 promptforge eval
+
+# 10) Batch mode: a whole series from one manifest
+promptforge batch project.json -o out/ --cinematic
 ```
 
 Full guide: [docs/USAGE.md](docs/USAGE.md) · **Recipes: [docs/COOKBOOK.md](docs/COOKBOOK.md)** · MCP details: [docs/MCP.md](docs/MCP.md) · What's next: [docs/ROADMAP.md](docs/ROADMAP.md)
@@ -183,7 +187,7 @@ Real runs, not mock-ups — every file in [examples/](examples/README.md) is act
 - [preview-example.html](examples/preview-example.html) — the same storyboard as a self-contained HTML page (open it in a browser)
 - [fix-prompt-example.md](examples/fix-prompt-example.md) — a naive prompt rebuilt by `fix-prompt`: lint 0/10 → 10/10
 
-Eight end-to-end workflows built from these commands live in the [Cookbook](docs/COOKBOOK.md).
+Eight end-to-end workflows built from these commands live in the [Cookbook](docs/COOKBOOK.md). Real failure modes — bad prompts, the exact lint/dialect findings and their repaired scores — are collected in the [failure → fix case library](docs/failure-cases.md).
 
 ## Safety & legality
 
@@ -201,8 +205,9 @@ Eight end-to-end workflows built from these commands live in the [Cookbook](docs
 - [x] Model dialect layer v1 (Seedance + Kling validation), `promptforge compare`, MCP `server.json` + per-host install guides, Agent Skill packaging (`skills/promptforge/` + `.claude-plugin/`)
 - [x] PyPI release pipeline: full packaging metadata, a Trusted Publishing (OIDC, token-less) workflow that publishes on GitHub Release, and build/wheel smoke checks — see [docs/RELEASING.md](docs/RELEASING.md). *The one remaining step is the maintainer's one-time Trusted Publisher registration on PyPI.*
 - [x] Regression eval suite (`promptforge eval`, 22 declarative cases, wired into CI), dialect layer v2 (Veo + Sora), and genre packs as data files (`src/promptforge/data/genres/` + `index.json`)
+- [x] Batch / project-file mode (`promptforge batch`), five more genre packs (noir, cyberpunk, documentary, food, sports — 15 total), a [failure → fix case library](docs/failure-cases.md) with tool-verified scores, and the eval suite grown to 31 cases including a batch kind
 
-The forward backlog — v0.9 candidates (check-skill spec checks, failure→fix case library, shot recipe cards) and long-term — lives in [docs/ROADMAP.md](docs/ROADMAP.md).
+The forward backlog — v1.0 release criteria (PyPI listing, MCP Registry submission, shot recipe cards, check-skill spec checks) and long-term — lives in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Use it as an Agent Skill
 
@@ -225,7 +230,7 @@ python -m pytest tests/ -q
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md). Current version: **0.8.0**.
+See [CHANGELOG.md](CHANGELOG.md). Current version: **0.9.0**.
 
 ## License
 

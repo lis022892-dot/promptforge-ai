@@ -3,7 +3,7 @@ name: promptforge
 description: Builds AI short-video storyboards, five-stage cinematic prompts, character consistency sheets and HTML preview pages from one-line ideas, validates prompts against Seedance/Kling model limits, and safety-checks other Agent Skills before installation. Use when the user wants a video storyboard or shot list, a film-grade video prompt, a prompt scored or fixed, a character sheet, or a safety report on a skill folder.
 license: MIT
 metadata:
-  version: 0.8.0
+  version: 0.9.0
   homepage: https://github.com/lis022892-dot/promptforge-ai
 ---
 
@@ -21,6 +21,7 @@ from a checkout of the repository.
 | User wants | Run |
 |---|---|
 | A shot-by-shot plan for a video | `promptforge storyboard "<idea>" --seconds 25 --shots 5` |
+| A whole series of videos at once | `promptforge batch project.json -o out/ --cinematic` (JSON or Markdown manifest; per-item storyboards + index page) |
 | One polished prompt to paste into a video model | `promptforge cinematic "<idea>" --genre epic --camera imax --self-check` |
 | A prompt checked / rescued | `promptforge lint-prompt <file>` / `promptforge fix-prompt "<naive prompt>"` |
 | Storyboard vs cinematic, side by side | `promptforge compare "<idea>"` |

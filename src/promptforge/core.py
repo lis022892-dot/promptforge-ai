@@ -5,6 +5,8 @@ visual prompt, negative prompt, camera, duration and an English voiceover
 line for every shot. No network, no API key, no model download.
 
 v0.2: 10 bilingual genres, platform presets, up to 10 beats.
+v0.9: five more storyboard genres (noir, cyberpunk, documentary, food,
+sports), matching the cinematic pack list.
 """
 from __future__ import annotations
 
@@ -71,6 +73,36 @@ GENRES: dict[str, dict] = {
         "style": "sleek modern set, neon accent light, clean UI close-ups",
         "camera": ["screen close-up", "over-desk tracking", "presenter medium shot"],
         "music": "minimal electronic pulse",
+    },
+    "noir": {
+        "keys": ["noir", "detective", "film noir", "侦探", "黑色电影"],
+        "style": "high-contrast monochrome, venetian-blind shadows, rain-slick streets",
+        "camera": ["low-key silhouette shot", "slow push through blind shadows", "smoke-filled close-up"],
+        "music": "sparse jazz piano and muted trumpet",
+    },
+    "cyberpunk": {
+        "keys": ["cyberpunk", "赛博朋克"],
+        "style": "neon-drenched night streets, wet reflections, dense haze",
+        "camera": ["tracking shot through a neon alley", "drone dive between towers", "close-up on an augmented visor"],
+        "music": "dark synthwave pulse",
+    },
+    "documentary": {
+        "keys": ["documentary", "纪录片", "纪实"],
+        "style": "natural light, observational framing, real locations, unposed moments",
+        "camera": ["handheld observational shot", "interview medium shot", "slow establishing pan"],
+        "music": "minimal ambient, location sound first",
+    },
+    "food": {
+        "keys": ["food", "cooking", "recipe", "美食", "做菜", "食谱"],
+        "style": "warm kitchen light, steam and texture in macro detail, appetising colour",
+        "camera": ["macro steam close-up", "top-down cooking shot", "slow pull-back to the finished dish"],
+        "music": "light acoustic, kitchen ambience",
+    },
+    "sports": {
+        "keys": ["sports", "football", "basketball", "运动", "足球", "篮球", "比赛"],
+        "style": "dynamic daylight, sweat and motion detail, stadium atmosphere",
+        "camera": ["tracking sideline shot", "slow-motion action replay", "crowd reaction shot"],
+        "music": "driving drums and crowd energy",
     },
 }
 DEFAULT_GENRE = {
