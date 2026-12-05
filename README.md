@@ -1,7 +1,7 @@
 # PromptForge AI 🔨
 
-**Local-first AI video toolkit: storyboard generator, character consistency sheets, Agent Skill safety checker, and an MCP server — now with optional Grok (xAI) enhancement.**
-Works fully offline with no API key; add a Grok API key and the same storyboards get enhanced by a Grok model. Pure Python standard library, zero dependencies either way.
+**Local-first AI video toolkit: storyboard generator, character consistency sheets, Agent Skill safety checker, and an MCP server — now with optional multi-provider LLM enhancement (Grok, OpenAI, Claude, Gemini, DeepSeek, OpenRouter, or your own OpenAI-compatible endpoint).**
+Works fully offline with no API key; add any provider's API key and the same storyboards get enhanced by that provider's model. Pure Python standard library, zero dependencies either way.
 
 把一句话想法，变成能直接喂给 AI 视频工具的分镜表；把角色定妆锁死不串样；顺手还能给 Agent Skill 做带评分的安全体检。
 
@@ -30,6 +30,45 @@ promptforge storyboard "a funny cat chef" --provider grok
 
 The MCP tools accept the same options: pass `"provider": "grok"` (and optionally `"model"`) to `make_storyboard` or `storyboard_srt`, with `XAI_API_KEY` set in the MCP server's environment.
 
+## Multi-provider support
+
+Grok is the headline provider (see above), but the same enhancement layer speaks to six more providers — each implemented against that vendor's official docs, still with nothing but `urllib`:
+
+| Provider (`--provider`) | API key env var | Default model | Wire format | Get a key |
+|---|---|---|---|---|
+| `grok` | `XAI_API_KEY` | `grok-4.7` | xAI, OpenAI-compatible (`https://api.x.ai/v1`) | [console.x.ai](https://console.x.ai) |
+| `openai` | `OPENAI_API_KEY` | `gpt-6.2-astra` | OpenAI Chat Completions | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) |
+| `claude` | `ANTHROPIC_API_KEY` | `claude-opus-5-5` | Anthropic Messages API (native format) | [console.anthropic.com](https://console.anthropic.com/settings/keys) |
+| `gemini` | `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) | `gemini-4-carbon` | Gemini `generateContent` (native format) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
+| `deepseek` | `DEEPSEEK_API_KEY` | `deepseek-chat` | OpenAI-compatible | [platform.deepseek.com](https://platform.deepseek.com/api_keys) |
+| `openrouter` | `OPENROUTER_API_KEY` | `openai/gpt-4o` | OpenAI-compatible (many models, one key) | [openrouter.ai/keys](https://openrouter.ai/keys) |
+| `custom` | `PROMPTFORGE_CUSTOM_API_KEY` | — (set one, see below) | Any OpenAI-compatible endpoint | your own endpoint |
+
+```bash
+# Use whichever key you have
+export ANTHROPIC_API_KEY="sk-ant-..."
+promptforge storyboard "a funny cat chef" --provider claude
+
+# Or let PromptForge pick: first key found wins, in this fixed priority:
+#   grok → openai → claude → gemini → deepseek → openrouter → custom
+promptforge storyboard "a funny cat chef" --provider auto
+
+# Any OpenAI-compatible endpoint (local server, gateway, another vendor):
+export PROMPTFORGE_CUSTOM_BASE_URL="https://llm.example.com/v1"
+export PROMPTFORGE_CUSTOM_API_KEY="..."          # optional if your endpoint needs none
+export PROMPTFORGE_CUSTOM_MODEL="my-model"       # or pass --model
+promptforge storyboard "a funny cat chef" --provider custom
+```
+
+Rules that hold for **every** provider:
+
+- **Model choice**: `--model` wins, then `PROMPTFORGE_<PROVIDER>_MODEL` (e.g. `PROMPTFORGE_OPENAI_MODEL`), then the default in the table.
+- **Keys are env-only**: never hard-coded, never written to a file, never printed — error messages are even scrubbed of the key before they reach you.
+- **Fallback**: no key, an HTTP/network error, or an unusable reply → the local offline storyboard plus a clear notice on stderr. The local skeleton (beats, camera, timestamps) is never changed by a provider; the model only rewrites the prompts, voiceover lines and music direction.
+- **MCP**: the same `provider` / `model` arguments work on `make_storyboard` and `storyboard_srt`, including `"auto"`.
+
+> Honest note: the provider clients are covered by mocked-network unit tests (request construction, native-format parsing for Claude/Gemini, fallbacks, key-leak assertions). No live paid API call is made by the test suite.
+
 ## Why this, why now (Dec 2026)
 
 GitHub Trending in December 2026 is dominated by three things:
@@ -51,8 +90,8 @@ PromptForge sits exactly at that intersection — and unlike most of them, it ru
 - 🛡️ **Agent Skill checker** — validates `SKILL.md` frontmatter and scans for hard-coded keys (OpenAI / GitHub / AWS / Google / Slack / JWT / private keys), destructive commands, pipe-to-shell installs, dynamic code execution and prompt-injection phrases. Returns a **0–100 safety score with an A–F grade**, plus **SARIF** output for GitHub code scanning. **Read-only: it never executes the skill.**
 - 🎥 **Cinematic 5-stage prompt builder** — `promptforge cinematic "idea"` writes model-ready video prompts (Sora / Veo / Kling / Seedance / Runway) in the five-stage structure used by top AI-short-film creators: core-theme tags → character & scene with deliberate imperfections → real camera/lens anchoring (IMAX + Panavision C-series, ARRI Alexa 65, anamorphic, 16mm) → breath-like handheld camera rules → per-second storyboard beats with an empty ending, production-audio-only rule and no-readable-text guardrails. Ten genre packs. **`promptforge lint-prompt`** scores any prompt against the 10-item checklist — a naive "epic cinematic 4K stunning" prompt scores 3/10; a generated one self-checks at 10/10.
 - 🔌 **MCP server** — 4 tools (`make_storyboard`, `storyboard_srt`, `make_character_sheet`, `check_skill`) over stdio JSON-RPC, ready for any MCP client.
-- 🤖 **Grok provider (optional)** — `--provider grok` enhances storyboards with a Grok model via the xAI API (see [Building with Grok](#building-with-grok)). Off by default; automatic local fallback without a key.
-- 📦 **Zero dependencies** — Python 3.10+ standard library only, including the Grok API client (`urllib`).
+- 🤖 **Multi-provider LLM enhancement (optional)** — `--provider grok|openai|claude|gemini|deepseek|openrouter|custom|auto` enhances storyboards with the model of your choice (see [Building with Grok](#building-with-grok) and [Multi-provider support](#multi-provider-support)). Off by default; automatic local fallback without a key.
+- 📦 **Zero dependencies** — Python 3.10+ standard library only, including every provider API client (`urllib`).
 
 ## Quick start
 
@@ -72,8 +111,9 @@ promptforge check-skill ~/.claude/skills/some-skill-you-downloaded --format text
 # 4) Run as an MCP server
 promptforge mcp
 
-# 5) Optional: enhance with Grok (needs XAI_API_KEY, see "Building with Grok")
-promptforge storyboard "a funny cat chef" --provider grok
+# 5) Optional: enhance with an LLM provider (needs that provider's key, see above)
+promptforge storyboard "a funny cat chef" --provider grok     # or openai / claude / gemini / …
+promptforge storyboard "a funny cat chef" --provider auto     # first key found wins
 ```
 
 Full guide: [docs/USAGE.md](docs/USAGE.md) · MCP details: [docs/MCP.md](docs/MCP.md)
@@ -112,6 +152,7 @@ Skill check: Score: 100/100 (grade A) — OK
 - [x] Character consistency sheets
 - [x] SRT / CSV export, SARIF output, safety scoring
 - [x] Grok / xAI API integration: OpenAI-compatible endpoint (`https://api.x.ai/v1`) for richer, Grok-enhanced storyboards (bring your own `XAI_API_KEY`, off by default, local fallback)
+- [x] Multi-provider support: OpenAI, Claude (Messages API), Gemini (generateContent), DeepSeek, OpenRouter and custom OpenAI-compatible endpoints, plus an `auto` mode that picks the first configured key
 - [ ] HTML storyboard preview page
 
 ## Contributing
@@ -124,7 +165,7 @@ python -m pytest tests/ -q
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md). Current version: **0.3.0**.
+See [CHANGELOG.md](CHANGELOG.md). Current version: **0.5.0**.
 
 ## License
 

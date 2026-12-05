@@ -16,15 +16,23 @@ from .exporters import to_srt
 from .skillcheck import check_skill
 
 
+_PROVIDER_ENUM = ["local", "grok", "openai", "claude", "gemini", "deepseek", "openrouter", "custom", "auto"]
+_PROVIDER_PROP = {
+    "type": "string", "default": "local", "enum": _PROVIDER_ENUM,
+    "description": "Enhance via an LLM provider API (grok/openai/claude/gemini/deepseek/openrouter/custom) using that provider's API key from the server environment; auto picks the first key found (priority grok > openai > claude > gemini > deepseek > openrouter > custom). Falls back to local generation without a key.",
+}
+_MODEL_PROP = {"type": "string", "description": "Model for the chosen provider (default: PROMPTFORGE_<PROVIDER>_MODEL env var, else the provider's built-in default)"}
+
+
 def _board(args: dict, with_platform: bool = True) -> tuple[dict, list[str]]:
-    """Build a storyboard honouring the optional grok provider arguments."""
+    """Build a storyboard honouring the optional provider arguments."""
     platform = args.get("platform", "short") if with_platform else "short"
-    if args.get("provider", "local") == "grok":
-        from .grok import make_storyboard_with_provider
+    if args.get("provider", "local") != "local":
+        from .providers import make_storyboard_with_provider
 
         return make_storyboard_with_provider(
             args["idea"], args.get("total_seconds", 25), args.get("shots", 5),
-            platform, provider="grok", model=args.get("model"),
+            platform, provider=args["provider"], model=args.get("model"),
         )
     return make_storyboard(args["idea"], args.get("total_seconds", 25), args.get("shots", 5), platform), []
 
@@ -39,8 +47,8 @@ TOOLS = [
                 "total_seconds": {"type": "integer", "default": 25},
                 "shots": {"type": "integer", "default": 5},
                 "platform": {"type": "string", "default": "short", "enum": ["short", "douyin", "tiktok", "youtube", "bilibili", "square"]},
-                "provider": {"type": "string", "default": "local", "enum": ["local", "grok"], "description": "grok enhances via the xAI API (needs XAI_API_KEY in the server environment; falls back to local without one)"},
-                "model": {"type": "string", "description": "Grok model for provider=grok (default grok-4.7)"},
+                "provider": _PROVIDER_PROP,
+                "model": _MODEL_PROP,
             },
             "required": ["idea"],
         },
@@ -50,7 +58,7 @@ TOOLS = [
         "description": "Generate a storyboard and return its voiceover lines as an SRT subtitle file.",
         "inputSchema": {
             "type": "object",
-            "properties": {"idea": {"type": "string"}, "total_seconds": {"type": "integer", "default": 25}, "shots": {"type": "integer", "default": 5}, "provider": {"type": "string", "default": "local", "enum": ["local", "grok"]}, "model": {"type": "string"}},
+            "properties": {"idea": {"type": "string"}, "total_seconds": {"type": "integer", "default": 25}, "shots": {"type": "integer", "default": 5}, "provider": _PROVIDER_PROP, "model": _MODEL_PROP},
             "required": ["idea"],
         },
     },

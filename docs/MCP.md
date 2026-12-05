@@ -36,7 +36,12 @@ Works with any MCP client (Claude Code, Cursor, Gemini CLI, Copilot, …).
 - Implements `initialize`, `tools/list`, `tools/call`; notifications are accepted and ignored.
 - Bad input returns a JSON-RPC error object; the server stays alive.
 - No file writes. `check_skill` only reads the folder it is given.
-- Network access happens *only* when a caller passes `"provider": "grok"` to
-  `make_storyboard` / `storyboard_srt`: the server then calls the xAI API
-  (`https://api.x.ai/v1`) using the `XAI_API_KEY` from its own environment.
-  Without a key (or on any API error) it falls back to local generation.
+- Network access happens *only* when a caller passes a non-local `"provider"`
+  to `make_storyboard` / `storyboard_srt` — one of `grok`, `openai`, `claude`,
+  `gemini`, `deepseek`, `openrouter`, `custom`, or `auto` (first configured
+  key wins; priority grok → openai → claude → gemini → deepseek → openrouter
+  → custom). The server then calls that provider's API using the API key from
+  its own environment (e.g. `XAI_API_KEY`, `OPENAI_API_KEY`,
+  `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`). Without a key (or on any API error)
+  it falls back to local generation, and the Markdown result carries a note
+  saying so.

@@ -13,6 +13,8 @@ import json
 import re
 from pathlib import Path
 
+from . import __version__
+
 SECRET_PATTERNS = [
     (r"sk-[A-Za-z0-9]{20,}", "possible OpenAI-style API key"),
     (r"ghp_[A-Za-z0-9]{30,}", "possible GitHub personal token"),
@@ -100,6 +102,6 @@ def to_sarif(report: dict, artifact: str = "SKILL.md") -> str:
     sarif = {
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
         "version": "2.1.0",
-        "runs": [{"tool": {"driver": {"name": "promptforge-ai", "version": "0.3.0", "rules": [{"id": "promptforge.skillcheck", "shortDescription": {"text": "Agent Skill safety check"}}]}}, "results": results}],
+        "runs": [{"tool": {"driver": {"name": "promptforge-ai", "version": __version__, "rules": [{"id": "promptforge.skillcheck", "shortDescription": {"text": "Agent Skill safety check"}}]}}, "results": results}],
     }
     return json.dumps(sarif, ensure_ascii=False, indent=2)

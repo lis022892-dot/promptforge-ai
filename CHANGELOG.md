@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0 — 2026-12-05
+
+- **Multi-provider LLM enhancement** (new, `src/promptforge/providers.py`): the v0.3.0 Grok-only client is generalised into one provider layer. New providers, each verified against the vendor's official docs: **OpenAI** (`https://api.openai.com/v1/chat/completions`, Bearer `OPENAI_API_KEY`, default `gpt-6.2-astra`), **Claude** (Anthropic Messages API `https://api.anthropic.com/v1/messages`, `x-api-key` + `anthropic-version: 2023-06-01`, native `system`/`max_tokens` format and `content[]` reply parsing, default `claude-opus-5-5`), **Gemini** (`https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent`, `x-goog-api-key` from `GEMINI_API_KEY` or `GOOGLE_API_KEY`, native `contents/parts` format and `candidates[]` reply parsing, default `gemini-4-carbon`), **DeepSeek** (OpenAI-compatible `https://api.deepseek.com/chat/completions`, default `deepseek-chat`), **OpenRouter** (OpenAI-compatible `https://openrouter.ai/api/v1/chat/completions`, default `openai/gpt-4o`), and **custom** (any OpenAI-compatible endpoint via `PROMPTFORGE_CUSTOM_BASE_URL` / `PROMPTFORGE_CUSTOM_API_KEY` / `PROMPTFORGE_CUSTOM_MODEL`). Grok behaviour is unchanged; `promptforge.grok` remains as a backward-compatible shim.
+- **`--provider auto`**: picks the first provider with credentials in the environment, in the fixed priority **grok → openai → claude → gemini → deepseek → openrouter → custom**; with no key anywhere it is plain local generation. Per-provider model overrides follow one pattern: `--model`, then `PROMPTFORGE_<PROVIDER>_MODEL`, then the built-in default.
+- **CLI / MCP**: `storyboard --provider` now accepts `{local,grok,openai,claude,gemini,deepseek,openrouter,custom,auto}`; MCP `make_storyboard` / `storyboard_srt` accept the same provider list (defaults unchanged). Board JSON now carries a generic `enhanced: true|false` flag (`grok_enhanced` is still set for Grok, for compatibility).
+- **Key safety (unchanged, now enforced for all providers)**: keys are read only from environment variables, never hard-coded, written to a file, or printed; server error details are scrubbed of the key before they can reach a notice. Tests assert a fake key never appears in any notice — including when a mock server echoes the key back in its error message.
+- **Fallback (unchanged)**: no key, HTTP error, network error or unusable reply → local offline storyboard plus a clear notice, for every provider.
+- **Docs**: README gains a multi-provider comparison table, an `auto` / `custom` guide, and keeps the "Building with Grok" chapter; USAGE and MCP guides updated. Note: no real API keys were available during development, so every provider is covered by mocked-network tests only — no live API call has been made.
+- **Tests**: 29 → 51, including per-provider request construction (URL / auth header / model / body), Anthropic and Gemini native-format request *and* response parsing, no-key and error fallbacks for every provider, key-leak assertions, and `auto` priority tests.
+- Also in this release line: the skill checker's SARIF tool version now follows the package `__version__` instead of a hard-coded string.
+
 ## 0.4.0 — 2026-12-05
 
 - **New: cinematic 5-stage prompt builder** (`promptforge cinematic`) —

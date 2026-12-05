@@ -24,7 +24,7 @@ Workflow that works well in practice:
 3. Generate each shot in your video tool, checking eyes / outfit / signature accessory per frame.
 4. Export SRT from the same storyboard and drop it into your editor for captions.
 
-### Optional: enhance a storyboard with Grok (xAI)
+### Optional: enhance a storyboard with an LLM provider
 
 ```bash
 export XAI_API_KEY="xai-..."   # get a key at https://console.x.ai — env var only, never commit it
@@ -32,13 +32,39 @@ promptforge storyboard "a funny cat chef" --provider grok
 promptforge storyboard "a funny cat chef" --provider grok --model grok-4.7 --format json
 ```
 
-- Calls xAI's OpenAI-compatible API (`https://api.x.ai/v1/chat/completions`) using only the
-  standard library. Default model `grok-4.7`; override with `--model` or `PROMPTFORGE_GROK_MODEL`.
-- Grok rewrites each shot's visual prompt and English voiceover line (and the music
-  direction); shot count, beats, camera moves and timestamps stay exactly as generated locally.
-- **Fallback**: no `XAI_API_KEY`, or any API error → the local offline storyboard is
-  returned and a notice is printed to stderr. The key never appears in output or errors.
-- The board JSON then carries `provider: "grok"`, `model`, and `grok_enhanced: true|false`.
+Supported providers (`--provider`), each implemented against the vendor's official
+docs using only the standard library:
+
+| Provider | Key env var(s) | Default model | Endpoint |
+|---|---|---|---|
+| `grok` | `XAI_API_KEY` | `grok-4.7` | `https://api.x.ai/v1/chat/completions` |
+| `openai` | `OPENAI_API_KEY` | `gpt-6.2-astra` | `https://api.openai.com/v1/chat/completions` |
+| `claude` | `ANTHROPIC_API_KEY` | `claude-opus-5-5` | `https://api.anthropic.com/v1/messages` (Messages API) |
+| `gemini` | `GEMINI_API_KEY` or `GOOGLE_API_KEY` | `gemini-4-carbon` | `https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` |
+| `deepseek` | `DEEPSEEK_API_KEY` | `deepseek-chat` | `https://api.deepseek.com/chat/completions` |
+| `openrouter` | `OPENROUTER_API_KEY` | `openai/gpt-4o` | `https://openrouter.ai/api/v1/chat/completions` |
+| `custom` | `PROMPTFORGE_CUSTOM_API_KEY` | — | `PROMPTFORGE_CUSTOM_BASE_URL` + `/chat/completions` |
+
+```bash
+promptforge storyboard "a funny cat chef" --provider claude            # Anthropic
+promptforge storyboard "a funny cat chef" --provider auto              # first key found wins
+promptforge storyboard "a funny cat chef" --provider custom --model my-model
+```
+
+- **`auto` priority** (fixed): grok → openai → claude → gemini → deepseek → openrouter →
+  custom (custom counts when `PROMPTFORGE_CUSTOM_BASE_URL` and a model are set). No key
+  anywhere → plain local generation.
+- **Model override**: `--model` wins, then `PROMPTFORGE_<PROVIDER>_MODEL`
+  (e.g. `PROMPTFORGE_GROK_MODEL`, `PROMPTFORGE_OPENAI_MODEL`), then the default above.
+  For `custom` there is no default model: pass `--model` or set `PROMPTFORGE_CUSTOM_MODEL`.
+- The provider rewrites each shot's visual prompt and English voiceover line (and the
+  music direction); shot count, beats, camera moves and timestamps stay exactly as
+  generated locally.
+- **Fallback**: no key, or any API/network error → the local offline storyboard is
+  returned and a notice is printed to stderr. Keys are read only from environment
+  variables and never appear in output or errors (error details are scrubbed).
+- The board JSON then carries `provider`, `model`, and `enhanced: true|false`
+  (plus `grok_enhanced` when the provider is Grok, for compatibility).
 
 ## 2. Character sheets
 

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "promptforge-ai"
-version = "0.4.0"
-description = "Local-first AI video storyboard generator with optional Grok (xAI) enhancement, character consistency sheets, Agent Skill safety checker with scoring + SARIF, and an MCP server. No API key required."
+version = "0.5.0"
+description = "Local-first AI video storyboard generator with optional multi-provider LLM enhancement (Grok, OpenAI, Claude, Gemini, DeepSeek, OpenRouter, custom OpenAI-compatible endpoints), character consistency sheets, Agent Skill safety checker with scoring + SARIF, and an MCP server. No API key required."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
