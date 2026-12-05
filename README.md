@@ -1,1 +1,103 @@
-IyBQcm9tcHRGb3JnZSBBSSDwn5SoCgoqKkxvY2FsLWZpcnN0IEFJIHZpZGVvIHRvb2xraXQ6IHN0b3J5Ym9hcmQgZ2VuZXJhdG9yLCBjaGFyYWN0ZXIgY29uc2lzdGVuY3kgc2hlZXRzLCBBZ2VudCBTa2lsbCBzYWZldHkgY2hlY2tlciwgYW5kIGFuIE1DUCBzZXJ2ZXIuKioKTm8gQVBJIGtleS4gTm8gbmV0d29yay4gTm8gbW9kZWwgZG93bmxvYWQuIFB1cmUgUHl0aG9uIHN0YW5kYXJkIGxpYnJhcnkuCgrmiorkuIDlj6Xor53mg7Pms5XvvIzlj5jmiJDog73nm7TmjqXlloLnu5kgQUkg6KeG6aKR5bel5YW355qE5YiG6ZWc6KGo77yb5oqK6KeS6Imy5a6a5aaG6ZSB5q275LiN5Liy5qC377yb6aG65omL6L+Y6IO957uZIEFnZW50IFNraWxsIOWBmuW4puivhOWIhueahOWuieWFqOS9k+ajgOOAggoKIVtDSV0oaHR0cHM6Ly9naXRodWIuY29tL2xpczAyMjg5Mi1kb3QvcHJvbXB0Zm9yZ2UtYWkvYWN0aW9ucy93b3JrZmxvd3MvY2kueW1sL2JhZGdlLnN2ZykKCiMjIFdoeSB0aGlzLCB3aHkgbm93IChEZWMgMjAyNikKCkdpdEh1YiBUcmVuZGluZyBpbiBEZWNlbWJlciAyMDI2IGlzIGRvbWluYXRlZCBieSB0aHJlZSB0aGluZ3M6CgoxLiAqKkFnZW50IFNraWxscyoqIOKAlCByZXVzYWJsZSBgU0tJTEwubWRgIHBhY2tzIGFyZSB0aGUgbmV3IGV4dGVuc2lvbiBmb3JtYXQgZm9yIGNvZGluZyBhZ2VudHMuCjIuICoqTUNQIHNlcnZlcnMqKiDigJQgb25lIHByb3RvY29sIHNvIENsYXVkZSBDb2RlLCBDdXJzb3IsIEdlbWluaSBDTEkgYW5kIENvcGlsb3QgY2FuIGFsbCBjYWxsIHRoZSBzYW1lIHRvb2xzLgozLiAqKkFJIHNob3J0LXZpZGVvIHRvb2xpbmcqKiDigJQgbG9jYWwtZmlyc3QgdmlkZW8gY3JlYXRpb24gdG9vbHMgYXJlIGJyZWFrb3V0IGhpdHMuCgpQcm9tcHRGb3JnZSBzaXRzIGV4YWN0bHkgYXQgdGhhdCBpbnRlcnNlY3Rpb24g4oCUIGFuZCB1bmxpa2UgbW9zdCBvZiB0aGVtLCBpdCBydW5zICoqZnVsbHkgb2ZmbGluZSB3aXRoIHplcm8gZGVwZW5kZW5jaWVzKiosIHNvIHlvdSBjYW4gcmVhZCBldmVyeSBsaW5lIGJlZm9yZSB5b3UgdHJ1c3QgaXQuCgojIyBGZWF0dXJlcwoKLSDwn46sICoqU3Rvcnlib2FyZCBnZW5lcmF0b3IqKiDigJQgb25lLWxpbmUgaWRlYSDihpIgc2hvdCBsaXN0IHdpdGggdmlzdWFsIHByb21wdCwgbmVnYXRpdmUgcHJvbXB0LCBjYW1lcmEgbW92ZSwgdGltZXN0YW1wcywgbXVzaWMgZGlyZWN0aW9uIGFuZCBhbiBFbmdsaXNoIHZvaWNlb3ZlciBsaW5lIHBlciBzaG90LgogIC0gKioxMCBnZW5yZXMqKiwgYmlsaW5ndWFsIGRldGVjdGlvbiAoRU4gLyDkuK3mlocpOiBoZWFsaW5nIOayu+aEiCDCtyBjb21lZHkg5pCe56yRIMK3IGVwaWMg5Y+y6K+XIMK3IHJvbWFuY2Ug54ix5oOFIMK3IHByb2R1Y3Qg5Lqn5ZOB5bm/5ZGKIMK3IGVkdWNhdGlvbiDmlZnnqIvnp5Hmma4gwrcgdHJhdmVsIOaXheihjCDCtyBob3Jyb3Ig5oGQ5oCWIMK3IGtpZHMg5YS/56ulIMK3IHRlY2gg56eR5oqACiAgLSAqKlBsYXRmb3JtIHByZXNldHMqKjogYHNob3J0YCAvIGBkb3V5aW5gIC8gYHRpa3Rva2AgKDk6MTYpLCBgeW91dHViZWAgLyBgYmlsaWJpbGlgICgxNjo5KSwgYHNxdWFyZWAgKDE6MSksIGVhY2ggd2l0aCBwcm9kdWN0aW9uIG5vdGVzCiAgLSAqKjEwIHN0b3J5IGJlYXRzKio6IEhvb2sg4oaSIFNldHVwIOKGkiBCdWlsZCDihpIgVHVybiDihpIgRXNjYWxhdGlvbiDihpIgRGV0YWlsIOKGkiBSZWFjdGlvbiDihpIgUGF5b2ZmIOKGkiBDYWxsYmFjayDihpIgQnV0dG9uCiAgLSAqKkV4cG9ydHMqKjogTWFya2Rvd24sIEpTT04sICoqU1JUIHN1YnRpdGxlcyoqLCAqKkNTViBzaG90IGxpc3QqKgotIPCfp40gKipDaGFyYWN0ZXIgY29uc2lzdGVuY3kgc2hlZXRzKiog4oCUIHRoZSAjMSBBSS12aWRlbyBwYWluIGlzIGEgY2hhcmFjdGVyIGRyaWZ0aW5nIGJldHdlZW4gc2hvdHMuIEdlbmVyYXRlIGEgbG9jayBwcm9tcHQgb25jZSwgcGx1cyA2IHR1cm5hcm91bmQgYW5kIDYgZXhwcmVzc2lvbiBwcm9tcHRzLCBhbmQgcGFzdGUgaXQgaW50byBldmVyeSBzaG90LgotIPCfm6HvuI8gKipBZ2VudCBTa2lsbCBjaGVja2VyKiog4oCUIHZhbGlkYXRlcyBgU0tJTEwubWRgIGZyb250bWF0dGVyIGFuZCBzY2FucyBmb3IgaGFyZC1jb2RlZCBrZXlzIChPcGVuQUkgLyBHaXRIdWIgLyBBV1MgLyBHb29nbGUgLyBTbGFjayAvIEpXVCAvIHByaXZhdGUga2V5cyksIGRlc3RydWN0aXZlIGNvbW1hbmRzLCBwaXBlLXRvLXNoZWxsIGluc3RhbGxzLCBkeW5hbWljIGNvZGUgZXhlY3V0aW9uIGFuZCBwcm9tcHQtaW5qZWN0aW9uIHBocmFzZXMuIFJldHVybnMgYSAqKjDigJMxMDAgc2FmZXR5IHNjb3JlIHdpdGggYW4gQeKAk0YgZ3JhZGUqKiwgcGx1cyAqKlNBUklGKiogb3V0cHV0IGZvciBHaXRIdWIgY29kZSBzY2FubmluZy4gKipSZWFkLW9ubHk6IGl0IG5ldmVyIGV4ZWN1dGVzIHRoZSBza2lsbC4qKgotIPCflIwgKipNQ1Agc2VydmVyKiog4oCUIDQgdG9vbHMgKGBtYWtlX3N0b3J5Ym9hcmRgLCBgc3Rvcnlib2FyZF9zcnRgLCBgbWFrZV9jaGFyYWN0ZXJfc2hlZXRgLCBgY2hlY2tfc2tpbGxgKSBvdmVyIHN0ZGlvIEpTT04tUlBDLCByZWFkeSBmb3IgYW55IE1DUCBjbGllbnQuCi0g8J+TpiAqKlplcm8gZGVwZW5kZW5jaWVzKiog4oCUIFB5dGhvbiAzLjEwKyBzdGFuZGFyZCBsaWJyYXJ5IG9ubHkuCgojIyBRdWljayBzdGFydAoKYGBgYmFzaApwaXAgaW5zdGFsbCAtZSAuCgojIDEpIFN0b3J5Ym9hcmQgKGFkZCAtLXBsYXRmb3JtIHlvdXR1YmUsIC0tZm9ybWF0IHNydHxjc3Z8anNvbiBhcyBuZWVkZWQpCnByb21wdGZvcmdlIHN0b3J5Ym9hcmQgIuS4gOWPquWwj+e+iuWcqOa1t+i+ueeci+aXpeiQveeahOayu+aEiOaXpeW4uCIgLS1zZWNvbmRzIDI1IC0tc2hvdHMgNQoKIyAyKSBDaGFyYWN0ZXIgY29uc2lzdGVuY3kgc2hlZXQKcHJvbXB0Zm9yZ2UgY2hhcmFjdGVyICJNb29uY3VybCIgImNyZWFtLXllbGxvdyBsYW1iLCB0d28gbW9vbiBjdXJscyBvbiBoZWFkIiAibWludCBtb29uIHBhamFtYXMsIG9yYW5nZSBzY2FyZiIKCiMgMykgQ2hlY2sgYW4gQWdlbnQgU2tpbGwgYmVmb3JlIHlvdSBpbnN0YWxsIGl0CnByb21wdGZvcmdlIGNoZWNrLXNraWxsIGV4YW1wbGVzL2RlbW8tc2tpbGwKcHJvbXB0Zm9yZ2UgY2hlY2stc2tpbGwgfi8uY2xhdWRlL3NraWxscy9zb21lLXNraWxsLXlvdS1kb3dubG9hZGVkIC0tZm9ybWF0IHRleHQKCiMgNCkgUnVuIGFzIGFuIE1DUCBzZXJ2ZXIKcHJvbXB0Zm9yZ2UgbWNwCmBgYAoKRnVsbCBndWlkZTogW2RvY3MvVVNBR0UubWRdKGRvY3MvVVNBR0UubWQpIMK3IE1DUCBkZXRhaWxzOiBbZG9jcy9NQ1AubWRdKGRvY3MvTUNQLm1kKQoKTUNQIGNsaWVudCBjb25maWc6CgpgYGBqc29uCnsKICAibWNwU2VydmVycyI6IHsKICAgICJwcm9tcHRmb3JnZSI6IHsgImNvbW1hbmQiOiAicHJvbXB0Zm9yZ2UiLCAiYXJncyI6IFsibWNwIl0gfQogIH0KfQpgYGAKCiMjIEV4YW1wbGUgb3V0cHV0IChhYnJpZGdlZCkKCmBgYHRleHQKIyBTdG9yeWJvYXJkOiBhIGZ1bm55IGNhdCBjaGVmCi0gR2VucmU6IGNvbWVkeSB8IFBsYXRmb3JtOiBzaG9ydCAoOToxNikgfCBUb3RhbDogMjVzCnwgMSB8IEhvb2sgfCAwLjDigJM1LjBzIHwgcXVpY2sgem9vbS1pbiB8CiMjIFNob3QgMSDigJQgSG9vayAoNS4wcykKLSBQcm9tcHQ6IGBhIGZ1bm55IGNhdCBjaGVmLCBiZWF0OiBob29rLCBicmlnaHQgZGF5bGlnaHQsIGV4YWdnZXJhdGVkIGV4cHJlc3Npb25zLCBxdWljayBjdXRzLCAuLi5gCi0gTmVnYXRpdmU6IGBleHRyYSBmaW5nZXJzLCBkZWZvcm1lZCBoYW5kcywgZmFjZSBjaGFuZ2luZyBiZXR3ZWVuIHNob3RzLCBmbGlja2VyLCB3YXRlcm1hcmssIC4uLmAKClNraWxsIGNoZWNrOiBTY29yZTogMTAwLzEwMCAoZ3JhZGUgQSkg4oCUIE9LCmBgYAoKIyMgU2FmZXR5ICYgbGVnYWxpdHkKCi0gKipEZWZlbnNpdmUgYW5kIGNyZWF0aXZlIHRvb2xpbmcgb25seSoqOiBpdCBnZW5lcmF0ZXMgcHJvbXB0cyBhbmQgKmRldGVjdHMqIHJpc2t5IHBhdHRlcm5zLiBObyBzY3JhcGluZywgbm8gYWNjb3VudCBhdXRvbWF0aW9uLCBubyBlbmdhZ2VtZW50IG1hbmlwdWxhdGlvbiwgbm8gdm9pY2UvZmFjZSBjbG9uaW5nLCBubyBieXBhc3Mgb2YgYW55IHBsYXRmb3JtIHJ1bGUuIFNlZSBbU0VDVVJJVFkubWRdKFNFQ1VSSVRZLm1kKS4KLSBBbGwgc2FtcGxlIGNvbnRlbnQgaXMgb3JpZ2luYWwuIE1JVCBsaWNlbnNlZCDigJQgdXNlIGl0LCBmb3JrIGl0LCBzaGlwIGl0LgoKIyMgUm9hZG1hcAoKLSBbeF0gR2VucmUgcGFja3M6IHByb2R1Y3QsIGVkdWNhdGlvbiwgdHJhdmVsLCBob3Jyb3IsIGtpZHMsIHRlY2gKLSBbeF0gQ2hhcmFjdGVyIGNvbnNpc3RlbmN5IHNoZWV0cwotIFt4XSBTUlQgLyBDU1YgZXhwb3J0LCBTQVJJRiBvdXRwdXQsIHNhZmV0eSBzY29yaW5nCi0gWyBdIE9wdGlvbmFsIE9wZW5BSS1jb21wYXRpYmxlIGVuZHBvaW50IGZvciByaWNoZXIgc3Rvcnlib2FyZHMgKGJyaW5nIHlvdXIgb3duIGtleSwgb2ZmIGJ5IGRlZmF1bHQpCi0gWyBdIEhUTUwgc3Rvcnlib2FyZCBwcmV2aWV3IHBhZ2UKCiMjIENvbnRyaWJ1dGluZwoKU2VlIFtDT05UUklCVVRJTkcubWRdKENPTlRSSUJVVElORy5tZCkuIFJ1biB0aGUgdGVzdHMgYmVmb3JlIHlvdSBwdXNoOgoKYGBgYmFzaApweXRob24gLW0gcHl0ZXN0IHRlc3RzLyAtcQpgYGAKCiMjIENoYW5nZWxvZwoKU2VlIFtDSEFOR0VMT0cubWRdKENIQU5HRUxPRy5tZCkuIEN1cnJlbnQgdmVyc2lvbjogKiowLjIuMCoqLgoKIyMgTGljZW5zZQoKTUlUIMKpIDIwMjYgUHJvbXB0Rm9yZ2UgQ29udHJpYnV0b3JzCg==
+# PromptForge AI 🔨
+
+**Local-first AI video toolkit: storyboard generator, character consistency sheets, Agent Skill safety checker, and an MCP server.**
+No API key. No network. No model download. Pure Python standard library.
+
+把一句话想法，变成能直接喂给 AI 视频工具的分镜表；把角色定妆锁死不串样；顺手还能给 Agent Skill 做带评分的安全体检。
+
+![CI](https://github.com/lis022892-dot/promptforge-ai/actions/workflows/ci.yml/badge.svg)
+
+## Why this, why now (Dec 2026)
+
+GitHub Trending in December 2026 is dominated by three things:
+
+1. **Agent Skills** — reusable `SKILL.md` packs are the new extension format for coding agents.
+2. **MCP servers** — one protocol so Claude Code, Cursor, Gemini CLI and Copilot can all call the same tools.
+3. **AI short-video tooling** — local-first video creation tools are breakout hits.
+
+PromptForge sits exactly at that intersection — and unlike most of them, it runs **fully offline with zero dependencies**, so you can read every line before you trust it.
+
+## Features
+
+- 🎬 **Storyboard generator** — one-line idea → shot list with visual prompt, negative prompt, camera move, timestamps, music direction and an English voiceover line per shot.
+  - **10 genres**, bilingual detection (EN / 中文): healing 治愈 · comedy 搞笑 · epic 史诗 · romance 爱情 · product 产品广告 · education 教程科普 · travel 旅行 · horror 恐怖 · kids 儿童 · tech 科技
+  - **Platform presets**: `short` / `douyin` / `tiktok` (9:16), `youtube` / `bilibili` (16:9), `square` (1:1), each with production notes
+  - **10 story beats**: Hook → Setup → Build → Turn → Escalation → Detail → Reaction → Payoff → Callback → Button
+  - **Exports**: Markdown, JSON, **SRT subtitles**, **CSV shot list**
+- 🧍 **Character consistency sheets** — the #1 AI-video pain is a character drifting between shots. Generate a lock prompt once, plus 6 turnaround and 6 expression prompts, and paste it into every shot.
+- 🛡️ **Agent Skill checker** — validates `SKILL.md` frontmatter and scans for hard-coded keys (OpenAI / GitHub / AWS / Google / Slack / JWT / private keys), destructive commands, pipe-to-shell installs, dynamic code execution and prompt-injection phrases. Returns a **0–100 safety score with an A–F grade**, plus **SARIF** output for GitHub code scanning. **Read-only: it never executes the skill.**
+- 🔌 **MCP server** — 4 tools (`make_storyboard`, `storyboard_srt`, `make_character_sheet`, `check_skill`) over stdio JSON-RPC, ready for any MCP client.
+- 📦 **Zero dependencies** — Python 3.10+ standard library only.
+
+## Quick start
+
+```bash
+pip install -e .
+
+# 1) Storyboard (add --platform youtube, --format srt|csv|json as needed)
+promptforge storyboard "一只小羊在海边看日落的治愈日常" --seconds 25 --shots 5
+
+# 2) Character consistency sheet
+promptforge character "Mooncurl" "cream-yellow lamb, two moon curls on head" "mint moon pajamas, orange scarf"
+
+# 3) Check an Agent Skill before you install it
+promptforge check-skill examples/demo-skill
+promptforge check-skill ~/.claude/skills/some-skill-you-downloaded --format text
+
+# 4) Run as an MCP server
+promptforge mcp
+```
+
+Full guide: [docs/USAGE.md](docs/USAGE.md) · MCP details: [docs/MCP.md](docs/MCP.md)
+
+MCP client config:
+
+```json
+{
+  "mcpServers": {
+    "promptforge": { "command": "promptforge", "args": ["mcp"] }
+  }
+}
+```
+
+## Example output (abridged)
+
+```text
+# Storyboard: a funny cat chef
+- Genre: comedy | Platform: short (9:16) | Total: 25s
+| 1 | Hook | 0.0–5.0s | quick zoom-in |
+## Shot 1 — Hook (5.0s)
+- Prompt: `a funny cat chef, beat: hook, bright daylight, exaggerated expressions, quick cuts, ...`
+- Negative: `extra fingers, deformed hands, face changing between shots, flicker, watermark, ...`
+
+Skill check: Score: 100/100 (grade A) — OK
+```
+
+## Safety & legality
+
+- **Defensive and creative tooling only**: it generates prompts and *detects* risky patterns. No scraping, no account automation, no engagement manipulation, no voice/face cloning, no bypass of any platform rule. See [SECURITY.md](SECURITY.md).
+- All sample content is original. MIT licensed — use it, fork it, ship it.
+
+## Roadmap
+
+- [x] Genre packs: product, education, travel, horror, kids, tech
+- [x] Character consistency sheets
+- [x] SRT / CSV export, SARIF output, safety scoring
+- [ ] Optional OpenAI-compatible endpoint for richer storyboards (bring your own key, off by default)
+- [ ] HTML storyboard preview page
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Run the tests before you push:
+
+```bash
+python -m pytest tests/ -q
+```
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md). Current version: **0.2.0**.
+
+## License
+
+MIT © 2026 PromptForge Contributors
