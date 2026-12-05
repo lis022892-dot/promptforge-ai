@@ -1,1 +1,17 @@
-aW1wb3J0IHN5cwpmcm9tIHBhdGhsaWIgaW1wb3J0IFBhdGgKCnN5cy5wYXRoLmluc2VydCgwLCBzdHIoUGF0aChfX2ZpbGVfXykucGFyZW50LnBhcmVudCAvICJzcmMiKSkKCmZyb20gcHJvbXB0Zm9yZ2UuY2hhcmFjdGVyIGltcG9ydCBjaGFyYWN0ZXJfdG9fbWFya2Rvd24sIG1ha2VfY2hhcmFjdGVyX3NoZWV0CgoKZGVmIHRlc3Rfc2hlZXRfc2hhcGUoKToKICAgIHMgPSBtYWtlX2NoYXJhY3Rlcl9zaGVldCgiTW9vbmN1cmwiLCAiY3JlYW0teWVsbG93IGxhbWIsIG1vb24gY3VybHMgb24gaGVhZCIsICJtaW50IG1vb24gcGFqYW1hcyBhbmQgb3JhbmdlIHNjYXJmIikKICAgIGFzc2VydCBzWyJuYW1lIl0gPT0gIk1vb25jdXJsIgogICAgYXNzZXJ0IGxlbihzWyJ0dXJuYXJvdW5kX3Byb21wdHMiXSkgPT0gNgogICAgYXNzZXJ0IGxlbihzWyJleHByZXNzaW9uX3Byb21wdHMiXSkgPT0gNgogICAgYXNzZXJ0ICJuZXZlciByZWRlc2lnbiIgaW4gc1siY29uc2lzdGVuY3lfbG9ja19wcm9tcHQiXQogICAgbWQgPSBjaGFyYWN0ZXJfdG9fbWFya2Rvd24ocykKICAgIGFzc2VydCAiIyBDaGFyYWN0ZXIgU2hlZXQ6IE1vb25jdXJsIiBpbiBtZAogICAgYXNzZXJ0ICIjIyBEbyIgaW4gbWQgYW5kICIjIyBEb24ndCIgaW4gbWQK
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+
+from promptforge.character import character_to_markdown, make_character_sheet
+
+
+def test_sheet_shape():
+    s = make_character_sheet("Mooncurl", "cream-yellow lamb, moon curls on head", "mint moon pajamas and orange scarf")
+    assert s["name"] == "Mooncurl"
+    assert len(s["turnaround_prompts"]) == 6
+    assert len(s["expression_prompts"]) == 6
+    assert "never redesign" in s["consistency_lock_prompt"]
+    md = character_to_markdown(s)
+    assert "# Character Sheet: Mooncurl" in md
+    assert "## Do" in md and "## Don't" in md
