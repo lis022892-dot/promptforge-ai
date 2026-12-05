@@ -7,6 +7,8 @@ Works fully offline with no API key; add any provider's API key and the same sto
 
 ![CI](https://github.com/lis022892-dot/promptforge-ai/actions/workflows/ci.yml/badge.svg)
 
+> **Part of the Forge series** — after storyboarding, slice the long video with [ClipForge](https://github.com/lis022892-dot/clipforge).
+
 ## Demo
 
 **[▶ Watch the demo video (52s, 1280×720)](https://github.com/lis022892-dot/promptforge-ai/blob/main/docs/demo/promptforge-demo.mp4)** — a real run of the actual CLI, fully offline, no API key, no mocks. Every line of output in the video is what the tool printed on a real run:
