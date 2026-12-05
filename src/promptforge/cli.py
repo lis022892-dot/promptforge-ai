@@ -1,1 +1,75 @@
-IiIiQ0xJOiBwcm9tcHRmb3JnZSBzdG9yeWJvYXJkIHwgY2hhcmFjdGVyIHwgY2hlY2stc2tpbGwgfCBtY3AiIiIKZnJvbSBfX2Z1dHVyZV9fIGltcG9ydCBhbm5vdGF0aW9ucwoKaW1wb3J0IGFyZ3BhcnNlCmltcG9ydCBqc29uCmltcG9ydCBzeXMKCmZyb20gLmNoYXJhY3RlciBpbXBvcnQgY2hhcmFjdGVyX3RvX21hcmtkb3duLCBtYWtlX2NoYXJhY3Rlcl9zaGVldApmcm9tIC5jb3JlIGltcG9ydCBQTEFURk9STVMsIG1ha2Vfc3Rvcnlib2FyZCwgdG9fbWFya2Rvd24KZnJvbSAuZXhwb3J0ZXJzIGltcG9ydCB0b19jc3YsIHRvX3NydApmcm9tIC5za2lsbGNoZWNrIGltcG9ydCBjaGVja19za2lsbCwgdG9fc2FyaWYKCgpkZWYgbWFpbihhcmd2OiBsaXN0W3N0cl0gfCBOb25lID0gTm9uZSkgLT4gaW50OgogICAgcCA9IGFyZ3BhcnNlLkFyZ3VtZW50UGFyc2VyKHByb2c9InByb21wdGZvcmdlIiwgZGVzY3JpcHRpb249IlByb21wdEZvcmdlIEFJIOKAlCBsb2NhbC1maXJzdCBzdG9yeWJvYXJkICsgY2hhcmFjdGVyIHNoZWV0cyArIEFnZW50IFNraWxsIGNoZWNrZXIiKQogICAgc3ViID0gcC5hZGRfc3VicGFyc2VycyhkZXN0PSJjbWQiLCByZXF1aXJlZD1UcnVlKQoKICAgIHMgPSBzdWIuYWRkX3BhcnNlcigic3Rvcnlib2FyZCIsIGhlbHA9Im9uZS1saW5lIGlkZWEgLT4gc3Rvcnlib2FyZCIpCiAgICBzLmFkZF9hcmd1bWVudCgiaWRlYSIpCiAgICBzLmFkZF9hcmd1bWVudCgiLS1zZWNvbmRzIiwgdHlwZT1pbnQsIGRlZmF1bHQ9MjUpCiAgICBzLmFkZF9hcmd1bWVudCgiLS1zaG90cyIsIHR5cGU9aW50LCBkZWZhdWx0PTUpCiAgICBzLmFkZF9hcmd1bWVudCgiLS1wbGF0Zm9ybSIsIGNob2ljZXM9c29ydGVkKFBMQVRGT1JNUyksIGRlZmF1bHQ9InNob3J0IikKICAgIHMuYWRkX2FyZ3VtZW50KCItLWZvcm1hdCIsIGNob2ljZXM9WyJtZCIsICJqc29uIiwgInNydCIsICJjc3YiXSwgZGVmYXVsdD0ibWQiKQoKICAgIGNoID0gc3ViLmFkZF9wYXJzZXIoImNoYXJhY3RlciIsIGhlbHA9ImJ1aWxkIGEgY2hhcmFjdGVyIGNvbnNpc3RlbmN5IHNoZWV0IikKICAgIGNoLmFkZF9hcmd1bWVudCgibmFtZSIpCiAgICBjaC5hZGRfYXJndW1lbnQoImFwcGVhcmFuY2UiKQogICAgY2guYWRkX2FyZ3VtZW50KCJvdXRmaXQiKQogICAgY2guYWRkX2FyZ3VtZW50KCItLXBhbGV0dGUiLCBkZWZhdWx0PSJ3YXJtIHBhc3RlbCIpCiAgICBjaC5hZGRfYXJndW1lbnQoIi0tcGVyc29uYWxpdHkiLCBkZWZhdWx0PSJnZW50bGUgYW5kIGN1cmlvdXMiKQogICAgY2guYWRkX2FyZ3VtZW50KCItLWZvcm1hdCIsIGNob2ljZXM9WyJtZCIsICJqc29uIl0sIGRlZmF1bHQ9Im1kIikKCiAgICBjID0gc3ViLmFkZF9wYXJzZXIoImNoZWNrLXNraWxsIiwgaGVscD0idmFsaWRhdGUgYW4gQWdlbnQgU2tpbGwgZm9sZGVyIChyZWFkLW9ubHkpIikKICAgIGMuYWRkX2FyZ3VtZW50KCJwYXRoIikKICAgIGMuYWRkX2FyZ3VtZW50KCItLWZvcm1hdCIsIGNob2ljZXM9WyJqc29uIiwgInRleHQiLCAic2FyaWYiXSwgZGVmYXVsdD0ianNvbiIpCgogICAgc3ViLmFkZF9wYXJzZXIoIm1jcCIsIGhlbHA9InJ1biB0aGUgTUNQIHNlcnZlciBvbiBzdGRpbyIpCgogICAgYXJncyA9IHAucGFyc2VfYXJncyhhcmd2KQogICAgaWYgYXJncy5jbWQgPT0gInN0b3J5Ym9hcmQiOgogICAgICAgIGJvYXJkID0gbWFrZV9zdG9yeWJvYXJkKGFyZ3MuaWRlYSwgYXJncy5zZWNvbmRzLCBhcmdzLnNob3RzLCBhcmdzLnBsYXRmb3JtKQogICAgICAgIGlmIGFyZ3MuZm9ybWF0ID09ICJqc29uIjoKICAgICAgICAgICAgcHJpbnQoanNvbi5kdW1wcyhib2FyZCwgZW5zdXJlX2FzY2lpPUZhbHNlLCBpbmRlbnQ9MikpCiAgICAgICAgZWxpZiBhcmdzLmZvcm1hdCA9PSAic3J0IjoKICAgICAgICAgICAgcHJpbnQodG9fc3J0KGJvYXJkKSkKICAgICAgICBlbGlmIGFyZ3MuZm9ybWF0ID09ICJjc3YiOgogICAgICAgICAgICBwcmludCh0b19jc3YoYm9hcmQpLCBlbmQ9IiIpCiAgICAgICAgZWxzZToKICAgICAgICAgICAgcHJpbnQodG9fbWFya2Rvd24oYm9hcmQpKQogICAgICAgIHJldHVybiAwCiAgICBpZiBhcmdzLmNtZCA9PSAiY2hhcmFjdGVyIjoKICAgICAgICBzaGVldCA9IG1ha2VfY2hhcmFjdGVyX3NoZWV0KGFyZ3MubmFtZSwgYXJncy5hcHBlYXJhbmNlLCBhcmdzLm91dGZpdCwgYXJncy5wYWxldHRlLCBhcmdzLnBlcnNvbmFsaXR5KQogICAgICAgIHByaW50KGpzb24uZHVtcHMoc2hlZXQsIGVuc3VyZV9hc2NpaT1GYWxzZSwgaW5kZW50PTIpIGlmIGFyZ3MuZm9ybWF0ID09ICJqc29uIiBlbHNlIGNoYXJhY3Rlcl90b19tYXJrZG93bihzaGVldCkpCiAgICAgICAgcmV0dXJuIDAKICAgIGlmIGFyZ3MuY21kID09ICJjaGVjay1za2lsbCI6CiAgICAgICAgcmVwb3J0ID0gY2hlY2tfc2tpbGwoYXJncy5wYXRoKQogICAgICAgIGlmIGFyZ3MuZm9ybWF0ID09ICJzYXJpZiI6CiAgICAgICAgICAgIHByaW50KHRvX3NhcmlmKHJlcG9ydCwgYXJncy5wYXRoKSkKICAgICAgICBlbGlmIGFyZ3MuZm9ybWF0ID09ICJ0ZXh0IjoKICAgICAgICAgICAgcHJpbnQoZiJTY29yZToge3JlcG9ydFsnc2NvcmUnXX0vMTAwIChncmFkZSB7cmVwb3J0WydncmFkZSddfSkg4oCUIHsnT0snIGlmIHJlcG9ydFsnb2snXSBlbHNlICdJU1NVRVMgRk9VTkQnfSIpCiAgICAgICAgICAgIGZvciBpIGluIHJlcG9ydFsiaXNzdWVzIl06CiAgICAgICAgICAgICAgICBwcmludChmIlt7aVsnbGV2ZWwnXX1dIHtpWydtc2cnXX0iKQogICAgICAgIGVsc2U6CiAgICAgICAgICAgIHByaW50KGpzb24uZHVtcHMocmVwb3J0LCBlbnN1cmVfYXNjaWk9RmFsc2UsIGluZGVudD0yKSkKICAgICAgICByZXR1cm4gMCBpZiByZXBvcnRbIm9rIl0gZWxzZSAxCiAgICBpZiBhcmdzLmNtZCA9PSAibWNwIjoKICAgICAgICBmcm9tIC5tY3Bfc2VydmVyIGltcG9ydCBtYWluIGFzIG1jcF9tYWluCgogICAgICAgIG1jcF9tYWluKCkKICAgICAgICByZXR1cm4gMAogICAgcmV0dXJuIDIKCgppZiBfX25hbWVfXyA9PSAiX19tYWluX18iOgogICAgc3lzLmV4aXQobWFpbigpKQo=
+"""CLI: promptforge storyboard | character | check-skill | mcp"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+
+from .character import character_to_markdown, make_character_sheet
+from .core import PLATFORMS, make_storyboard, to_markdown
+from .exporters import to_csv, to_srt
+from .skillcheck import check_skill, to_sarif
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="promptforge", description="PromptForge AI — local-first storyboard + character sheets + Agent Skill checker")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    s = sub.add_parser("storyboard", help="one-line idea -> storyboard")
+    s.add_argument("idea")
+    s.add_argument("--seconds", type=int, default=25)
+    s.add_argument("--shots", type=int, default=5)
+    s.add_argument("--platform", choices=sorted(PLATFORMS), default="short")
+    s.add_argument("--format", choices=["md", "json", "srt", "csv"], default="md")
+
+    ch = sub.add_parser("character", help="build a character consistency sheet")
+    ch.add_argument("name")
+    ch.add_argument("appearance")
+    ch.add_argument("outfit")
+    ch.add_argument("--palette", default="warm pastel")
+    ch.add_argument("--personality", default="gentle and curious")
+    ch.add_argument("--format", choices=["md", "json"], default="md")
+
+    c = sub.add_parser("check-skill", help="validate an Agent Skill folder (read-only)")
+    c.add_argument("path")
+    c.add_argument("--format", choices=["json", "text", "sarif"], default="json")
+
+    sub.add_parser("mcp", help="run the MCP server on stdio")
+
+    args = p.parse_args(argv)
+    if args.cmd == "storyboard":
+        board = make_storyboard(args.idea, args.seconds, args.shots, args.platform)
+        if args.format == "json":
+            print(json.dumps(board, ensure_ascii=False, indent=2))
+        elif args.format == "srt":
+            print(to_srt(board))
+        elif args.format == "csv":
+            print(to_csv(board), end="")
+        else:
+            print(to_markdown(board))
+        return 0
+    if args.cmd == "character":
+        sheet = make_character_sheet(args.name, args.appearance, args.outfit, args.palette, args.personality)
+        print(json.dumps(sheet, ensure_ascii=False, indent=2) if args.format == "json" else character_to_markdown(sheet))
+        return 0
+    if args.cmd == "check-skill":
+        report = check_skill(args.path)
+        if args.format == "sarif":
+            print(to_sarif(report, args.path))
+        elif args.format == "text":
+            print(f"Score: {report['score']}/100 (grade {report['grade']}) — {'OK' if report['ok'] else 'ISSUES FOUND'}")
+            for i in report["issues"]:
+                print(f"[{i['level']}] {i['msg']}")
+        else:
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 0 if report["ok"] else 1
+    if args.cmd == "mcp":
+        from .mcp_server import main as mcp_main
+
+        mcp_main()
+        return 0
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
