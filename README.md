@@ -104,7 +104,10 @@ PromptForge sits exactly at that intersection — and unlike most of them, it ru
 - 🎥 **Cinematic 5-stage prompt builder** — `promptforge cinematic "idea"` writes model-ready video prompts (Sora / Veo / Kling / Seedance / Runway) in the five-stage structure used by top AI-short-film creators: core-theme tags → character & scene with deliberate imperfections → real camera/lens anchoring (IMAX + Panavision C-series, ARRI Alexa 65, anamorphic, 16mm) → breath-like handheld camera rules → per-second storyboard beats with an empty ending, production-audio-only rule and no-readable-text guardrails. Ten genre packs. **`promptforge lint-prompt`** scores any prompt against the 10-item checklist — naive prompts score 0–3/10; a generated one self-checks at 10/10.
 - 🔧 **Prompt auto-fix** — `promptforge fix-prompt "epic cinematic 4K video of a swordsman…"` rebuilds a naive prompt with the same five-stage machinery and reports the real lint scores on both sides (the bundled example: **0/10 → 10/10**). Genre auto-detects; vertical prompts stay vertical.
 - 🌐 **HTML storyboard preview** — `promptforge preview "idea" -o plan.html` renders a storyboard as **one self-contained HTML page**: shot cards with timestamps, camera, full prompts and voiceover, inline CSS only, no external resources — opens offline, shares as a single file. Also renders an existing storyboard JSON (`--from-json`).
-- 🔌 **MCP server** — 6 tools (`make_storyboard`, `storyboard_srt`, `make_character_sheet`, `check_skill`, `preview_storyboard`, `fix_prompt`) over stdio JSON-RPC, ready for any MCP client.
+- 🔌 **MCP server** — 6 tools (`make_storyboard`, `storyboard_srt`, `make_character_sheet`, `check_skill`, `preview_storyboard`, `fix_prompt`) over stdio JSON-RPC, ready for any MCP client. The repo ships a Registry-ready [`server.json`](server.json) (official MCP Registry schema) and per-host install guides in [docs/MCP.md](docs/MCP.md).
+- 🎯 **Model dialect validation** — `--model-target seedance|kling` on `storyboard` / `cinematic` validates output against the target model's *documented* limits (Seedance: 4–15 s generations, `@Image 1` reference roles, ≤9/≤3/≤3 reference files; Kling: 16:9/9:16/1:1 only, 2,500-char prompt cap, negatives in the separate `negative_prompt` field). Violations print precise warnings; output is never silently rewritten. Dialect sheets live in `src/promptforge/data/dialects/`.
+- ⚖️ **Compare** — `promptforge compare "idea"` puts the local storyboard and the cinematic prompt side by side (size, lint scores, what each carries, when to use which). Fully offline.
+- 🧩 **Also an Agent Skill** — [`skills/promptforge/SKILL.md`](skills/promptforge/SKILL.md) plus `.claude-plugin/` manifests package PromptForge for Claude Code / agent hosts; the skill passes PromptForge's own checker at **100/100 (grade A)**.
 - 🤖 **Multi-provider LLM enhancement (optional)** — `--provider grok|openai|claude|gemini|deepseek|openrouter|custom|auto` enhances storyboards with the model of your choice (see [Building with Grok](#building-with-grok) and [Multi-provider support](#multi-provider-support)). Off by default; automatic local fallback without a key.
 - 📦 **Zero dependencies** — Python 3.10+ standard library only, including every provider API client (`urllib`).
 
@@ -135,6 +138,10 @@ promptforge preview "a funny cat chef" -o plan.html
 
 # 7) Rescue a naive prompt (prints before/after lint scores + the fixed prompt)
 promptforge fix-prompt "epic cinematic 4K video of a cat chef, stunning"
+
+# 8) Compare the two artefacts, and check a prompt against a model's real limits
+promptforge compare "a funny cat chef"
+promptforge cinematic "a swordsman in the rain" --duration 25 --model-target seedance   # warns: 25s > 15s per generation
 ```
 
 Full guide: [docs/USAGE.md](docs/USAGE.md) · **Recipes: [docs/COOKBOOK.md](docs/COOKBOOK.md)** · MCP details: [docs/MCP.md](docs/MCP.md) · What's next: [docs/ROADMAP.md](docs/ROADMAP.md)
@@ -186,8 +193,20 @@ Eight end-to-end workflows built from these commands live in the [Cookbook](docs
 - [x] Grok / xAI API integration: OpenAI-compatible endpoint (`https://api.x.ai/v1`) for richer, Grok-enhanced storyboards (bring your own `XAI_API_KEY`, off by default, local fallback)
 - [x] Multi-provider support: OpenAI, Claude (Messages API), Gemini (generateContent), DeepSeek, OpenRouter and custom OpenAI-compatible endpoints, plus an `auto` mode that picks the first configured key
 - [x] HTML storyboard preview page (`promptforge preview`), prompt auto-fix (`promptforge fix-prompt`), examples library and cookbook
+- [x] Model dialect layer v1 (Seedance + Kling validation), `promptforge compare`, MCP `server.json` + per-host install guides, Agent Skill packaging (`skills/promptforge/` + `.claude-plugin/`)
 
-The forward backlog — v0.7 candidates (`compare`, PyPI preparation, MCP Registry materials), v0.8 and long-term — lives in [docs/ROADMAP.md](docs/ROADMAP.md).
+The forward backlog — v0.8 candidates (PyPI publishing, evals regression set, template asset files, check-skill spec checks) and long-term — lives in [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Use it as an Agent Skill
+
+```bash
+/plugin marketplace add lis022892-dot/promptforge-ai   # in Claude Code
+/plugin install promptforge@promptforge-ai
+```
+
+…or copy `skills/promptforge/` into your host's skills directory. The
+skill teaches the agent every command above (and the key-safety rules:
+keys only from the environment, never through chat).
 
 ## Contributing
 

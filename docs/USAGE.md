@@ -104,6 +104,23 @@ promptforge fix-prompt "epic cinematic 4K video of a swordsman, stunning"
 promptforge fix-prompt --file my-prompt.txt --genre product --camera alexa
 ```
 
+## 4b. Model targets and compare
+
+```bash
+# Validate against a video model's documented limits (dialect layer).
+# Warnings print to stderr; the output itself is never silently rewritten.
+promptforge cinematic "a swordsman in the rain" --duration 25 --model-target seedance
+# -> warning: 25s exceeds Seedance's 15s single-generation maximum — split per shot
+promptforge storyboard "a cat chef" --seconds 25 --model-target kling
+
+# Side-by-side: the storyboard and the cinematic prompt for one idea,
+# both scored by the same lint. --full also prints both complete outputs.
+promptforge compare "a funny cat chef"
+```
+
+Dialect sheets (limits, reference syntax, negative rules, sources):
+`src/promptforge/data/dialects/seedance.md` and `…/kling.md`.
+
 ## 5. HTML preview pages
 
 ```bash

@@ -1,4 +1,4 @@
-"""CLI: promptforge storyboard | character | check-skill | cinematic | lint-prompt | fix-prompt | preview | mcp"""
+"""CLI: promptforge storyboard | character | check-skill | cinematic | lint-prompt | fix-prompt | preview | compare | mcp"""
 from __future__ import annotations
 
 import argparse
@@ -26,6 +26,8 @@ def main(argv: list[str] | None = None) -> int:
                    help="local (default, offline), a provider name (grok/openai/claude/gemini/deepseek/openrouter/custom — enhance via that API, needs its *_API_KEY env var, falls back to local without one), or auto (first key found, priority grok > openai > claude > gemini > deepseek > openrouter > custom)")
     s.add_argument("--model", default=None,
                    help="model for the chosen provider (default: PROMPTFORGE_<PROVIDER>_MODEL env var, else the provider's built-in default)")
+    s.add_argument("--model-target", choices=["none", "seedance", "kling"], default="none",
+                   help="validate the storyboard against a video model's documented limits (dialect layer: seedance / kling); warnings go to stderr, output is never silently rewritten")
 
     ch = sub.add_parser("character", help="build a character consistency sheet")
     ch.add_argument("name")
@@ -47,6 +49,8 @@ def main(argv: list[str] | None = None) -> int:
     ci.add_argument("--camera", choices=["imax", "alexa", "anamorphic", "16mm"], default="imax")
     ci.add_argument("--character", default=None, help="character description to lock across shots")
     ci.add_argument("--self-check", action="store_true", help="append the 10-item lint score")
+    ci.add_argument("--model-target", choices=["none", "seedance", "kling"], default="none",
+                    help="validate the prompt against a video model's documented limits (dialect layer: seedance / kling); warnings go to stderr, the prompt is never silently rewritten")
 
     lp = sub.add_parser("lint-prompt", help="score any video prompt against the 10-item cinematic checklist")
     lp.add_argument("path", help="text file containing the prompt")
@@ -70,6 +74,17 @@ def main(argv: list[str] | None = None) -> int:
     pv.add_argument("--model", default=None, help="model for the chosen provider")
     pv.add_argument("-o", "--output", default=None, help="write the HTML to this file (default: print to stdout)")
 
+    cp = sub.add_parser("compare", help="side-by-side: local storyboard vs cinematic prompt for one idea (offline)")
+    cp.add_argument("idea")
+    cp.add_argument("--seconds", type=int, default=25)
+    cp.add_argument("--shots", type=int, default=5)
+    cp.add_argument("--platform", choices=sorted(PLATFORMS), default="short")
+    cp.add_argument("--genre", default="epic", help="cinematic genre pack")
+    cp.add_argument("--duration", type=int, default=10, help="cinematic duration")
+    cp.add_argument("--aspect", choices=["16:9", "9:16"], default="16:9")
+    cp.add_argument("--camera", choices=["imax", "alexa", "anamorphic", "16mm"], default="imax")
+    cp.add_argument("--full", action="store_true", help="also print both full outputs after the table")
+
     sub.add_parser("mcp", help="run the MCP server on stdio")
 
     args = p.parse_args(argv)
@@ -82,6 +97,26 @@ def main(argv: list[str] | None = None) -> int:
         if args.self_check:
             r = lint_prompt(out)
             print(f"\n[self-check] {r['score']}/{r['max']} passed; missing: {r['missing'] or 'none'}")
+        if args.model_target != "none":
+            from .dialects import format_warnings, validate_prompt_text
+
+            for w in format_warnings(validate_prompt_text(
+                    out, args.model_target, duration=args.duration, aspect=args.aspect)):
+                print(f"promptforge: {w}", file=sys.stderr)
+        return 0
+    if args.cmd == "compare":
+        from .compare import compare_idea, format_compare
+
+        result = compare_idea(args.idea, seconds=args.seconds, shots=args.shots,
+                              platform=args.platform, genre=args.genre,
+                              duration=args.duration, aspect=args.aspect,
+                              camera=args.camera)
+        print(format_compare(result))
+        if args.full:
+            print("\n--- storyboard ---\n")
+            print(result["storyboard"])
+            print("\n--- cinematic ---\n")
+            print(result["cinematic"])
         return 0
     if args.cmd == "lint-prompt":
         from .cinematic import lint_prompt
@@ -140,6 +175,11 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"promptforge: {notice}", file=sys.stderr)
         else:
             board = make_storyboard(args.idea, args.seconds, args.shots, args.platform)
+        if args.model_target != "none":
+            from .dialects import format_warnings, validate_board
+
+            for w in format_warnings(validate_board(board, args.model_target)):
+                print(f"promptforge: {w}", file=sys.stderr)
         if args.format == "json":
             print(json.dumps(board, ensure_ascii=False, indent=2))
         elif args.format == "srt":

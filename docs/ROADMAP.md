@@ -2,32 +2,32 @@
 
 PromptForge is developed in small, shipped versions — each one tested, pushed and released before the next starts. This file is the backlog the next versions pick up, in priority order. Shipped history lives in [CHANGELOG.md](../CHANGELOG.md); this file only looks forward.
 
-## v0.6.0 (this version)
+## v0.7.0 (this version)
 
-- [x] `promptforge preview` — storyboard → one self-contained HTML page
-- [x] `promptforge fix-prompt` — naive prompt → five-stage cinematic prompt, with real before/after lint scores
-- [x] Examples library: real-run storyboard / cinematic / preview / fix-prompt outputs
-- [x] Cookbook: eight end-to-end recipes
-- [x] MCP grows to 6 tools (`preview_storyboard`, `fix_prompt`); the original four are unchanged
-- [x] This roadmap
+Built from the round-1 competitive study (11 similar projects: MCP official servers, anthropics/skills, superpowers, seedance2-skill, promptfoo, ai-shortfilm-prompts, video-shotcraft, …). The study's top three items, plus the compare candidate carried over from v0.6:
 
-## v0.7 candidates (next up)
+- [x] **MCP Registry package** — root `server.json` against the official Registry schema; `docs/MCP.md` split into per-host install guides (Claude Code / Claude Desktop / Cursor / VS Code / Gemini CLI) + Inspector debugging + the stdio "looks hung" note. *Actual submission is blocked on two maintainer steps, documented in docs/MCP.md: publish to PyPI first (registry verifies package ownership), then `mcp-publisher login github` with the maintainer's account.*
+- [x] **Model dialect layer v1** — Seedance 2.0 + Kling documented limits as data sheets (`src/promptforge/data/dialects/`) + validation in `dialects.py`; `--model-target {none,seedance,kling}` on `storyboard` and `cinematic`, warn-only strategy.
+- [x] **Agent Skill packaging** — `skills/promptforge/SKILL.md` (spec-compliant, passes own check-skill 100/100) + `.claude-plugin/` plugin & marketplace manifests.
+- [x] **`promptforge compare`** — storyboard vs cinematic side-by-side table with both lint scores, offline.
 
-1. **`promptforge compare`** — side-by-side comparison for one idea: the local template storyboard vs the cinematic five-stage prompt (and, when a key is configured, a provider-enhanced variant), as a compact table with lint scores. Fully offline for the local pair.
-2. **PyPI release preparation** — packaging metadata audit, `sdist`/`wheel` build check in CI, long-description rendering check, and a test install from the built wheel in a clean venv, so `pip install promptforge-ai` is a one-liner when the account step is done. *Publishing itself needs the maintainer to create the PyPI account / token — maintainer's call.*
-3. **MCP Registry submission materials** — a ready-to-submit `server.json` (name, description, tool list, install config) plus a short submission checklist for the official MCP Registry and community directories, so listing the server is a paste-and-submit job. *Submitting needs the maintainer's registry account — maintainer's call.*
+## v0.8 candidates (next up, revised after v0.7)
 
-## v0.8 candidates
-
-1. **Real provider output gallery** — the examples library grows a section of *live* provider outputs (same idea through Grok / OpenAI / Claude / Gemini) with the exact commands used. *Needs real API keys and a small spend budget — maintainer provides the key(s) and approves the spend.*
-2. **More genre packs** — extend both the storyboard genre table and the cinematic packs (e.g. sports, food, fashion, real-estate, wedding), each with its own camera/imperfection banks.
-3. **Batch / project-file mode** — `promptforge batch ideas.txt` and a small project file (idea + platform + character sheet reference) that produces a whole folder of storyboards, previews and SRTs in one run.
+1. **PyPI publishing** — now the critical path: it unblocks the MCP Registry submission above and the `uvx promptforge-ai` one-liner. Packaging audit, build check in CI, TestPyPI → PyPI. *Publishing needs the maintainer to create the PyPI account / token — maintainer's call.* Immediately after: submit `server.json` via `mcp-publisher`, and PR the server to awesome-mcp-servers / Glama.
+2. **Evals regression set** (from the study, promptfoo's lesson, kept zero-dependency) — `evals/cases.json` with ≥20 cases and expected assertions (lint score ranges, required/forbidden phrases), a `promptforge eval` runner with a pass rate, wired into CI so prompt-builder changes can't silently regress.
+3. **Dialect layer v2** — add Veo and Sora dialect sheets + validation; auto-suggest the per-shot split plan when a storyboard exceeds a target's generation window (instead of only warning).
+4. **Real provider output gallery** — live provider outputs (same idea through Grok / OpenAI / Claude / Gemini) with the exact commands used. *Needs real API keys and a small spend budget — maintainer provides the key(s) and approves the spend.*
+5. **More genre packs** — extend both the storyboard genre table and the cinematic packs (sports, food, fashion, real-estate, wedding), each with its own camera/imperfection banks.
+6. **Batch / project-file mode** — `promptforge batch ideas.txt` and a small project file (idea + platform + character sheet reference) that produces a whole folder of storyboards, previews and SRTs in one run.
 
 ## Long term (exploratory, not scheduled)
 
-- **Web UI** — a zero-dependency local web front-end over the same core (generate in the browser, download HTML/SRT/CSV). Design constraint: still no build step, still standard library only.
-- **Video-generation API integration (evaluation only)** — assess whether storyboards should hand off directly to a video API (e.g. Grok Imagine / Veo / Runway class services) or stay a planning tool. *Needs maintainer decision plus API keys and spend approval; cost and terms vary too much to commit blind.*
-- **Provider cost/latency notes** — document observed per-call cost and latency per provider once real-key runs exist (depends on v0.8 item 1).
+- **Template asset files** — move the genre packs from code into `templates/*.md` with variable tables + a machine-readable `templates/index.json`, so the community can contribute packs by PR (the study's template-assetisation item).
+- **failure→fix case library** — a `cases/` gallery (bad prompt → which lint items failed → fixed version → score change), doubling as eval material and teaching content.
+- **check-skill three-in-one** — add spec-conformance checks (frontmatter whitelist, name/directory match, description length, body-size discipline) next to the existing safety scan, with grouped scoring.
+- **Shot recipe cards** — a small pilot set of named camera-move cards (`templates/shots/`) that `cinematic --shot <name>` can reference.
+- **Web UI** — a zero-dependency local web front-end over the same core. Design constraint: still no build step, still standard library only.
+- **Video-generation API integration (evaluation only)** — assess whether storyboards should hand off directly to a video API or stay a planning tool. *Needs maintainer decision plus API keys and spend approval.*
 
 ## How to influence this list
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "promptforge-ai"
-version = "0.6.0"
+version = "0.7.0"
 description = "Local-first AI video storyboard generator with optional multi-provider LLM enhancement (Grok, OpenAI, Claude, Gemini, DeepSeek, OpenRouter, custom OpenAI-compatible endpoints), self-contained HTML storyboard previews, a cinematic prompt builder with lint + auto-fix, character consistency sheets, Agent Skill safety checker with scoring + SARIF, and an MCP server. No API key required."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -23,3 +23,6 @@ promptforge = "promptforge.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+promptforge = ["data/dialects/*.md"]
