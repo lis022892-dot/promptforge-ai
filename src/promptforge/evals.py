@@ -46,6 +46,25 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+_PACKAGED_CASES = Path(__file__).parent / "data" / "evals" / "cases.json"
+
+
+def resolve_cases_path(explicit: str | Path | None = None) -> Path:
+    """Where the eval cases come from.
+
+    An explicit ``--file`` wins; otherwise a repo checkout's
+    ``evals/cases.json`` (so contributors can edit cases in place);
+    otherwise the copy shipped inside the installed package, so
+    ``promptforge eval`` works right after ``pip install`` from any
+    working directory. A sync test keeps the two copies identical.
+    """
+    if explicit:
+        return Path(explicit)
+    repo_copy = Path("evals/cases.json")
+    if repo_copy.is_file():
+        return repo_copy
+    return _PACKAGED_CASES
+
 
 def load_cases(path: str | Path) -> list[dict]:
     data = json.loads(Path(path).read_text(encoding="utf-8"))

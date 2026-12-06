@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.3.1 — 2026-12-06
+
+Clean-install fix, found by smoke-testing the published 1.3.0 wheel
+from PyPI in a fresh venv: `promptforge eval` failed outside a repo
+checkout because its default cases path (`evals/cases.json`) was
+repo-relative and the cases were not packaged.
+
+- **Eval cases ship inside the package**
+  (`src/promptforge/data/evals/cases.json`, added to package-data).
+  `promptforge eval` now resolves its cases in order: explicit
+  `--file`, then a checkout's `evals/cases.json`, then the packaged
+  copy — so it works immediately after `pip install` from any
+  working directory. A sync test keeps the repo and packaged copies
+  byte-identical.
+- **Tests**: 214 → 219 (packaged-cases sync, packaged suite passes,
+  resolver precedence ×3). Verified end-to-end: wheel built, clean
+  venv install, `promptforge eval` run from an unrelated directory
+  passes 41/41.
+
 ## 1.3.0 — 2026-12-06
 
 The checkable-contract release, built from an eight-repository

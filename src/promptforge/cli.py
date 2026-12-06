@@ -127,8 +127,8 @@ def main(argv: list[str] | None = None) -> int:
     bt.add_argument("--model-target", choices=MODEL_TARGETS, default="none",
                     help="validate every storyboard against a video model's documented limits; warnings land in index.json and on stderr")
 
-    ev = sub.add_parser("eval", help="run the declarative regression eval suite (evals/cases.json) and report the pass rate")
-    ev.add_argument("--file", default="evals/cases.json", help="path to the eval cases JSON (default: evals/cases.json)")
+    ev = sub.add_parser("eval", help="run the declarative regression eval suite and report the pass rate (cases ship inside the package; a repo checkout's evals/cases.json takes precedence)")
+    ev.add_argument("--file", default=None, help="path to the eval cases JSON (default: ./evals/cases.json in a repo checkout, else the packaged copy)")
     ev.add_argument("--format", choices=["text", "json"], default="text")
 
     qc = sub.add_parser("qc", help="post-generation frame QC: turn a storyboard JSON into a per-shot snapshot checklist, or score filled-in observations into a pass/reshoot verdict")
@@ -379,12 +379,13 @@ def main(argv: list[str] | None = None) -> int:
         print(format_batch_report(summary, args.out))
         return 0 if summary["failed"] == 0 else 1
     if args.cmd == "eval":
-        from .evals import format_report, load_cases, run_suite
+        from .evals import format_report, load_cases, resolve_cases_path, run_suite
 
+        cases_path = resolve_cases_path(args.file)
         try:
-            cases = load_cases(args.file)
+            cases = load_cases(cases_path)
         except (OSError, ValueError, KeyError) as exc:
-            print(f"promptforge: cannot load eval cases from {args.file}: {exc}", file=sys.stderr)
+            print(f"promptforge: cannot load eval cases from {cases_path}: {exc}", file=sys.stderr)
             return 2
         summary = run_suite(cases)
         if args.format == "json":

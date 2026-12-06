@@ -1,0 +1,621 @@
+{
+  "cases": [
+    {
+      "expect": {
+        "score_max": 3,
+        "score_min": 0
+      },
+      "id": "lint-naive-scores-low",
+      "kind": "lint",
+      "prompt": "epic cinematic 4K video of a swordsman"
+    },
+    {
+      "expect": {
+        "score_min": 11,
+        "score_max": 11
+      },
+      "id": "lint-complete-prompt-scores-full",
+      "kind": "lint",
+      "prompt": "Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. Guardrails: no readable text, no logos."
+    },
+    {
+      "expect": {
+        "missing_contains": [
+          "audio rule"
+        ],
+        "score_max": 10,
+        "score_min": 10
+      },
+      "id": "lint-missing-audio-rule",
+      "kind": "lint",
+      "prompt": "Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud and scratches on worn boots. 0-3s: the gate opens; handheld, breath-like float. Ending: no dialogue, just the empty street. Guardrails: no readable text, no logos."
+    },
+    {
+      "expect": {
+        "contains": [
+          "Panavision",
+          "production audio only",
+          "no readable text"
+        ],
+        "lint_min": 15
+      },
+      "genre": "epic",
+      "id": "cinematic-epic-self-check",
+      "idea": "a lone swordsman in the rain at night",
+      "kind": "cinematic"
+    },
+    {
+      "aspect": "9:16",
+      "expect": {
+        "contains": [
+          "Vertical 9:16"
+        ],
+        "lint_min": 15
+      },
+      "genre": "romance",
+      "id": "cinematic-vertical-aspect",
+      "idea": "a dancer spins in a sunlit studio",
+      "kind": "cinematic"
+    },
+    {
+      "expect": {
+        "contains": [
+          "flickering tube light"
+        ],
+        "lint_min": 15
+      },
+      "genre": "horror",
+      "id": "cinematic-horror-pack-flaws",
+      "idea": "someone explores an abandoned hospital wing",
+      "kind": "cinematic"
+    },
+    {
+      "camera": "16mm",
+      "expect": {
+        "contains": [
+          "Bolex H16",
+          "Switar"
+        ],
+        "lint_min": 15
+      },
+      "genre": "travel",
+      "id": "cinematic-16mm-camera-anchor",
+      "idea": "a street market in the morning",
+      "kind": "cinematic"
+    },
+    {
+      "expect": {
+        "aspect": "9:16",
+        "contains": [
+          "whip pan"
+        ],
+        "genre": "comedy",
+        "shots": 5
+      },
+      "id": "storyboard-comedy-detection",
+      "idea": "a funny cat chef slips on a banana peel",
+      "kind": "storyboard",
+      "platform": "short",
+      "seconds": 25,
+      "shots": 5
+    },
+    {
+      "expect": {
+        "aspect": "9:16",
+        "genre": "healing",
+        "shots": 4
+      },
+      "id": "storyboard-chinese-healing-detection",
+      "idea": "一只小羊在海边看日落的治愈日常",
+      "kind": "storyboard",
+      "platform": "douyin",
+      "seconds": 20,
+      "shots": 4
+    },
+    {
+      "expect": {
+        "aspect": "16:9",
+        "genre": "education",
+        "shots": 6
+      },
+      "id": "storyboard-youtube-landscape",
+      "idea": "how to explain black holes to a ten year old",
+      "kind": "storyboard",
+      "platform": "youtube",
+      "seconds": 60,
+      "shots": 6
+    },
+    {
+      "expect": {
+        "contains": [
+          "-->"
+        ],
+        "genre": "tech"
+      },
+      "format": "srt",
+      "id": "storyboard-srt-export-shape",
+      "idea": "a tech reviewer unboxes a tiny robot",
+      "kind": "storyboard",
+      "platform": "short",
+      "seconds": 15,
+      "shots": 3
+    },
+    {
+      "expect": {
+        "after_min": 15,
+        "before_max": 3,
+        "lift_min": 6
+      },
+      "id": "fix-naive-cat-video",
+      "kind": "fix",
+      "prompt": "a cat video"
+    },
+    {
+      "expect": {
+        "after_min": 15,
+        "aspect": "9:16"
+      },
+      "id": "fix-vertical-detection",
+      "kind": "fix",
+      "prompt": "vertical 9:16 video of a dancer in the rain"
+    },
+    {
+      "duration": 25,
+      "expect": {
+        "warn_contains": "8s single-generation maximum",
+        "warns": true
+      },
+      "id": "dialect-veo-overlong-board",
+      "kind": "dialect",
+      "target": "veo",
+      "text": "a plain prompt"
+    },
+    {
+      "aspect": "16:9",
+      "duration": 5,
+      "expect": {
+        "warn_contains": "not a documented generation length",
+        "warns": true
+      },
+      "id": "dialect-veo-discrete-length",
+      "kind": "dialect",
+      "target": "veo",
+      "text": "a plain prompt"
+    },
+    {
+      "aspect": "16:9",
+      "duration": 8,
+      "expect": {
+        "warn_contains": "negativePrompt",
+        "warns": true
+      },
+      "id": "dialect-veo-inline-negative",
+      "kind": "dialect",
+      "target": "veo",
+      "text": "A lighthouse at dusk.\nGuardrails: no text, no logos"
+    },
+    {
+      "aspect": "9:16",
+      "duration": 6,
+      "expect": {
+        "warns": false
+      },
+      "id": "dialect-veo-clean",
+      "kind": "dialect",
+      "target": "veo",
+      "text": "a plain prompt about the sea"
+    },
+    {
+      "aspect": "16:9",
+      "duration": 12,
+      "expect": {
+        "warns": false
+      },
+      "id": "dialect-sora-allowed-length",
+      "kind": "dialect",
+      "target": "sora",
+      "text": "a plain prompt"
+    },
+    {
+      "duration": 10,
+      "expect": {
+        "warn_contains": "4s/8s/12s/16s/20s",
+        "warns": true
+      },
+      "id": "dialect-sora-discrete-length",
+      "kind": "dialect",
+      "target": "sora",
+      "text": "a plain prompt"
+    },
+    {
+      "aspect": "1:1",
+      "duration": 8,
+      "expect": {
+        "warn_contains": "not supported",
+        "warns": true
+      },
+      "id": "dialect-sora-square-aspect",
+      "kind": "dialect",
+      "target": "sora",
+      "text": "a plain prompt"
+    },
+    {
+      "duration": 10,
+      "expect": {
+        "warn_contains": "negative_prompt field",
+        "warns": true
+      },
+      "id": "dialect-kling-inline-negative",
+      "kind": "dialect",
+      "target": "kling",
+      "text": "A cat walks across a roof.\nNegative: blur, watermark"
+    },
+    {
+      "aspect": "4:3",
+      "duration": 10,
+      "expect": {
+        "warns": false
+      },
+      "id": "dialect-seedance-clean-board",
+      "kind": "dialect",
+      "target": "seedance",
+      "text": "a plain prompt"
+    },
+    {
+      "expect": {
+        "contains": [
+          "worn trench coat",
+          "venetian-blind shadows"
+        ],
+        "lint_min": 15
+      },
+      "genre": "noir",
+      "id": "cinematic-noir-pack",
+      "idea": "a detective waits under a streetlamp in the rain",
+      "kind": "cinematic"
+    },
+    {
+      "expect": {
+        "contains": [
+          "scratched visor",
+          "neon-drenched night city"
+        ],
+        "lint_min": 15
+      },
+      "genre": "cyberpunk",
+      "id": "cinematic-cyberpunk-pack",
+      "idea": "a courier crosses a neon market at midnight",
+      "kind": "cinematic"
+    },
+    {
+      "expect": {
+        "contains": [
+          "stained pages",
+          "observational documentary"
+        ],
+        "lint_min": 15
+      },
+      "genre": "documentary",
+      "id": "cinematic-documentary-pack",
+      "idea": "a lighthouse keeper starts his shift before dawn",
+      "kind": "cinematic"
+    },
+    {
+      "expect": {
+        "contains": [
+          "chipped enamel plate",
+          "honest food film"
+        ],
+        "lint_min": 15
+      },
+      "genre": "food",
+      "id": "cinematic-food-pack",
+      "idea": "a grandmother rolls noodles by hand in a small kitchen",
+      "kind": "cinematic"
+    },
+    {
+      "expect": {
+        "contains": [
+          "mud on the shoes",
+          "grassroots sports story"
+        ],
+        "lint_min": 15
+      },
+      "genre": "sports",
+      "id": "cinematic-sports-pack",
+      "idea": "a young goalkeeper trains alone at sunrise",
+      "kind": "cinematic"
+    },
+    {
+      "expect": {
+        "aspect": "9:16",
+        "genre": "food",
+        "shots": 4
+      },
+      "id": "storyboard-food-detection",
+      "idea": "a street food chef flips noodles in a night market",
+      "kind": "storyboard",
+      "platform": "douyin",
+      "seconds": 20,
+      "shots": 4
+    },
+    {
+      "expect": {
+        "aspect": "16:9",
+        "genre": "sports",
+        "shots": 5
+      },
+      "id": "storyboard-sports-detection",
+      "idea": "a high school football team plays the final match",
+      "kind": "storyboard",
+      "platform": "youtube",
+      "seconds": 30,
+      "shots": 5
+    },
+    {
+      "cinematic": true,
+      "expect": {
+        "cinematic_lint_min": 15,
+        "failed": 0,
+        "ok": 2
+      },
+      "id": "batch-two-items-with-cinematic",
+      "items": [
+        {
+          "genre": "noir",
+          "idea": "a detective in the rain"
+        },
+        {
+          "genre": "food",
+          "idea": "a street food stall at night",
+          "platform": "douyin",
+          "seconds": 20,
+          "shots": 4
+        }
+      ],
+      "kind": "batch"
+    },
+    {
+      "expect": {
+        "failed": 1,
+        "ok": 1
+      },
+      "id": "batch-bad-item-recorded-not-fatal",
+      "items": [
+        {
+          "idea": "a calm morning in a tea house"
+        },
+        {
+          "idea": "an impossible marathon",
+          "seconds": 9999
+        }
+      ],
+      "kind": "batch"
+    },
+    {
+      "id": "lint-imperative-negatives-flagged",
+      "kind": "lint",
+      "prompt": "Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. Don't show text or logos anywhere.",
+      "expect": {
+        "score_min": 9,
+        "score_max": 9,
+        "missing_contains": [
+          "no-readable-text guardrail",
+          "negatives named as elements, not instructions"
+        ]
+      }
+    },
+    {
+      "id": "lint-missing-cut-points",
+      "kind": "lint",
+      "prompt": "Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. Guardrails: no readable text, no logos. Camera imperfections kept: gentle focus breathing, slight exposure drift. Style exclusions: not anime, not video-game render. End state: the camera holds on the final frame. Start state: the action resumes at 50% from a different viewpoint.",
+      "expect": {
+        "score_min": 14,
+        "score_max": 14,
+        "missing_contains": [
+          "action cut points stated (non-final beats)"
+        ]
+      }
+    },
+    {
+      "id": "storyboard-cut-points-rendered",
+      "kind": "storyboard",
+      "idea": "a high school football player throws the winning pass",
+      "platform": "short",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "genre": "sports",
+        "aspect": "9:16",
+        "shots": 5,
+        "contains": [
+          "## Assets",
+          "C01",
+          "- Cut point:",
+          "cut at 50%",
+          "## Tail frame (action cut point)"
+        ]
+      }
+    },
+    {
+      "id": "storyboard-snapshots-rendered",
+      "kind": "storyboard",
+      "idea": "a swordsman in the rain",
+      "platform": "short",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "contains": [
+          "Snapshots: SNAP-00 -> SNAP-01",
+          "- Snapshot: SNAP-05"
+        ]
+      }
+    },
+    {
+      "id": "cinematic-snapshot-chain",
+      "kind": "cinematic",
+      "idea": "a swordsman in the rain",
+      "genre": "epic",
+      "expect": {
+        "lint_min": 16,
+        "contains": [
+          "SNAP-00",
+          "SNAP-01",
+          "SNAP-03"
+        ]
+      }
+    },
+    {
+      "id": "qc-checklist-clean",
+      "kind": "qc",
+      "idea": "a cat chef",
+      "seconds": 20,
+      "shots": 3,
+      "expect": {
+        "contains": [
+          "Frame QC",
+          "first_frame",
+          "SNAP-00",
+          "continuity"
+        ]
+      }
+    },
+    {
+      "id": "qc-reshoot-verdict",
+      "kind": "qc",
+      "idea": "a cat chef",
+      "seconds": 20,
+      "shots": 2,
+      "observations": {
+        "shots": {
+          "2": {
+            "last_frame": "fail"
+          }
+        }
+      },
+      "expect": {
+        "verdict": "regenerate_segment",
+        "reshoot_shots": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "qc-post-fix-verdict",
+      "kind": "qc",
+      "idea": "a cat chef",
+      "seconds": 20,
+      "shots": 2,
+      "observations": {
+        "shots": {
+          "1": {
+            "first_frame": "pass",
+            "last_frame": "pass",
+            "identity": "pass",
+            "guardrails": {
+              "verdict": "fail",
+              "note": "readable shop sign in the background"
+            },
+            "voiceover": "pass"
+          },
+          "2": {
+            "first_frame": "pass",
+            "last_frame": "pass",
+            "identity": "pass",
+            "continuity": "pass",
+            "guardrails": "pass",
+            "voiceover": "pass"
+          }
+        }
+      },
+      "expect": {
+        "verdict": "post_fix",
+        "reshoot_shots": []
+      }
+    },
+    {
+      "id": "subtitles-whisperx-regroup",
+      "kind": "subtitles",
+      "transcript": {
+        "language": "en",
+        "segments": [
+          {
+            "text": "Hello world.",
+            "start": 0.0,
+            "end": 1.0,
+            "speaker": "SPEAKER_00",
+            "words": [
+              {
+                "word": "Hello",
+                "start": 0.0,
+                "end": 0.4,
+                "score": 0.95,
+                "speaker": "SPEAKER_00"
+              },
+              {
+                "word": "world.",
+                "start": 0.5,
+                "end": 1.0,
+                "score": 0.9,
+                "speaker": "SPEAKER_00"
+              }
+            ]
+          },
+          {
+            "text": "Hi there.",
+            "start": 2.0,
+            "end": 3.0,
+            "speaker": "SPEAKER_01",
+            "words": [
+              {
+                "word": "Hi",
+                "start": 2.0,
+                "end": 2.3,
+                "score": 0.9,
+                "speaker": "SPEAKER_01"
+              },
+              {
+                "word": "there.",
+                "start": 2.4,
+                "end": 3.0,
+                "score": 0.9,
+                "speaker": "SPEAKER_01"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "source": "whisperx",
+        "cues": 2,
+        "texts": [
+          "Hello world.",
+          "Hi there."
+        ]
+      }
+    },
+    {
+      "id": "shotcard-lights-before-defects",
+      "kind": "shotcard",
+      "idea": "a swordsman in the rain",
+      "genre": "noir",
+      "expect": {
+        "genre": "noir",
+        "order": [
+          "[Character lock]",
+          "[Light list]",
+          "[Imperfection list]",
+          "[Blocking & performance]",
+          "[Style reference]"
+        ],
+        "contains": [
+          "Key light:",
+          "Point sources:",
+          "no other fill light"
+        ]
+      }
+    }
+  ],
+  "description": "PromptForge regression evals. Run: promptforge eval (or promptforge eval --file evals/cases.json). Each case asserts score ranges, required phrases or warning triggers against the real generators; CI runs the suite on every push.",
+  "version": 1
+}
