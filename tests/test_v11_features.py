@@ -92,7 +92,7 @@ def test_nonfinal_beats_carry_cut_points_final_beat_freezes():
     out = build_cinematic_prompt("a chase through a market", genre="epic")
     beats = [ln.strip() for ln in out.splitlines() if ln.strip().startswith(("0-", "3-", "7-"))]
     assert len(beats) == 3
-    assert "cut at 50%" in beats[0] and "cut at 50%" in beats[1]
+    assert "cut at 40% of the movement" in beats[0] and "cut at 35% of the movement" in beats[1]
     assert "final frame" in beats[2] and "cut at" not in beats[2]
 
 
@@ -110,11 +110,11 @@ def test_imperative_negatives_are_flagged():
 def test_missing_cut_points_are_flagged():
     text = build_cinematic_prompt("a quiet street", genre="healing")
     stripped = text.replace(
-        " Cut point: the establishing action is cut at 50%, mid-movement — "
+        " Cut point: the establishing action is cut at 40% of the movement, inside the 33-50% window — "
         "end snapshot SNAP-01 holds this exact state; the next beat opens "
         "from SNAP-01 at a different viewpoint and completes the action.", "")
     stripped = stripped.replace(
-        " Cut point: the action is cut at 50%, mid-gesture — "
+        " Cut point: the action is cut at 35% of the movement, mid-gesture — "
         "end snapshot SNAP-02 holds this exact state; the next beat opens "
         "from SNAP-02 at the answering viewpoint and completes it.", "")
     r = lint_prompt(stripped)
@@ -135,24 +135,30 @@ def test_every_shot_has_an_action_cut_point():
     board = make_storyboard("a boxer trains at dawn", 30, 5, "short")
     for s in board["shots"]:
         cp = s["cut_point"]
-        assert cp["progress_pct"] == 50 and cp["action"] and cp["resume_point"]
-    # non-final shots hand over to the next shot's camera
-    assert board["shots"][0]["cut_point"]["next_viewpoint"].startswith(board["shots"][1]["camera"])
-    assert board["shots"][0]["end_state"]["cut_progress_pct"] == 50
+        # v2 grammar: the cut lands inside the movement at 33-50%
+        assert 33 <= cp["progress_pct"] <= 50 and cp["action"] and cp["resume_point"]
+        assert 60 <= cp["action_overlap_pct"] <= 80
+    # non-final shots hand over to the next shot's viewpoint
+    nxt = board["shots"][1]
+    assert nxt["shot_size"] in ("EWS", "WS", "MWS", "MS", "MCU", "CU", "ECU")
+    from promptforge.core import SIZE_LABELS
+    assert SIZE_LABELS[nxt["shot_size"]] in board["shots"][0]["cut_point"]["next_viewpoint"]
+    s0 = board["shots"][0]
+    assert s0["end_state"]["cut_progress_pct"] == s0["cut_point"]["progress_pct"]
 
 
 def test_tail_frame_is_the_last_shots_cut_point():
     board = make_storyboard("a boxer trains at dawn", 30, 5, "short")
     tf = board["tail_frame"]
     last = board["shots"][-1]["cut_point"]
-    assert tf["action"] == last["action"] and tf["progress_pct"] == 50
-    assert "action cut point" in tf["description"] and "50%" in tf["description"]
+    assert tf["action"] == last["action"] and tf["progress_pct"] == last["progress_pct"]
+    assert "action cut point" in tf["description"] and f"{last['progress_pct']}%" in tf["description"]
 
 
 def test_storyboard_markdown_renders_assets_and_cut_points():
     md = to_markdown(make_storyboard("a detective in the rain", 25, 5, "short"))
     assert "## Assets" in md and "C01 (character)" in md
-    assert "- Cut point:" in md and "cut at 50%" in md
+    assert "- Cut point:" in md and "of the movement (33-50% window" in md
     assert "## Tail frame (action cut point)" in md
 
 
@@ -168,8 +174,9 @@ def test_batch_continuity_is_generated_from_cut_fields(tmp_path):
     assert second["continued_from_tail_frame"] is True
     board2 = json.loads((tmp_path / "out" / f"{second['slug']}.json").read_text(encoding="utf-8"))
     opening = board2["continuity"]["from_tail_frame"]
-    assert "resumes at 50%" in opening and "open mid-action" in opening
-    assert board2["continuity"]["cut_point"]["progress_pct"] == 50
+    pct = board2["continuity"]["cut_point"]["progress_pct"]
+    assert 33 <= pct <= 50
+    assert f"resumes at {pct}%" in opening and "open mid-action" in opening
     md2 = (tmp_path / "out" / f"{second['slug']}.md").read_text(encoding="utf-8")
     assert "Continued from previous tail frame" in md2
 
