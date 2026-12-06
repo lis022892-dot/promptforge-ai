@@ -240,7 +240,7 @@ python -m pytest tests/ -q
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md). Current version: **0.9.1**.
+See [CHANGELOG.md](CHANGELOG.md). Current version: **1.0.0**.
 
 ## License
 

@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.0 — 2026-12-06
+
+The 1.0 milestone: the same local-first, zero-dependency toolkit,
+now formally published and distribution-ready.
+
+- **On PyPI** — `pip install promptforge-video` (distribution renamed in v0.9.1 because `promptforge-ai` was taken by an unrelated project; the GitHub repo, the `promptforge` import package and the `promptforge` command are unchanged). Releases publish automatically via Trusted Publishing (OIDC, no stored tokens) from the GitHub Release workflow.
+- **MCP Registry ready** — `server.json` migrated to the current 2025-12-11 schema and validated with the official `mcp-publisher` (`server.json is valid`); the README carries the `mcp-name: io.github.lis022892-dot/promptforge` ownership marker the registry verifies against the published PyPI README. Submission itself is the maintainer step that follows this release (it must run against the 1.0.0 package, whose README carries the marker).
+- **Model dialect layer, 4 targets** — Seedance, Kling, Veo and Sora rule packs as data files; `cinematic`/`storyboard --model-target` warns (never silently rewrites) on duration, aspect, character-limit and negative-field violations.
+- **15 genre packs + camera anchor cards as data** — genres (epic … sports) and the four camera anchors live in `src/promptforge/data/` with index files and byte-pinned tests; adding one is a file + index entry, no code change.
+- **Batch / project-file mode** — one JSON or Markdown manifest in, a folder of storyboards (+ optional cinematic prompts, index page and summary) out, with a per-item failure policy.
+- **Evals + failure library** — 31 declarative eval cases run in CI (`promptforge eval`), and `docs/failure-cases.md` documents six real failure modes whose quoted scores are recomputed by tests so they cannot drift.
+- **Bilingual docs** — English README plus a full Chinese version (`README.zh.md`), audited against the shipped CLI.
+- **Security posture** — a full-repo audit (2026-12-05) found 0 high / 0 medium issues: zero runtime dependencies, a single network egress point (the provider layer, official endpoints only, keys read only from environment variables and scrubbed from error messages), no command execution, no telemetry. See `docs/V1.0-CHECKLIST.md` for the release-standard self-audit.
+- **Honest status note** — the Grok for Builders application (submitted 2026-12-05) is still under review with no outcome at the time of this release; nothing in 1.0 depends on it.
+
 ## 0.9.1 — 2026-12-05
 
 Distribution rename only — no functional changes.

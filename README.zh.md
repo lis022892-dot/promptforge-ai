@@ -134,7 +134,7 @@ python -m pytest tests/ -q
 
 ## 更新日志
 
-见 [CHANGELOG.md](CHANGELOG.md)。当前版本：**0.9.1**。
+见 [CHANGELOG.md](CHANGELOG.md)。当前版本：**1.0.0**。
 
 ## 许可证
 
