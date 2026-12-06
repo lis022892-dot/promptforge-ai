@@ -294,7 +294,14 @@ def validate_snapshot_chain(board: dict) -> list[str]:
         if end_id in seen_ends:
             problems.append(f"shot {i + 1}: end snapshot {end_id} is not unique")
         seen_ends.add(end_id)
-        expected_end = f"SNAP-{i + 1:02d}"
+        # A continuation segment numbers its snapshots from the previous
+        # segment's tail (SNAP-03 -> SNAP-06), declared via
+        # continuity.from_snapshot_id; standalone boards start at 0.
+        offset = 0
+        ext = board.get("continuity", {}).get("from_snapshot_id", "")
+        if isinstance(ext, str) and ext.startswith("SNAP-") and ext[5:].isdigit():
+            offset = int(ext[5:])
+        expected_end = f"SNAP-{offset + i + 1:02d}"
         if end_id != expected_end:
             problems.append(f"shot {i + 1}: end snapshot is {end_id}, expected {expected_end}")
         if i == 0:
@@ -768,14 +775,158 @@ def validate_storyboard_grammar(board: dict) -> list[str]:
     return problems
 
 
-def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform: str = "short") -> dict:
+
+def _first_transition(cont: dict) -> dict:
+    """How a continuation segment enters: a J-cut on the resumed action
+    (sound leads, the motion carries the eye across the segment seam),
+    or a dissolve when time has passed between segments."""
+    if cont.get("time_skip"):
+        return {"type": "dissolve", "audio_offset_s": 0.0, "duration_s": 0.8,
+                "note": "time has passed since the previous segment — the dissolve says so; geography re-established in this shot"}
+    return {"type": "j_cut", "audio_offset_s": 0.5,
+            "note": "the previous segment's action resumes at its cut point; sound arrives 0.5s before picture so the segment seam hides inside the motion"}
+
+
+# Deterministic continuation ideas per genre: three next beats that grow
+# out of the genre's situation instead of restarting the film.
+CONTINUATION_SUGGESTIONS = {
+    "healing": ["they stop at a small café and share something warm",
+                "the light turns golden as they reach the pier",
+                "a small kindness passes between them without words"],
+    "comedy": ["the small absurdity escapes into the street",
+               "a bystander joins in and makes it worse",
+               "the original plan finally works — backwards"],
+    "epic": ["the opponent answers with a move of their own",
+             "the ground itself becomes part of the fight",
+             "a held breath before the decisive exchange"],
+    "romance": ["their hands almost touch, then do",
+                "they walk the last stretch side by side",
+                "one of them says the small true thing"],
+    "product": ["hands put the product to its real test",
+                "the detail nobody notices until it matters",
+                "the finished result in its natural place"],
+    "education": ["the step where most people go wrong",
+                  "the result appears and gets checked",
+                  "the same method applied to a harder case"],
+    "travel": ["the place reveals its quiet corner",
+               "a local detail changes the plan",
+               "the view that makes the trip make sense"],
+    "horror": ["the wrong detail moves closer",
+               "the safe place stops being safe",
+               "silence, then the smallest possible sound"],
+    "kids": ["the discovery gets a friend",
+             "a tiny problem only small hands can fix",
+             "the world turns out bigger and kinder"],
+    "tech": ["the tool handles the messy real case",
+             "the before/after side by side",
+             "the feature nobody expected to need"],
+    "noir": ["a figure watches from the far side of the street",
+             "the clue points somewhere worse",
+             "rain, a doorway, a decision"],
+    "cyberpunk": ["the signal resolves into a face",
+                  "the city answers back",
+                  "one quiet human moment inside the noise"],
+    "documentary": ["the work continues into its next hour",
+                    "weather changes the terms",
+                    "the subject notices the camera, briefly"],
+    "food": ["the first taste, judged honestly",
+             "the dish meets the table it was made for",
+             "the cook's own small reward"],
+    "sports": ["the resistance finds its rhythm",
+               "the turning point nobody saw coming",
+               "the final effort, everything spent"],
+    "general": ["the action finds its consequence",
+                "a second character changes the stakes",
+                "the quiet moment after the effort"],
+}
+
+
+def continuation_suggestions(board: dict) -> list[str]:
+    """Three next-line ideas for continuing this board's film."""
+    return list(CONTINUATION_SUGGESTIONS.get(board.get("genre", "general"),
+                                             CONTINUATION_SUGGESTIONS["general"]))
+
+
+def make_continuation(prev_board: dict, idea: str, total_seconds: int = 15,
+                      shots: int = 3, platform: str | None = None,
+                      time_skip: bool = False) -> dict:
+    """Build the next segment of a film from a previous board.
+
+    Context connection, concretely: the new segment's first shot starts
+    from the previous segment's final end_state verbatim, resumes the
+    tail frame's cut action at its recorded percentage from a new
+    viewpoint, continues the SNAP numbering, and inherits the assets,
+    axis, travel direction and genre — so segments stitch into one
+    film instead of restarting every ten seconds."""
+    prev_shots = prev_board.get("shots") or []
+    if not prev_shots:
+        raise ValueError("previous board has no shots to continue from")
+    tail = prev_board.get("tail_frame") or {}
+    last = prev_shots[-1]
+    tail_snap = tail.get("snapshot_id") or last.get("end_snapshot_id", "SNAP-00")
+    offset = int(tail_snap[5:]) if tail_snap.startswith("SNAP-") and tail_snap[5:].isdigit() else len(prev_shots)
+    segment_index = int(prev_board.get("continuity", {}).get("segment_index", 1)) + 1
+    cont = {
+        "genre": prev_board.get("genre"),
+        "assets": prev_board.get("assets"),
+        "axis": prev_board.get("axis"),
+        "start_state": last.get("end_state"),
+        "snap_offset": offset,
+        "resume_action": tail.get("action") or last.get("cut_point", {}).get("action", ""),
+        "resume_pct": tail.get("progress_pct") or last.get("cut_point", {}).get("progress_pct", 40),
+        "from_tail_frame": tail.get("description", ""),
+        "segment_index": segment_index,
+        "time_skip": time_skip,
+    }
+    board = make_storyboard(idea, total_seconds=total_seconds, shots=shots,
+                            platform=platform or prev_board.get("platform", "short"),
+                            _continuation=cont)
+    board["grammar"]["continuation_problems"] = validate_continuation(prev_board, board)
+    return board
+
+
+def validate_continuation(prev_board: dict, board: dict) -> list[str]:
+    """The cross-segment contract: state, snapshots, axis and assets
+    must carry over the seam unchanged; only the viewpoint and the
+    story beat move forward."""
+    problems: list[str] = []
+    prev_shots = prev_board.get("shots") or []
+    shots = board.get("shots") or []
+    if not prev_shots or not shots:
+        return ["continuation needs shots on both sides of the seam"]
+    if shots[0].get("start_state") != prev_shots[-1].get("end_state"):
+        problems.append("segment seam: first start_state does not equal the "
+                        "previous segment's final end_state — the motion chain breaks between segments")
+    tail_snap = (prev_board.get("tail_frame") or {}).get("snapshot_id") or prev_shots[-1].get("end_snapshot_id")
+    if shots[0].get("start_snapshot_id") != tail_snap:
+        problems.append(f"segment seam: first shot starts at {shots[0].get('start_snapshot_id')}, "
+                        f"previous segment ended at {tail_snap}")
+    if prev_board.get("axis") and board.get("axis") != prev_board.get("axis"):
+        problems.append("segment seam: axis changed between segments — screen direction would flip")
+    prev_assets = [a.get("id") for a in prev_board.get("assets", [])]
+    assets = [a.get("id") for a in board.get("assets", [])]
+    if prev_assets and assets != prev_assets:
+        problems.append(f"segment seam: assets changed {prev_assets} -> {assets} — identity locks must carry over")
+    problems += validate_snapshot_chain(board)
+    problems += validate_state_chain(board)
+    return problems
+
+
+def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform: str = "short",
+                    _continuation: dict | None = None) -> dict:
     if not (5 <= total_seconds <= 600):
         raise ValueError("total_seconds must be between 5 and 600")
     if not (1 <= shots <= 10):
         raise ValueError("shots must be between 1 and 10")
     if platform not in PLATFORMS:
         raise ValueError(f"platform must be one of {sorted(PLATFORMS)}")
-    genre_name, g = detect_genre(idea)
+    cont = _continuation or {}
+    if cont.get("genre") in GENRES:
+        genre_name = cont["genre"]
+        g = GENRES[genre_name]
+    else:
+        genre_name, g = detect_genre(idea)
+    snap_offset = int(cont.get("snap_offset", 0))
     subject = split_subject(idea)
     short_subject = _truncate_words(subject, 60)
     plat = PLATFORMS[platform]
@@ -786,7 +937,7 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
     # once and referenced by every shot, so a multi-segment project
     # talks about the same assets in every file. C01 is the same id the
     # character sheet locks (character.py, token @C01).
-    assets = [
+    assets = cont.get("assets") or [
         {"id": "C01", "type": "character", "label": subject},
         {"id": "S01", "type": "scene", "label": f"{genre_name} setting — {g['style']}"},
         {"id": "P01", "type": "prop", "label": f"signature prop introduced in the hook beat, tied to: {short_subject}"},
@@ -794,7 +945,7 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
     # Axis declaration (grammar v2): the scene's geography contract. Every
     # shot inherits it, so independently generated segments cannot flip
     # left/right — the most common AI stitch failure.
-    axis = {
+    axis = cont.get("axis") or {
         "camera_side": "one side of the action axis for the whole scene (180-degree rule)",
         "screen_positions": {"C01": "frame-left, moving toward frame-right"},
         "travel_direction": "left to right",
@@ -863,7 +1014,10 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
             "resume_point": resume,
         }
         end_state = _end_state(beat, i, pct)
-        start_state = _opening_state() if i == 0 else dict(prev_end_state)
+        if i == 0 and cont.get("start_state"):
+            start_state = dict(cont["start_state"])
+        else:
+            start_state = _opening_state() if i == 0 else dict(prev_end_state)
         is_beauty = i == peak_index
         is_insert = beat == "Detail"
         is_reaction = beat == "Reaction"
@@ -885,7 +1039,11 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
         # The prompt carries the seam contract: outgoing shots must not
         # complete the action; incoming shots open with it in progress.
         seam_clause = ""
-        if i > 0:
+        if i == 0 and cont.get("resume_action"):
+            seam_clause += (f" Opens mid-action: {cont['resume_action']} resumes at "
+                            f"{cont.get('resume_pct', 40)}% from this viewpoint and completes here — "
+                            "same posture, same momentum, same breath as the previous segment's final frame.")
+        elif i > 0:
             seam_clause += f" Opens with {action} already in progress — no restart, no neutral pose."
         if i < shots - 1:
             seam_clause += f" The shot ends mid-action: {action} continues past the cut, unfinished."
@@ -911,8 +1069,8 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
                 start_state=start_state,
                 end_state=end_state,
                 cut_point=cut_point,
-                start_snapshot_id=f"SNAP-{i:02d}",
-                end_snapshot_id=f"SNAP-{i + 1:02d}",
+                start_snapshot_id=f"SNAP-{snap_offset + i:02d}",
+                end_snapshot_id=f"SNAP-{snap_offset + i + 1:02d}",
                 shot_size=size,
                 size_band=band,
                 camera_angle_deg=az,
@@ -920,9 +1078,9 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
                 screen_direction=screen_direction,
                 eyeline=eyeline,
                 cut_reason=BEAT_CUT_REASONS[beat],
-                transition_in=_transition_for(beat, i, prev_beat),
+                transition_in=_first_transition(cont) if i == 0 and cont else _transition_for(beat, i, prev_beat),
                 energy=energy,
-                verb_task=action,
+                verb_task=(cont["resume_action"] if i == 0 and cont.get("resume_action") else action),
                 rhythm=BEAT_RHYTHM[beat],
                 move_spec=dict(BEAT_MOVE_SPECS[beat]),
                 is_beauty_closeup=is_beauty,
@@ -969,6 +1127,19 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
         "tail_frame": tail_frame,
         "shots": [asdict(s) for s in out],
     }
+    if cont:
+        board["continuity"] = {
+            "continued_from_tail_frame": True,
+            "from_tail_frame": cont.get("from_tail_frame", ""),
+            "from_snapshot_id": f"SNAP-{snap_offset:02d}",
+            "segment_index": int(cont.get("segment_index", 2)),
+            "resume_action": cont.get("resume_action", ""),
+            "resume_pct": cont.get("resume_pct", 40),
+            "time_skip": bool(cont.get("time_skip", False)),
+            "inherited": ["assets C01/S01/P01", "axis + travel direction",
+                          "end state of the previous segment (verbatim)",
+                          "genre + style"],
+        }
     board["grammar"] = {
         "version": "storyboard-grammar v2",
         "problems": validate_storyboard_grammar(board),
