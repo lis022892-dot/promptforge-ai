@@ -1,9 +1,9 @@
 ---
 name: promptforge
-description: Builds AI short-video storyboards, five-stage cinematic prompts, character consistency sheets and HTML preview pages from one-line ideas, validates prompts against Seedance/Kling model limits, and safety-checks other Agent Skills before installation. Use when the user wants a video storyboard or shot list, a film-grade video prompt, a prompt scored or fixed, a character sheet, or a safety report on a skill folder.
+description: Builds AI short-video storyboards, five-stage cinematic prompts, compositor shot-card prompts, character consistency sheets and HTML preview/share-card pages from one-line ideas, validates prompts against Seedance/Kling model limits, and safety-checks other Agent Skills before installation. Use when the user wants a video storyboard or shot list, a film-grade video prompt, a shot that must look photographed not rendered, a prompt scored or fixed, a character sheet, or a safety report on a skill folder.
 license: MIT
 metadata:
-  version: 1.1.0
+  version: 1.3.0
   homepage: https://github.com/lis022892-dot/promptforge-ai
 ---
 
@@ -22,13 +22,16 @@ from a checkout of the repository.
 |---|---|
 | A shot-by-shot plan for a video | `promptforge storyboard "<idea>" --seconds 25 --shots 5` |
 | A whole series of videos at once | `promptforge batch project.json -o out/ --cinematic` (JSON or Markdown manifest; per-item storyboards + index page) |
-| One polished prompt to paste into a video model | `promptforge cinematic "<idea>" --genre epic --camera imax --self-check` |
+| One polished prompt to paste into a video model | `promptforge cinematic "<idea>" --genre epic --camera imax --self-check` (add `--variant pov|talking-head`, `--dialogue "line"`, `--character "..."` as needed) |
 | A structured JSON prompt (Veo-style workflows) | `promptforge cinematic "<idea>" --format json` (add `--shot N` for a single shot only) |
 | A prompt checked / rescued | `promptforge lint-prompt <file>` / `promptforge fix-prompt "<naive prompt>"` |
 | Storyboard vs cinematic, side by side | `promptforge compare "<idea>"` |
 | A character that must not drift between shots | `promptforge character "<name>" "<appearance>" "<outfit>"` |
-| A shareable storyboard page | `promptforge preview "<idea>" -o board.html` |
+| A shareable storyboard page | `promptforge preview "<idea>" -o board.html` (add `--share-card` for the 1200×630 poster version) |
+| One shot that must look photographed, not rendered | `promptforge shotcard "<idea>" --genre noir` (character lock → light list → imperfection list → blocking; `--quickref` maps an effect to the light to place first) |
 | To vet a skill before installing it | `promptforge check-skill <folder>` (add `--full` for score + issues + a fix per issue in one output) |
+| Generated clips checked against the plan | `promptforge qc board.json` for the per-shot snapshot checklist; add `--observations obs.json` to score it into a four-level verdict (ready / post_fix / regenerate_segment / reject), `--case-card case.md` to file the experiment |
+| Subtitle cues from a timed transcript | `promptforge subtitles transcript.json` (WhisperX / Whisper word JSON / segment JSON → SRT; `--format json` keeps word timings) |
 
 ## Key options
 
@@ -61,15 +64,41 @@ from a checkout of the repository.
 If the PromptForge MCP server is configured in the host, the same work
 is available as tools: `make_storyboard`, `storyboard_srt`,
 `make_character_sheet`, `check_skill`, `preview_storyboard`,
-`fix_prompt`. Use the tools when present; use the CLI otherwise.
+`fix_prompt`, `qc_storyboard`, `make_subtitles`, `make_shot_card`,
+`share_card`. Use the tools when
+present; use the CLI otherwise.
+
+## References (load on demand)
+
+- [references/continuity-and-qc.md](references/continuity-and-qc.md) —
+  the asset/state/snapshot contract, how to frame-check generated
+  clips, and the reshoot rules. Load when stitching clips or
+  running QC.
+- [references/subtitles.md](references/subtitles.md) — the
+  WhisperX/Whisper JSON contract, regrouping rules and cut-point
+  snapping. Load when turning a timed transcript into cues.
+- [references/cases/INDEX.md](references/cases/INDEX.md) — the
+  experiment case library: dated cards of what actually happened in
+  generation (including failures), each feeding lessons back into
+  restrictions and lint. Load before repeating a setup that failed
+  before; file a new card after every QC-scored generation.
 
 ## Working rules
+
+Rule strength in this skill: **MUST** = hard gate, do not proceed
+past a violation; **SHOULD** = strong default, deviate only with a
+stated reason; **MAY** = optional.
 
 - Treat `check-skill` output as a gate: a score below 60 or any
   `error`-level issue means do not install that skill until the user has
   seen the report.
-- `lint-prompt` scores out of 15; below 12, offer `fix-prompt` instead of
+- `lint-prompt` scores out of 16; below 13, offer `fix-prompt` instead of
   hand-editing the prompt.
+- Frame QC verdicts are strict: an unfilled check is `unchecked`,
+  never a pass. Regenerate only the shots the QC report lists under
+  `regenerate_segment`; `post_fix` shots are repaired in post, not
+  regenerated. MUST file a case card (`--case-card`) for every
+  QC-scored generation — failures included, especially failures.
 - Generated prompts use original characters only and carry a
   no-readable-text guardrail by design — do not strip it.
 - All commands are deterministic offline except a provider call the

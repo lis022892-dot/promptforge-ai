@@ -111,10 +111,12 @@ def test_missing_cut_points_are_flagged():
     text = build_cinematic_prompt("a quiet street", genre="healing")
     stripped = text.replace(
         " Cut point: the establishing action is cut at 50%, mid-movement — "
-        "the next beat opens from a different viewpoint and completes the action.", "")
+        "end snapshot SNAP-01 holds this exact state; the next beat opens "
+        "from SNAP-01 at a different viewpoint and completes the action.", "")
     stripped = stripped.replace(
         " Cut point: the action is cut at 50%, mid-gesture — "
-        "the next beat opens from the answering viewpoint and completes it.", "")
+        "end snapshot SNAP-02 holds this exact state; the next beat opens "
+        "from SNAP-02 at the answering viewpoint and completes it.", "")
     r = lint_prompt(stripped)
     assert "action cut points stated (non-final beats)" in r["missing"]
 

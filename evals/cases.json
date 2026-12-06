@@ -436,6 +436,184 @@
           "## Tail frame (action cut point)"
         ]
       }
+    },
+    {
+      "id": "storyboard-snapshots-rendered",
+      "kind": "storyboard",
+      "idea": "a swordsman in the rain",
+      "platform": "short",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "contains": [
+          "Snapshots: SNAP-00 -> SNAP-01",
+          "- Snapshot: SNAP-05"
+        ]
+      }
+    },
+    {
+      "id": "cinematic-snapshot-chain",
+      "kind": "cinematic",
+      "idea": "a swordsman in the rain",
+      "genre": "epic",
+      "expect": {
+        "lint_min": 16,
+        "contains": [
+          "SNAP-00",
+          "SNAP-01",
+          "SNAP-03"
+        ]
+      }
+    },
+    {
+      "id": "qc-checklist-clean",
+      "kind": "qc",
+      "idea": "a cat chef",
+      "seconds": 20,
+      "shots": 3,
+      "expect": {
+        "contains": [
+          "Frame QC",
+          "first_frame",
+          "SNAP-00",
+          "continuity"
+        ]
+      }
+    },
+    {
+      "id": "qc-reshoot-verdict",
+      "kind": "qc",
+      "idea": "a cat chef",
+      "seconds": 20,
+      "shots": 2,
+      "observations": {
+        "shots": {
+          "2": {
+            "last_frame": "fail"
+          }
+        }
+      },
+      "expect": {
+        "verdict": "regenerate_segment",
+        "reshoot_shots": [
+          2
+        ]
+      }
+    },
+    {
+      "id": "qc-post-fix-verdict",
+      "kind": "qc",
+      "idea": "a cat chef",
+      "seconds": 20,
+      "shots": 2,
+      "observations": {
+        "shots": {
+          "1": {
+            "first_frame": "pass",
+            "last_frame": "pass",
+            "identity": "pass",
+            "guardrails": {
+              "verdict": "fail",
+              "note": "readable shop sign in the background"
+            },
+            "voiceover": "pass"
+          },
+          "2": {
+            "first_frame": "pass",
+            "last_frame": "pass",
+            "identity": "pass",
+            "continuity": "pass",
+            "guardrails": "pass",
+            "voiceover": "pass"
+          }
+        }
+      },
+      "expect": {
+        "verdict": "post_fix",
+        "reshoot_shots": []
+      }
+    },
+    {
+      "id": "subtitles-whisperx-regroup",
+      "kind": "subtitles",
+      "transcript": {
+        "language": "en",
+        "segments": [
+          {
+            "text": "Hello world.",
+            "start": 0.0,
+            "end": 1.0,
+            "speaker": "SPEAKER_00",
+            "words": [
+              {
+                "word": "Hello",
+                "start": 0.0,
+                "end": 0.4,
+                "score": 0.95,
+                "speaker": "SPEAKER_00"
+              },
+              {
+                "word": "world.",
+                "start": 0.5,
+                "end": 1.0,
+                "score": 0.9,
+                "speaker": "SPEAKER_00"
+              }
+            ]
+          },
+          {
+            "text": "Hi there.",
+            "start": 2.0,
+            "end": 3.0,
+            "speaker": "SPEAKER_01",
+            "words": [
+              {
+                "word": "Hi",
+                "start": 2.0,
+                "end": 2.3,
+                "score": 0.9,
+                "speaker": "SPEAKER_01"
+              },
+              {
+                "word": "there.",
+                "start": 2.4,
+                "end": 3.0,
+                "score": 0.9,
+                "speaker": "SPEAKER_01"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "source": "whisperx",
+        "cues": 2,
+        "texts": [
+          "Hello world.",
+          "Hi there."
+        ]
+      }
+    },
+    {
+      "id": "shotcard-lights-before-defects",
+      "kind": "shotcard",
+      "idea": "a swordsman in the rain",
+      "genre": "noir",
+      "expect": {
+        "genre": "noir",
+        "order": [
+          "[Character lock]",
+          "[Light list]",
+          "[Imperfection list]",
+          "[Blocking & performance]",
+          "[Style reference]"
+        ],
+        "contains": [
+          "Key light:",
+          "Point sources:",
+          "no other fill light"
+        ]
+      }
     }
   ],
   "description": "PromptForge regression evals. Run: promptforge eval (or promptforge eval --file evals/cases.json). Each case asserts score ranges, required phrases or warning triggers against the real generators; CI runs the suite on every push.",

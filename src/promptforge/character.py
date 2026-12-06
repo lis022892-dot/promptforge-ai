@@ -111,6 +111,20 @@ def make_character_sheet(name: str, appearance: str, outfit: str, palette: str =
             "token": TOKEN,
             "inherit": inherit,
             "do_not_inherit": list(DO_NOT_INHERIT),
+            # Reference scope (v1.3): the same inherit/exclude split as
+            # an explicit scope declaration for image-reference
+            # generation — say what the reference donates and what it
+            # must not, so the model stops copying its background,
+            # pose and framing along with the face. Structure follows
+            # the reference-scope practice of
+            # masonmosen/muse-video-prompt-skill (MIT).
+            "ref_scope": {
+                "inherit_from_reference": ["identity and face", "hairstyle", "outfit", "colour palette"],
+                "exclude_from_reference": ["background and location", "pose and body position",
+                                           "composition and framing", "lighting and colour grade",
+                                           "text, logos and watermarks"],
+                "filename_rule": "reference image filenames must be ASCII only",
+            },
             "cross_shot": CROSS_SHOT_CLAUSE,
             "action_signature": signature,
         },
@@ -136,6 +150,11 @@ def character_to_markdown(sheet: dict) -> str:
     lines += [f"- {i}" for i in lock["inherit"]]
     lines += ["", "### Do not inherit — the reference must not donate these"]
     lines += [f"- {i}" for i in lock["do_not_inherit"]]
+    scope = lock["ref_scope"]
+    lines += ["", "### Reference scope — what a reference image may donate",
+              f"- Inherit from reference: {', '.join(scope['inherit_from_reference'])}",
+              f"- Exclude from reference: {', '.join(scope['exclude_from_reference'])}",
+              f"- Filename rule: {scope['filename_rule']}"]
     lines += ["", f"- {lock['cross_shot']}", "", "## Action signature — the same way of moving in every shot"]
     lines += [f"- {k.replace('_', ' ')}: {v}" for k, v in sheet["action_signature"].items()]
     lines += ["", "## Lock prompt (paste into every shot)", f"`{sheet['consistency_lock_prompt']}`", "", "## Turnaround prompts"]

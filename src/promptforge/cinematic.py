@@ -116,32 +116,62 @@ def _beats(duration: int, pack: tuple[str, str, str, str, str], idea: str) -> li
     # and the next beat opens from a different viewpoint and completes
     # it — the join reads as one continuous motion. Only the final
     # beat resolves and freezes.
+    # Snapshot chain (v1.3): every beat boundary is a named snapshot
+    # (SNAP-00 opening, SNAP-01 / SNAP-02 cut points, SNAP-03 final
+    # frame) so each generated segment can be frame-checked against
+    # the exact state it must start and end on — the same ids the
+    # storyboard and `promptforge qc` use.
     return [
-        f"{s0}-{e0}s: {idea} — establish the scene and the character in one clear image; "
+        f"{s0}-{e0}s: Start snapshot SNAP-00 (alive at rest, already breathing). "
+        f"{idea} — establish the scene and the character in one clear image; "
         f"small true details visible: {flaws}. "
         "Cut point: the establishing action is cut at 50%, mid-movement — "
-        "the next beat opens from a different viewpoint and completes the action.",
-        f"{s1}-{e1}s: Start state: continuous — the establishing action resumes at 50% "
+        "end snapshot SNAP-01 holds this exact state; the next beat opens "
+        "from SNAP-01 at a different viewpoint and completes the action.",
+        f"{s1}-{e1}s: Start state: continuous from SNAP-01 — the establishing action resumes at 50% "
         "from a closer viewpoint, same posture, same momentum, same breath. "
         f"{mid}; the physical world reacts (fabric, water, dust, light) in believable ways. "
         "Cut point: the action is cut at 50%, mid-gesture — "
-        "the next beat opens from the answering viewpoint and completes it.",
-        f"{s2}-{e2}s: Start state: the action completes from the answering viewpoint, "
+        "end snapshot SNAP-02 holds this exact state; the next beat opens "
+        "from SNAP-02 at the answering viewpoint and completes it.",
+        f"{s2}-{e2}s: Start state: continuous from SNAP-02 — the action completes from the answering viewpoint, "
         "then resolves and settles into its end state. Ending: no dialogue, "
-        f"no explosion, no light burst — {ending}; the camera holds on the final frame.",
+        f"no explosion, no light burst — {ending}; the camera holds on the final frame, "
+        "end snapshot SNAP-03.",
     ]
 
 
+VARIANTS = ("none", "pov", "talking-head")
+
+
 def _parts(idea: str, genre: str, duration: int, aspect: str,
-           camera: str, character: str | None) -> dict:
+           camera: str, character: str | None,
+           variant: str = "none", dialogue: list[str] | None = None) -> dict:
     """All the pieces of a cinematic prompt, shared by the text and
-    JSON renderings so the two formats can never drift apart."""
+    JSON renderings so the two formats can never drift apart.
+
+    Variants (v1.3, structure learned from the six-part template's
+    POV / talking-head variants): ``pov`` locks strict first-person
+    (the person never appears except hands/forearms at the frame
+    edge — stated as a hard constraint, weak wording gets ignored);
+    ``talking-head`` frames the subject facing the lens with
+    lip-sync dialogue and no visible camera/phone."""
+    if variant not in VARIANTS:
+        raise ValueError(f"variant must be one of {VARIANTS}, got {variant!r}")
     pack = GENRE_PACKS.get(genre, DEFAULT_PACK)
     tags, flaws, _, _, exclusions = pack
     if character:
         who = (f"@C01 identity lock — {character}; the same face must survive head turns, "
                "looking down, speaking and a hand passing near the face; "
                "restate @C01 in every beat")
+    elif variant == "pov":
+        who = ("the unseen first-person protagonist — only hands or forearms "
+               "may enter the frame edge; the person's face, shoulders and "
+               "body never appear")
+    elif variant == "talking-head":
+        who = ("the character described in the idea, facing the camera and "
+               "speaking to the lens; not a selfie — no camera or phone "
+               "visible in frame")
     elif genre in _BEAUTY_GENRES:
         # v1.2 skin rule: pleasant genres get clean modelling. Skin-flaw
         # wording ("visible pores") is amplified by generators into
@@ -169,9 +199,20 @@ def _parts(idea: str, genre: str, duration: int, aspect: str,
         "grade": ("Low-saturation film grade, fine film grain, "
                   "motivated practical lighting."),
         "colour_palette": _COLOUR_PALETTE,
-        "camera_motion": ("one single continuous shot, handheld — extremely subtle, "
-                          "breath-like camera float throughout; one slow move only, "
-                          "no fast pans"),
+        "variant": variant,
+        "dialogue_lines": list(dialogue or []),
+        "reference_scope": ("Reference scope: identity, outfit and hairstyle only — "
+                            "ignore the reference image's background, pose, "
+                            "composition and lighting; reference filenames "
+                            "ASCII only" if character else None),
+        "camera_motion": (
+            "one single continuous shot, handheld first-person POV — the "
+            "camera is the protagonist's eyes; natural head-height movement, "
+            "breath-like float, one slow move only, no fast pans"
+            if variant == "pov" else
+            "one single continuous shot, handheld — extremely subtle, "
+            "breath-like camera float throughout; one slow move only, "
+            "no fast pans"),
         "camera_imperfections": _CAMERA_IMPERFECTIONS,
         "beats": _beats(duration, pack, idea),
         "beat_ranges": [f"{s}-{e}s" for s, e in _beat_ranges(duration)],
@@ -186,8 +227,17 @@ def _parts(idea: str, genre: str, duration: int, aspect: str,
 def build_cinematic_prompt(idea: str, genre: str = "epic", duration: int = 10,
                            aspect: str = "16:9", camera: str = "imax",
                            character: str | None = None,
-                           shot: int | None = None) -> str:
-    p = _parts(idea, genre, duration, aspect, camera, character)
+                           shot: int | None = None,
+                           variant: str = "none",
+                           dialogue: list[str] | None = None) -> str:
+    p = _parts(idea, genre, duration, aspect, camera, character,
+               variant=variant, dialogue=dialogue)
+    extra: list[str] = []
+    if p["reference_scope"]:
+        extra.append(f"{p['reference_scope']}.")
+    if p["dialogue_lines"]:
+        quoted = " ".join(f'"{line}"' for line in p["dialogue_lines"])
+        extra.append(f"Dialogue (lip-sync, natural delivery): {quoted}")
     if shot is not None:
         if not 1 <= shot <= len(p["beats"]):
             raise ValueError(f"shot must be between 1 and {len(p['beats'])}, got {shot}")
@@ -196,6 +246,7 @@ def build_cinematic_prompt(idea: str, genre: str = "epic", duration: int = 10,
             f"Core theme: {p['tags']}.",
             f"Character & scene: {p['who']}. Small true details kept: {p['flaws']}. "
             f"{p['scene']}",
+            *extra,
             f"Atmosphere & quality: {p['camera_anchor']}. {p['grade']}",
             f"Colour palette: {p['colour_palette']}.",
             f"Camera rules: {p['camera_motion']}. "
@@ -216,6 +267,7 @@ def build_cinematic_prompt(idea: str, genre: str = "epic", duration: int = 10,
         f"Core theme: {p['tags']}.",
         f"Character & scene: {p['who']}. Small true details kept: {p['flaws']}. "
         f"{p['scene']}",
+        *extra,
         f"Atmosphere & quality: {p['camera_anchor']}. {p['grade']}",
         f"Colour palette: {p['colour_palette']}.",
         f"Camera rules: {p['camera_motion']}. "
@@ -237,16 +289,21 @@ def build_cinematic_prompt(idea: str, genre: str = "epic", duration: int = 10,
 def build_cinematic_json(idea: str, genre: str = "epic", duration: int = 10,
                          aspect: str = "16:9", camera: str = "imax",
                          character: str | None = None,
-                         shot: int | None = None) -> dict:
+                         shot: int | None = None,
+                         variant: str = "none",
+                         dialogue: list[str] | None = None) -> dict:
     """The same prompt as structured JSON: shot / subject / scene /
     cinematography split into named keys, audio split into ambient /
     tempo / vocal_style sub-keys, and `dialogue.subtitles` as an
     explicit boolean — the shape Veo-style JSON workflows consume."""
-    p = _parts(idea, genre, duration, aspect, camera, character)
+    p = _parts(idea, genre, duration, aspect, camera, character,
+               variant=variant, dialogue=dialogue)
     if shot is not None and not 1 <= shot <= len(p["beats"]):
         raise ValueError(f"shot must be between 1 and {len(p['beats'])}, got {shot}")
-    timeline = [{"range": rng, "beat": beat.split(": ", 1)[1]}
-                for rng, beat in zip(p["beat_ranges"], p["beats"])]
+    timeline = [{"range": rng, "beat": beat.split(": ", 1)[1],
+                 "start_snapshot_id": f"SNAP-{i:02d}",
+                 "end_snapshot_id": f"SNAP-{i + 1:02d}"}
+                for i, (rng, beat) in enumerate(zip(p["beat_ranges"], p["beats"]))]
     if shot is not None:
         timeline = [timeline[shot - 1]]
     return {
@@ -282,7 +339,10 @@ def build_cinematic_json(idea: str, genre: str = "epic", duration: int = 10,
                 "note": "no dialogue unless scripted in the idea",
             },
         },
-        "dialogue": {"lines": [], "subtitles": False},
+        "variant": p["variant"],
+        "reference_scope": p["reference_scope"],
+        "dialogue": {"lines": p["dialogue_lines"], "subtitles": False,
+                     "lip_sync": bool(p["dialogue_lines"])},
         "style_exclusions": p["exclusions"],
         "quality": p["quality"],
         "constraints": {

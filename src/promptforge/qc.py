@@ -1,0 +1,313 @@
+"""Post-generation frame QC — check generated clips against the plan.
+
+A storyboard is a contract: every shot starts on a named snapshot
+(``SNAP-NN``), ends on the next one, cuts its action at a stated
+progress, and keeps the @C01 identity lock. This module turns that
+contract into a per-shot frame checklist a human (or a vision
+agent) fills in after generation, then scores the filled-in
+observations into a pass / reshoot verdict.
+
+Two steps, both offline and deterministic:
+
+1. ``build_qc_checklist(board)`` — one check per contract clause:
+   first frame vs start snapshot + start state, last frame vs end
+   snapshot + end state + cut point, identity assets present,
+   snapshot continuity with the previous shot, guardrails (no
+   readable text, hands, aspect), and the voiceover line.
+2. ``evaluate_qc(board, observations)`` — observations are a JSON
+   object ``{"shots": {"1": {"first_frame": "pass", ...}}}`` (or a
+   list of ``{"shot": 1, "checks": {...}}``). Values are
+   ``pass`` / ``fail`` / ``na``; unknown shot or check ids are
+   rejected, unfilled checks count as ``unchecked`` (never silently
+   passed). Any ``fail`` puts the shot on the reshoot list.
+
+The checklist is generated from the board itself, so it cannot
+drift from the plan it verifies. Structural problems (broken
+state/snapshot chains) are reported before any frame is judged.
+"""
+from __future__ import annotations
+
+from .core import state_to_text, validate_snapshot_chain, validate_state_chain
+
+CHECK_KINDS = ("first_frame", "last_frame", "identity", "continuity",
+               "guardrails", "voiceover")
+
+# Four-level review verdict (v1.3; structure after the review
+# contract in masonmosen/muse-video-prompt-skill's integration notes,
+# MIT, wording our own): guardrails/voiceover failures are fixable in
+# post (blur the text, re-record the line, fix subtitle timing);
+# identity/frame/continuity failures need the segment regenerated;
+# a structurally broken plan is rejected before frames are judged.
+POST_FIXABLE = ("guardrails", "voiceover")
+REGENERATE_CHECKS = ("first_frame", "last_frame", "identity", "continuity")
+
+# What frame inspection can never verify. Printed on every QC run so
+# "no problems found" is never claimed for things nobody checked —
+# these stay on the human's final-verification list.
+UNVERIFIABLE = [
+    "audio quality, loudness and music balance (listen, don't look)",
+    "lip-sync accuracy on dialogue shots",
+    "motion smoothness between frames (judder, sudden speed changes)",
+    "subtle morphing inside fast motion that stills cannot show",
+]
+
+
+def build_qc_checklist(board: dict) -> dict:
+    shots = board.get("shots", [])
+    if not shots:
+        raise ValueError("board has no shots")
+    asset_labels = {a.get("id"): a.get("label", "") for a in board.get("assets", [])}
+    checks: list[dict] = []
+    for i, s in enumerate(shots):
+        n = s.get("index", i + 1)
+        refs = s.get("asset_refs", [])
+        ref_text = ", ".join(f"@{r}" + (f" ({asset_labels[r]})" if asset_labels.get(r) else "")
+                             for r in refs) or "no locked assets"
+        cp = s.get("cut_point", {})
+        checks.append({
+            "shot": n, "check": "first_frame",
+            "snapshot_id": s.get("start_snapshot_id"),
+            "instruction": (f"Compare the clip's FIRST frame with snapshot "
+                            f"{s.get('start_snapshot_id')}: it must already be "
+                            f"mid-action, not a frozen neutral pose."),
+            "expect": state_to_text(s["start_state"]) if isinstance(s.get("start_state"), dict) else "",
+        })
+        checks.append({
+            "shot": n, "check": "last_frame",
+            "snapshot_id": s.get("end_snapshot_id"),
+            "instruction": (f"Compare the clip's LAST frame with snapshot "
+                            f"{s.get('end_snapshot_id')}: the action "
+                            f"({cp.get('action', 'the beat action')}) must be cut at "
+                            f"{cp.get('progress_pct', 50)}% — unfinished, momentum "
+                            "carrying into the next shot."),
+            "expect": state_to_text(s["end_state"]) if isinstance(s.get("end_state"), dict) else "",
+        })
+        checks.append({
+            "shot": n, "check": "identity",
+            "snapshot_id": s.get("end_snapshot_id"),
+            "instruction": (f"Locked assets present and unchanged: {ref_text}. "
+                            "Same face/outfit/palette as the lock; no duplicates, "
+                            "no feature averaging."),
+            "expect": board.get("consistency_lock", ""),
+        })
+        if i:
+            prev = shots[i - 1]
+            checks.append({
+                "shot": n, "check": "continuity",
+                "snapshot_id": s.get("start_snapshot_id"),
+                "instruction": (f"Play shot {prev.get('index', i)}'s last second into "
+                                f"this shot's first second: {s.get('start_snapshot_id')} "
+                                f"must equal shot {prev.get('index', i)}'s "
+                                f"{prev.get('end_snapshot_id')} — same posture, motion "
+                                "direction/speed, gaze and breath; only the viewpoint "
+                                f"changes ({cp.get('next_viewpoint', 'new viewpoint')})."),
+                "expect": (f"resume: {prev.get('cut_point', {}).get('resume_point', '')}"),
+            })
+        checks.append({
+            "shot": n, "check": "guardrails",
+            "snapshot_id": s.get("end_snapshot_id"),
+            "instruction": ("No readable text or logos anywhere (signs/screens stay "
+                            "blurred colour shapes); hands have five fingers and no "
+                            f"extra limbs; frame is {board.get('aspect_ratio', 'as planned')}; "
+                            "no watermark, no flicker."),
+            "expect": ("; ".join(s["restrictions"]) if s.get("restrictions")
+                       else s.get("negative_prompt", "")),
+        })
+        checks.append({
+            "shot": n, "check": "voiceover",
+            "snapshot_id": None,
+            "instruction": ("The spoken/narrated line matches the planned voiceover "
+                            "and fits the shot's seconds without rushing."),
+            "expect": s.get("voiceover_en", ""),
+        })
+    # Frame-extraction commands (text only — PromptForge never runs
+    # external tools): first frame, last frame, and the ±1s seam
+    # frames around each boundary, per shot clip.
+    extraction = []
+    for i, s in enumerate(shots):
+        n = s.get("index", i + 1)
+        secs = float(s.get("seconds", 0) or 0)
+        last_at = max(0.0, round(secs - 0.05, 2))
+        extraction.append({
+            "shot": n,
+            "first_frame": f"ffmpeg -y -i shot{n}.mp4 -frames:v 1 shot{n}-first.png",
+            "last_frame": (f"ffmpeg -y -ss {last_at} -i shot{n}.mp4 "
+                           f"-frames:v 1 shot{n}-last.png"),
+            "seam_frames": (f"ffmpeg -y -ss {last_at} -i shot{n}.mp4 "
+                            f"-vf fps=2 -frames:v 2 shot{n}-seam-%d.png"),
+            # Three midpoint frames ((i+0.5)/3 through the shot):
+            # endpoint frames catch seam faults, midpoints catch
+            # mid-shot drift that endpoints hide.
+            "mid_frames": (f"ffmpeg -y -i shot{n}.mp4 "
+                           f"-vf \"fps={3.0 / secs:.3f}\" -frames:v 3 "
+                           f"shot{n}-mid-%d.png") if secs else "",
+        })
+    return {
+        "format": "promptforge.qc/1",
+        "title": board.get("title", ""),
+        "structural_problems": validate_state_chain(board) + validate_snapshot_chain(board),
+        "frame_extraction": extraction,
+        "checks": checks,
+    }
+
+
+def _normalise_observations(raw: object, valid_shots: set[int]) -> dict[int, dict[str, dict]]:
+    obs: dict[int, dict[str, dict]] = {}
+    if isinstance(raw, dict) and isinstance(raw.get("shots"), dict):
+        items = [(int(k), v) for k, v in raw["shots"].items()]
+    elif isinstance(raw, list):
+        items = [(int(e["shot"]), e.get("checks", {})) for e in raw
+                 if isinstance(e, dict) and "shot" in e]
+    elif isinstance(raw, dict):
+        items = [(int(k), v) for k, v in raw.items() if str(k).isdigit()]
+    else:
+        raise ValueError("observations must be {\"shots\": {\"1\": {...}}} or a list")
+    for shot_no, per_check in items:
+        if shot_no not in valid_shots:
+            raise ValueError(f"observations name unknown shot {shot_no}")
+        if not isinstance(per_check, dict):
+            raise ValueError(f"shot {shot_no}: checks must be an object")
+        cleaned: dict[str, dict] = {}
+        for name, value in per_check.items():
+            if name not in CHECK_KINDS:
+                raise ValueError(f"shot {shot_no}: unknown check {name!r} "
+                                 f"(expected one of {', '.join(CHECK_KINDS)})")
+            # A value may be "fail" or {"verdict": "fail", "note":
+            # "what the frame actually shows"} — observation and
+            # expectation stay separate fields, never blended.
+            note = ""
+            if isinstance(value, dict):
+                note = str(value.get("note", "")).strip()
+                value = value.get("verdict", "")
+            verdict = str(value).strip().lower()
+            if verdict not in ("pass", "fail", "na"):
+                raise ValueError(f"shot {shot_no} check {name}: verdict must be "
+                                 f"pass/fail/na, got {value!r}")
+            cleaned[name] = {"verdict": verdict, "note": note}
+        obs[shot_no] = cleaned
+    return obs
+
+
+def evaluate_qc(board: dict, observations: object) -> dict:
+    checklist = build_qc_checklist(board)
+    valid_shots = {s.get("index", i + 1) for i, s in enumerate(board["shots"])}
+    obs = _normalise_observations(observations, valid_shots)
+    results: list[dict] = []
+    regenerate: list[int] = []
+    post_fix: list[int] = []
+    counts = {"pass": 0, "fail": 0, "na": 0, "unchecked": 0}
+    for check in checklist["checks"]:
+        entry = obs.get(check["shot"], {}).get(check["check"])
+        verdict = entry["verdict"] if entry else "unchecked"
+        counts[verdict] += 1
+        results.append({**check, "verdict": verdict,
+                        "note": entry["note"] if entry else ""})
+        if verdict == "fail":
+            target = post_fix if check["check"] in POST_FIXABLE else regenerate
+            if check["shot"] not in target:
+                target.append(check["shot"])
+    judged = counts["pass"] + counts["fail"]
+    if checklist["structural_problems"]:
+        verdict = "reject"
+    elif regenerate:
+        verdict = "regenerate_segment"
+    elif counts["unchecked"]:
+        verdict = "incomplete"
+    elif post_fix:
+        verdict = "post_fix"
+    else:
+        verdict = "ready"
+    return {
+        **checklist,
+        "checks": results,
+        "summary": {
+            **counts,
+            "pass_rate": round(counts["pass"] / judged, 3) if judged else None,
+            "reshoot_shots": sorted(regenerate),
+            "regenerate_shots": sorted(regenerate),
+            "post_fix_shots": sorted(post_fix),
+            "verdict": verdict,
+        },
+    }
+
+
+def format_qc(report: dict) -> str:
+    lines = [f"# Frame QC: {report['title']}", ""]
+    if report["structural_problems"]:
+        lines.append("## Structural problems (fix the plan before judging frames)")
+        lines += [f"- {p}" for p in report["structural_problems"]]
+        lines.append("")
+    if report.get("frame_extraction"):
+        lines.append("## Extract the frames first")
+        lines.append("Run these per generated clip (rename shotN.mp4 to your files), "
+                     "then judge the checks below against the PNGs:")
+        for ex in report["frame_extraction"]:
+            lines.append(f"- Shot {ex['shot']}: `{ex['first_frame']}` · `{ex['last_frame']}`")
+        lines.append("")
+    current = None
+    for c in report["checks"]:
+        if c["shot"] != current:
+            current = c["shot"]
+            lines.append(f"## Shot {current}")
+        mark = {"pass": "[x]", "fail": "[!]", "na": "[-]"}.get(c.get("verdict", ""), "[ ]")
+        snap = f" ({c['snapshot_id']})" if c.get("snapshot_id") else ""
+        lines.append(f"- {mark} **{c['check']}**{snap}: {c['instruction']}")
+        if c.get("expect"):
+            lines.append(f"  - expect: {c['expect']}")
+        if c.get("note"):
+            lines.append(f"  - observed: {c['note']}")
+    summary = report.get("summary")
+    if summary:
+        lines += ["", "## Verdict", "",
+                  f"- pass {summary['pass']} · fail {summary['fail']} · "
+                  f"na {summary['na']} · unchecked {summary['unchecked']}",
+                  f"- pass rate (judged): {summary['pass_rate']}",
+                  f"- regenerate shots: {summary['regenerate_shots'] or 'none'}",
+                  f"- post-fix shots: {summary['post_fix_shots'] or 'none'}",
+                  f"- verdict: **{summary['verdict']}**"]
+    else:
+        lines += ["", "Fill each check with pass / fail / na, then re-run with "
+                      "--observations to score it."]
+    lines += ["", "## Not verified by frame QC — human final check",
+              "Frame stills cannot judge these; do not claim the clip is clean "
+              "until a person has checked them:"]
+    lines += [f"- {u}" for u in UNVERIFIABLE]
+    return "\n".join(lines) + "\n"
+
+
+def case_card(board: dict, report: dict, date: str = "") -> str:
+    """A dated experiment case card from a QC report.
+
+    Case cards are how one generation's failures become permanent
+    assets: prompt points, what the frames actually showed
+    (observations, kept separate from expectations), the verdict,
+    and a lessons slot whose entries feed back into restrictions
+    and lint. Negative cases are kept, not deleted — a corrected
+    card is worth more than a clean one. Structure after the case
+    library of masonmosen/muse-video-prompt-skill (MIT).
+    """
+    summary = report.get("summary", {})
+    lines = [f"# Case: {board.get('title', 'untitled')}",
+             f"- Date: {date or 'YYYY-MM-DD'}",
+             f"- Verdict: **{summary.get('verdict', 'incomplete')}** "
+             f"(pass {summary.get('pass', 0)} · fail {summary.get('fail', 0)} · "
+             f"unchecked {summary.get('unchecked', 0)})",
+             f"- Regenerate shots: {summary.get('regenerate_shots') or 'none'} · "
+             f"post-fix shots: {summary.get('post_fix_shots') or 'none'}",
+             "", "## Prompt points"]
+    for s in board.get("shots", []):
+        lines.append(f"- Shot {s.get('index')}: {s.get('visual_prompt', '')}")
+    lines += ["", "## Deviations (observed vs expected)"]
+    fails = [c for c in report.get("checks", []) if c.get("verdict") == "fail"]
+    if fails:
+        for c in fails:
+            lines.append(f"- Shot {c['shot']} {c['check']}: observed "
+                         f"\"{c.get('note') or '(no note recorded)'}\" — "
+                         f"expected \"{c.get('expect', '')}\"")
+    else:
+        lines.append("- none recorded")
+    lines += ["", "## Lessons (feed back into restrictions / lint)",
+              "- ", "",
+              "## Not verified — human final check"]
+    lines += [f"- {u}" for u in UNVERIFIABLE]
+    return "\n".join(lines) + "\n"

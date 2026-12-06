@@ -54,6 +54,17 @@ Built from the round-2 competitive study (12 more projects: the Seedance storybo
 
 Still open from the round-2 list (candidates, not scheduled): `docs` as `llms.txt`; version/checked metadata headers on dialect + genre data files; a shared `data/guardrails.md`; two defect-style camera cards (consumer DV, phone UGC); a cross-model prompt-translation command (needs a comparison set first); named shot-recipe cards for `cinematic --shot`.
 
+## v1.3.0 (shipped)
+
+Built from the sgwer73 eight-repo study (`promptforge-research/sgwer73-8repos-round.md`): a Muse video-pipeline post whose eight projects were each opened and verified. Theme: the plan becomes a *checkable contract* — named snapshots at every boundary, a frame-QC verdict loop, and word-timed subtitles from the WhisperX data contract.
+
+- [x] **Snapshot chain** — `SNAP-NN` ids on every storyboard/cinematic boundary, `validate_snapshot_chain()`, batch carries `<slug>/SNAP-NN` across segments; preview cards show the chain.
+- [x] **`promptforge qc`** — per-shot frame checklist generated from the board + observation scoring into ready/reshoot verdicts; MCP `qc_storyboard`.
+- [x] **`promptforge subtitles`** — WhisperX/Whisper word-JSON contract (interpolation flags, confidence tiers, speaker labels) regrouped into cues; MCP `make_subtitles`; eval kinds `qc` + `subtitles` (39 cases).
+- [x] **Skill references** — `skills/promptforge/references/` (continuity-and-qc, subtitles) loaded on demand; version surfaces synced to 1.3.0.
+
+Next candidates from the same study (not scheduled): a code-video station spec for explainer pipelines (Remotion/Manim patterns, external renderers only); GSAP-style labelled-timeline edit decisions; ClipForge word-level cut snapping + speaker-change cut points.
+
 ## Long term (exploratory, not scheduled)
 
 - **Template variable tables** — extend the genre data files with `{{variable}}` tables (hook/character/cliffhanger slots) on top of the current key/value packs, so packs read as fill-in templates.

@@ -1,4 +1,4 @@
-"""CLI: promptforge storyboard | character | check-skill | cinematic | lint-prompt | fix-prompt | preview | compare | batch | eval | mcp"""
+"""CLI: promptforge storyboard | character | check-skill | cinematic | shotcard | lint-prompt | fix-prompt | preview | compare | batch | eval | qc | subtitles | mcp"""
 from __future__ import annotations
 
 import argparse
@@ -10,6 +10,7 @@ from .character import character_to_markdown, make_character_sheet
 from .core import PLATFORMS, make_storyboard, to_markdown
 from .dialects import TARGETS as MODEL_TARGETS
 from .exporters import to_csv, to_srt
+from .shotcard import GENRE_RIGS
 from .skillcheck import check_skill, to_sarif
 
 
@@ -54,7 +55,11 @@ def main(argv: list[str] | None = None) -> int:
     ci.add_argument("--duration", type=int, default=10)
     ci.add_argument("--aspect", choices=["16:9", "9:16"], default="16:9")
     ci.add_argument("--camera", choices=["imax", "alexa", "anamorphic", "16mm"], default="imax")
-    ci.add_argument("--character", default=None, help="character description to lock across shots (rendered as the @C01 identity lock)")
+    ci.add_argument("--character", default=None, help="character description to lock across shots (rendered as the @C01 identity lock, with a reference-scope declaration)")
+    ci.add_argument("--variant", choices=["none", "pov", "talking-head"], default="none",
+                    help="pov: strict first-person (person never appears except hands/forearms at the frame edge); talking-head: subject faces the lens, lip-sync dialogue, no visible camera/phone")
+    ci.add_argument("--dialogue", action="append", default=None, metavar="LINE",
+                    help="a spoken line to script into the prompt (repeatable); rendered quoted with a lip-sync note, and as dialogue.lines in JSON")
     ci.add_argument("--format", choices=["text", "json"], default="text",
                     help="text (default): the five-stage prompt as prose; json: structured keys (shot/subject/scene/cinematography/audio/dialogue, subtitles as an explicit boolean) for Veo-style JSON workflows")
     ci.add_argument("--shot", type=int, default=None,
@@ -62,6 +67,21 @@ def main(argv: list[str] | None = None) -> int:
     ci.add_argument("--self-check", action="store_true", help="append the 16-item lint score")
     ci.add_argument("--model-target", choices=MODEL_TARGETS, default="none",
                     help="validate the prompt against a video model's documented limits (dialect layer: seedance / kling / veo / sora); warnings go to stderr, the prompt is never silently rewritten")
+
+    sc = sub.add_parser("shotcard", help="build a compositor shot-card prompt: character lock -> light list -> imperfection list -> blocking (lights are placed before defects, because almost every defect is caused by light)")
+    sc.add_argument("idea", nargs="?", help="the shot idea (not needed with --quickref)")
+    sc.add_argument("--genre", choices=sorted(GENRE_RIGS), default="epic", help="genre lighting rig (default: epic)")
+    sc.add_argument("--character", default=None, help="character description to lock (@C01 identity lock, written once, never re-described)")
+    sc.add_argument("--character-json", default=None, help="character sheet JSON file (promptforge character --format json) to reuse its @C01 lock instead of --character")
+    sc.add_argument("--defects", default=None, help="comma-separated 2-3 defect families from light,lens,medium,focus,air (default: the genre rig's picks)")
+    sc.add_argument("--action", default=None, help="the one clear action for the blocking section (default: derived from the idea)")
+    sc.add_argument("--dialogue", default=None, help="a spoken line for the blocking section")
+    sc.add_argument("--setting", default=None, help="override the light list's setting line")
+    sc.add_argument("--key-light", default=None, help="override the key light description")
+    sc.add_argument("--point", action="append", default=None, metavar="SOURCE", help="a named point light source (repeatable; overrides the rig's point sources)")
+    sc.add_argument("--aspect", choices=["16:9", "9:16", "1:1", "2.39:1"], default="16:9")
+    sc.add_argument("--format", choices=["text", "json"], default="text")
+    sc.add_argument("--quickref", action="store_true", help="print the defect quick reference (effect -> light to place -> sentence to write) instead of a card")
 
     lp = sub.add_parser("lint-prompt", help="score any video prompt against the 16-item cinematic checklist (camera/lens/focal anchors, imperfections, beats, movement, quiet ending, audio rule, text guardrail, aspect — plus v1.1: named-element negatives, camera imperfections, style exclusions, explicit end state + chained start state, action cut points — plus v1.2: no empty aesthetic filler words). Accepts a JSON prompt file too.")
     lp.add_argument("path", help="text file containing the prompt (plain text or JSON)")
@@ -83,6 +103,7 @@ def main(argv: list[str] | None = None) -> int:
     pv.add_argument("--provider", choices=["local", "grok", "openai", "claude", "gemini", "deepseek", "openrouter", "custom", "auto"], default="local",
                     help="same provider options as storyboard (ignored with --from-json)")
     pv.add_argument("--model", default=None, help="model for the chosen provider")
+    pv.add_argument("--share-card", action="store_true", help="render the 1200x630 share card (poster layout: title, stats, shot timeline, longest-shot spotlight) instead of the full preview page — screenshot it and post it")
     pv.add_argument("-o", "--output", default=None, help="write the HTML to this file (default: print to stdout)")
 
     cp = sub.add_parser("compare", help="side-by-side: local storyboard vs cinematic prompt for one idea (offline)")
@@ -110,6 +131,25 @@ def main(argv: list[str] | None = None) -> int:
     ev.add_argument("--file", default="evals/cases.json", help="path to the eval cases JSON (default: evals/cases.json)")
     ev.add_argument("--format", choices=["text", "json"], default="text")
 
+    qc = sub.add_parser("qc", help="post-generation frame QC: turn a storyboard JSON into a per-shot snapshot checklist, or score filled-in observations into a pass/reshoot verdict")
+    qc.add_argument("board", help="storyboard JSON file (promptforge storyboard ... --format json)")
+    qc.add_argument("--observations", default=None,
+                    help="JSON observations file {\"shots\": {\"1\": {\"first_frame\": \"pass\", ...}}} — values pass/fail/na; scores the checklist instead of just printing it")
+    qc.add_argument("--format", choices=["md", "json"], default="md")
+    qc.add_argument("--case-card", default=None,
+                    help="also write a dated experiment case card (prompt points, deviations, lessons slot) to this Markdown path")
+
+    st = sub.add_parser("subtitles", help="WhisperX / Whisper word-level JSON -> production subtitle cues (SRT or JSON), regrouped on speaker/sentence/silence breaks with reading-speed limits")
+    st.add_argument("input", help="transcript JSON file (WhisperX output, Whisper word JSON, or segment JSON)")
+    st.add_argument("--format", choices=["srt", "json"], default="srt")
+    st.add_argument("--max-chars", type=int, default=42, help="max characters per cue (default 42; try 20 for CJK)")
+    st.add_argument("--max-seconds", type=float, default=7.0, help="max seconds per cue (default 7.0)")
+    st.add_argument("--min-seconds", type=float, default=0.8, help="min seconds per cue (default 0.8)")
+    st.add_argument("--gap", type=float, default=0.6, help="silence longer than this (seconds) forces a cue break (default 0.6)")
+    st.add_argument("--max-cps", type=float, default=20.0, help="max reading speed, characters per second (default 20)")
+    st.add_argument("--speaker-labels", action="store_true", help="prefix cues with [SPEAKER_00] in SRT output")
+    st.add_argument("-o", "--output", default=None, help="write to this file (default: stdout)")
+
     sub.add_parser("mcp", help="run the MCP server on stdio")
 
     args = p.parse_args(argv)
@@ -119,7 +159,8 @@ def main(argv: list[str] | None = None) -> int:
             out = build_cinematic_prompt(args.idea, genre=args.genre,
                                          duration=args.duration, aspect=args.aspect,
                                          camera=args.camera, character=args.character,
-                                         shot=args.shot)
+                                         shot=args.shot, variant=args.variant,
+                                         dialogue=args.dialogue)
         except ValueError as exc:
             print(f"promptforge: {exc}", file=sys.stderr)
             return 2
@@ -127,7 +168,8 @@ def main(argv: list[str] | None = None) -> int:
             obj = build_cinematic_json(args.idea, genre=args.genre,
                                        duration=args.duration, aspect=args.aspect,
                                        camera=args.camera, character=args.character,
-                                       shot=args.shot)
+                                       shot=args.shot, variant=args.variant,
+                                       dialogue=args.dialogue)
             if args.self_check:
                 obj["lint"] = lint_prompt(out)
             print(json.dumps(obj, ensure_ascii=False, indent=2))
@@ -142,6 +184,45 @@ def main(argv: list[str] | None = None) -> int:
             for w in format_warnings(validate_prompt_text(
                     out, args.model_target, duration=args.duration, aspect=args.aspect)):
                 print(f"promptforge: {w}", file=sys.stderr)
+        return 0
+    if args.cmd == "shotcard":
+        from .shotcard import (build_shot_card, defect_quickref,
+                               shot_card_to_json, shot_card_to_text)
+
+        if args.quickref:
+            rows = defect_quickref()
+            if args.format == "json":
+                print(json.dumps(rows, ensure_ascii=False, indent=2))
+            else:
+                for row in rows:
+                    print(f"{row['effect']}: place {row['place_light']} -> write \"{row['write']}\"")
+            return 0
+        if not args.idea:
+            p.error("shotcard needs an idea (or --quickref)")
+        character = args.character
+        if args.character_json:
+            try:
+                character = json.loads(Path(args.character_json).read_text(encoding="utf-8"))
+            except (OSError, ValueError) as exc:
+                print(f"promptforge: cannot load character sheet from {args.character_json}: {exc}", file=sys.stderr)
+                return 2
+        lights: dict = {}
+        if args.setting:
+            lights["setting"] = args.setting
+        if args.key_light:
+            lights["key"] = args.key_light
+        if args.point:
+            lights["points"] = args.point
+        defects = [d.strip() for d in args.defects.split(",") if d.strip()] if args.defects else None
+        try:
+            card = build_shot_card(args.idea, genre=args.genre, character=character,
+                                   lights=lights or None, defects=defects,
+                                   action=args.action, dialogue=args.dialogue,
+                                   aspect=args.aspect)
+        except ValueError as exc:
+            print(f"promptforge: {exc}", file=sys.stderr)
+            return 2
+        print(shot_card_to_json(card) if args.format == "json" else shot_card_to_text(card))
         return 0
     if args.cmd == "compare":
         from .compare import compare_idea, format_compare
@@ -195,7 +276,12 @@ def main(argv: list[str] | None = None) -> int:
                 board = make_storyboard(args.idea, args.seconds, args.shots, args.platform)
         else:
             p.error("preview needs an idea or --from-json")
-        page = board_to_html(board)
+        if args.share_card:
+            from .sharecard import share_card_html
+
+            page = share_card_html(board)
+        else:
+            page = board_to_html(board)
         if args.output:
             Path(args.output).write_text(page, encoding="utf-8")
             print(f"promptforge: wrote {args.output} ({len(page.encode('utf-8'))} bytes)", file=sys.stderr)
@@ -306,6 +392,59 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(format_report(summary))
         return 0 if summary["failed"] == 0 else 1
+    if args.cmd == "qc":
+        from .preview import load_board_json
+        from .qc import build_qc_checklist, case_card, evaluate_qc, format_qc
+
+        try:
+            board = load_board_json(args.board)
+            if args.observations:
+                observations = json.loads(Path(args.observations).read_text(encoding="utf-8"))
+                report = evaluate_qc(board, observations)
+            else:
+                report = build_qc_checklist(board)
+            if args.case_card:
+                from datetime import date
+
+                Path(args.case_card).write_text(
+                    case_card(board, report, date.today().isoformat()),
+                    encoding="utf-8")
+        except (OSError, ValueError, KeyError) as exc:
+            print(f"promptforge: {exc}", file=sys.stderr)
+            return 2
+        if args.format == "json":
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        else:
+            print(format_qc(report), end="")
+        summary = report.get("summary")
+        if summary:
+            # ready and post_fix (fixable without regenerating) exit 0.
+            return 0 if summary["verdict"] in ("ready", "post_fix") else 1
+        return 1 if report["structural_problems"] else 0
+    if args.cmd == "subtitles":
+        from .transcript import (cues_to_dict, cues_to_srt, parse_transcript_json,
+                                 regroup_cues)
+
+        try:
+            transcript = parse_transcript_json(Path(args.input).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            print(f"promptforge: {exc}", file=sys.stderr)
+            return 2
+        cues = regroup_cues(transcript.words, max_chars=args.max_chars,
+                            max_seconds=args.max_seconds, min_seconds=args.min_seconds,
+                            gap=args.gap, max_cps=args.max_cps)
+        if args.format == "json":
+            out = json.dumps(cues_to_dict(cues, transcript), ensure_ascii=False, indent=2) + "\n"
+        else:
+            out = cues_to_srt(cues, speaker_labels=args.speaker_labels)
+        if args.output:
+            Path(args.output).write_text(out, encoding="utf-8")
+            print(f"promptforge: wrote {args.output} ({len(cues)} cues from "
+                  f"{len(transcript.words)} words, source: {transcript.source})",
+                  file=sys.stderr)
+        else:
+            print(out, end="")
+        return 0
     if args.cmd == "mcp":
         from .mcp_server import main as mcp_main
 

@@ -122,6 +122,31 @@ NEGATIVE = (
     "extra fingers, deformed hands, face changing between shots, "
     "flicker, watermark, text artifacts, low quality"
 )
+
+# Restrictions (v1.3): the negative prompt as a first-class structured
+# field instead of one prose string — a failure-taxonomy list that
+# QC can check item by item and that case cards can feed back into
+# (a restriction that failed in generation gets recorded, not
+# re-derived). Structure follows the restrictions-list practice of
+# masonmosen/muse-video-prompt-skill (MIT); wording is our own.
+BASE_RESTRICTIONS = [
+    "no interpenetration or clipping through objects",
+    "no morphing or deformation of face, hands or body",
+    "no skin smoothing or beauty-filter look",
+    "no extra fingers, limbs or duplicated people",
+    "no readable text, logos or watermarks",
+    "no flicker, aspect-ratio drift or style change mid-shot",
+]
+
+
+def shot_restrictions(beat: str, camera: str) -> list[str]:
+    """Per-shot restrictions: the base taxonomy plus shot-specific bans."""
+    restrictions = list(BASE_RESTRICTIONS)
+    if "static" in camera.lower() or "locked" in camera.lower():
+        restrictions.append("no camera drift — the frame stays locked for the whole shot")
+    if beat in ("Hook", "Button"):
+        restrictions.append("no slow fade-in — the first frame must already read")
+    return restrictions
 BEATS = [
     ("Hook", "Open on the strongest visual moment. No slow intro."),
     ("Setup", "Show who / where / what, in one clear image."),
@@ -152,6 +177,13 @@ class Shot:
     start_state: dict
     end_state: dict
     cut_point: dict
+    start_snapshot_id: str = "SNAP-00"
+    end_snapshot_id: str = "SNAP-01"
+    restrictions: list[str] = None  # filled by make_storyboard; see BASE_RESTRICTIONS
+
+    def __post_init__(self):
+        if self.restrictions is None:
+            self.restrictions = shot_restrictions(self.beat, self.camera)
 
 
 STATE_KEYS = ("posture", "motion", "gaze", "breath_fabric", "cut_progress_pct")
@@ -220,6 +252,50 @@ def validate_state_chain(board: dict) -> list[str]:
     return problems
 
 
+def validate_snapshot_chain(board: dict) -> list[str]:
+    """The snapshot contract (v1.3): every shot boundary is a named
+    snapshot. Shot 1 starts at ``SNAP-00`` (or at an external
+    ``<segment>/SNAP-NN`` id when a batch segment continues a
+    previous one); shot *n* ends at ``SNAP-{n:02d}`` and shot
+    *n+1* starts at that same id — the frame the next generation
+    must reproduce before it moves. The tail frame names the final
+    snapshot, and every asset reference must resolve to a declared
+    asset. Returns violations (empty = the chain is watertight)."""
+    problems: list[str] = []
+    shots = board.get("shots", [])
+    asset_ids = {a.get("id") for a in board.get("assets", [])}
+    seen_ends: set[str] = set()
+    for i, s in enumerate(shots):
+        start_id, end_id = s.get("start_snapshot_id"), s.get("end_snapshot_id")
+        if not start_id or not end_id:
+            problems.append(f"shot {i + 1}: missing start/end snapshot id")
+            continue
+        if end_id in seen_ends:
+            problems.append(f"shot {i + 1}: end snapshot {end_id} is not unique")
+        seen_ends.add(end_id)
+        expected_end = f"SNAP-{i + 1:02d}"
+        if end_id != expected_end:
+            problems.append(f"shot {i + 1}: end snapshot is {end_id}, expected {expected_end}")
+        if i == 0:
+            external = board.get("continuity", {}).get("from_snapshot_id")
+            if external and start_id != external:
+                problems.append(f"shot 1: start snapshot {start_id} does not "
+                                f"continue the declared {external}")
+            elif not external and start_id != "SNAP-00":
+                problems.append(f"shot 1: start snapshot is {start_id}, expected SNAP-00")
+        elif start_id != shots[i - 1].get("end_snapshot_id"):
+            problems.append(f"shot {i + 1}: starts at {start_id} but shot {i} "
+                            f"ended at {shots[i - 1].get('end_snapshot_id')} — "
+                            "the snapshot chain is broken")
+        for ref in s.get("asset_refs", []):
+            if asset_ids and ref not in asset_ids:
+                problems.append(f"shot {i + 1}: asset ref {ref} is not declared")
+    tail = board.get("tail_frame", {})
+    if shots and tail.get("snapshot_id") != shots[-1].get("end_snapshot_id"):
+        problems.append("tail frame does not name the final shot's end snapshot")
+    return problems
+
+
 def _key_matches(key: str, low: str) -> bool:
     # ASCII keys match on word boundaries so "ad" does not fire inside "bread";
     # CJK keys match as substrings (no word boundaries in Chinese text).
@@ -241,6 +317,23 @@ def split_subject(idea: str) -> str:
     return s[:120] if s else "an original character in a memorable scene"
 
 
+def _truncate_words(text: str, limit: int = 60) -> str:
+    """Truncate to ``limit`` chars without cutting mid-word.
+
+    Text at or under the limit is returned unchanged. Longer text is
+    cut at the last space within the limit and marked with an
+    ellipsis; text with no usable space (a single long word, CJK
+    prose) is hard-cut at the limit, also with an ellipsis.
+    """
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    space = cut.rfind(" ")
+    if space > 0:
+        cut = cut[:space].rstrip()
+    return cut + "…"
+
+
 def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform: str = "short") -> dict:
     if not (5 <= total_seconds <= 600):
         raise ValueError("total_seconds must be between 5 and 600")
@@ -250,6 +343,7 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
         raise ValueError(f"platform must be one of {sorted(PLATFORMS)}")
     genre_name, g = detect_genre(idea)
     subject = split_subject(idea)
+    short_subject = _truncate_words(subject, 60)
     plat = PLATFORMS[platform]
     per = round(total_seconds / shots, 1)
     # Asset numbering (v1.1, the C/S/P scheme the storyboard tools use):
@@ -260,7 +354,7 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
     assets = [
         {"id": "C01", "type": "character", "label": subject},
         {"id": "S01", "type": "scene", "label": f"{genre_name} setting — {g['style']}"},
-        {"id": "P01", "type": "prop", "label": f"signature prop introduced in the hook beat, tied to: {subject[:60]}"},
+        {"id": "P01", "type": "prop", "label": f"signature prop introduced in the hook beat, tied to: {short_subject}"},
     ]
     out: list[Shot] = []
     cursor = 0.0
@@ -295,6 +389,10 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
         # State chain: this shot's end_state (recorded at the cut
         # point) becomes the next shot's start_state, verbatim — only
         # the viewpoint changes. validate_state_chain() enforces it.
+        # Snapshot chain (v1.3): the same boundary gets a name —
+        # shot n ends at SNAP-{n:02d}, shot n+1 starts there — so a
+        # generated clip can be checked frame-by-frame against the
+        # exact snapshot it was supposed to start/end on (see qc.py).
         end_state = _end_state(beat, i)
         start_state = _opening_state() if i == 0 else dict(prev_end_state)
         out.append(
@@ -307,12 +405,14 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
                 visual_prompt=f"{subject}, beat: {beat.lower()}, {g['style']}, {camera}, consistent character design, fine surface detail",
                 negative_prompt=NEGATIVE,
                 camera=camera,
-                voiceover_en=f"[{beat}] Narration for: {subject[:60]}",
+                voiceover_en=f"[{beat}] Narration for: {short_subject}",
                 note=note,
                 asset_refs=refs,
                 start_state=start_state,
                 end_state=end_state,
                 cut_point=cut_point,
+                start_snapshot_id=f"SNAP-{i:02d}",
+                end_snapshot_id=f"SNAP-{i + 1:02d}",
             )
         )
         prev_end_state = end_state
@@ -320,6 +420,7 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
     last_cut = out[-1].cut_point
     tail_frame = {
         "after_shot": shots,
+        "snapshot_id": out[-1].end_snapshot_id,
         "action": last_cut["action"],
         "progress_pct": last_cut["progress_pct"],
         "next_viewpoint": last_cut["next_viewpoint"],
@@ -333,7 +434,7 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
         ),
     }
     return {
-        "title": subject[:60],
+        "title": short_subject,
         "genre": genre_name,
         "platform": platform,
         "total_seconds": total_seconds,
@@ -372,9 +473,11 @@ def to_markdown(board: dict) -> str:
         lines += [
             f"## Shot {s['index']} — {s['beat']} ({s['seconds']}s)",
             f"- Camera: {s['camera']}",
+            f"- Snapshots: {s.get('start_snapshot_id', '?')} -> {s.get('end_snapshot_id', '?')}",
             f"- Assets: {', '.join(s.get('asset_refs', []))}",
             f"- Prompt: `{s['visual_prompt']}`",
             f"- Negative: `{s['negative_prompt']}`",
+            f"- Restrictions: {'; '.join(s.get('restrictions', []))}",
             f"- Voiceover (EN): {s['voiceover_en']}",
             f"- Note: {s['note']}",
             f"- Start state: {state_to_text(s['start_state'])}" if isinstance(s.get('start_state'), dict) else f"- Start state: {s.get('start_state', '')}",
@@ -389,7 +492,8 @@ def to_markdown(board: dict) -> str:
         tf = board["tail_frame"]
         lines += ["## Tail frame (action cut point)", ""]
         if tf.get("action"):
-            lines += [f"- Action: {tf['action']}",
+            lines += [f"- Snapshot: {tf.get('snapshot_id', '?')}",
+                      f"- Action: {tf['action']}",
                       f"- Cut at: {tf['progress_pct']}%",
                       f"- Next viewpoint: {tf['next_viewpoint']}",
                       f"- Resume: {tf['resume_point']}", ""]

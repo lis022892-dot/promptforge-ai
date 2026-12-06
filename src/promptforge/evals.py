@@ -28,6 +28,16 @@ Kinds and their inputs:
   expect: warns (bool), warn_contains, warn_count_min.
 - ``batch``     — ``items`` (project items, run through batch mode
   into a temp dir); expect: ok, failed, cinematic_lint_min.
+- ``qc``        — ``idea`` (+ seconds/shots/platform, optional
+  ``observations``); expect: verdict, reshoot_shots, contains on
+  the rendered checklist.
+- ``subtitles`` — ``transcript`` (inline WhisperX/Whisper JSON
+  object, + regroup options); expect: cues (count), texts
+  (exact cue texts), source.
+- ``shotcard``  — ``idea`` (+ genre/defects/character/action/
+  dialogue/aspect); expect: contains/not_contains on the card
+  text, order (needles whose first occurrences must appear in
+  the given sequence — lights before defects), genre.
 
 Everything runs locally and deterministically: no network, no API key.
 """
@@ -154,6 +164,63 @@ def _run_case(case: dict) -> list[str]:
                         failures.append(
                             f"batch item {entry['slug']} cinematic lint "
                             f"{entry.get('cinematic_lint')} < expected min {expect['cinematic_lint_min']}")
+
+    elif kind == "qc":
+        from .core import make_storyboard
+        from .qc import build_qc_checklist, evaluate_qc, format_qc
+
+        board = make_storyboard(case["idea"], case.get("seconds", 25),
+                                case.get("shots", 5), case.get("platform", "short"))
+        if "observations" in case:
+            report = evaluate_qc(board, case["observations"])
+            summary = report["summary"]
+            if "verdict" in expect and summary["verdict"] != expect["verdict"]:
+                failures.append(f"qc verdict {summary['verdict']!r} != expected {expect['verdict']!r}")
+            if "reshoot_shots" in expect and summary["reshoot_shots"] != expect["reshoot_shots"]:
+                failures.append(f"reshoot shots {summary['reshoot_shots']} != expected {expect['reshoot_shots']}")
+        else:
+            report = build_qc_checklist(board)
+            if report["structural_problems"]:
+                failures.append(f"structural problems: {report['structural_problems']}")
+        _check_text(failures, format_qc(report), expect)
+
+    elif kind == "subtitles":
+        from .transcript import parse_transcript_json, regroup_cues
+
+        transcript = parse_transcript_json(json.dumps(case["transcript"]))
+        cues = regroup_cues(transcript.words,
+                            max_chars=case.get("max_chars", 42),
+                            max_seconds=case.get("max_seconds", 7.0),
+                            gap=case.get("gap", 0.6),
+                            max_cps=case.get("max_cps", 20.0))
+        if "source" in expect and transcript.source != expect["source"]:
+            failures.append(f"source {transcript.source!r} != expected {expect['source']!r}")
+        if "cues" in expect and len(cues) != expect["cues"]:
+            failures.append(f"{len(cues)} cues != expected {expect['cues']}")
+        if "texts" in expect and [c.text for c in cues] != expect["texts"]:
+            failures.append(f"cue texts {[c.text for c in cues]} != expected {expect['texts']}")
+
+    elif kind == "shotcard":
+        from .shotcard import build_shot_card, shot_card_to_text
+
+        card = build_shot_card(case["idea"], genre=case.get("genre", "epic"),
+                               character=case.get("character"),
+                               defects=case.get("defects"),
+                               action=case.get("action"),
+                               dialogue=case.get("dialogue"),
+                               aspect=case.get("aspect", "16:9"))
+        if "genre" in expect and card["genre"] != expect["genre"]:
+            failures.append(f"genre {card['genre']!r} != expected {expect['genre']!r}")
+        text = shot_card_to_text(card)
+        _check_text(failures, text, expect)
+        positions = []
+        for needle in expect.get("order", []):
+            pos = text.find(needle)
+            if pos < 0:
+                failures.append(f"order needle {needle!r} not in output")
+            positions.append(pos)
+        if positions != sorted(positions):
+            failures.append(f"sections out of order: {expect.get('order')}")
 
     else:
         failures.append(f"unknown case kind {kind!r}")

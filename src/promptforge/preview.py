@@ -72,6 +72,7 @@ main{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--s5);p
 .time{font-family:var(--mono);font-size:13px;font-weight:650;color:var(--accent);
   font-variant-numeric:tabular-nums;margin:0 0 var(--s2)}
 .beat{font-size:15px;line-height:1.6;margin:0;text-wrap:pretty}
+.snap{font-family:var(--mono);font-size:12px;color:var(--accent-ink);margin:0}
 .sec{border-top:1px solid var(--rule);margin-top:var(--s4);padding-top:var(--s3)}
 .sec h3{font-size:13px;font-weight:550;color:var(--ink-3);margin:0 0 var(--s2)}
 .sec .hint{float:right;font-size:12px;color:var(--ink-3)}
@@ -186,7 +187,10 @@ def board_to_html(board: dict) -> str:
             f'<span class="tag" style="--seg:var(--tag-{stype})">{_TAG_LABELS[stype]}</span>'
             "</div>"
             f'<p class="time">{_fmt(s["start"])}–{_fmt(s["end"])}s · {e(str(s["seconds"]))}s · {e(str(s["camera"]))}</p>'
-            f'<p class="beat">{e(str(s["beat"]))}</p>'
+            + (f'<p class="snap">{e(str(s["start_snapshot_id"]))} → {e(str(s["end_snapshot_id"]))}'
+               f' · cut at {e(str(s["cut_point"]["progress_pct"]))}%</p>'
+               if s.get("start_snapshot_id") and isinstance(s.get("cut_point"), dict) else "")
+            + f'<p class="beat">{e(str(s["beat"]))}</p>'
             '<div class="sec"><h3>Visual prompt<span class="hint">Click to select all</span></h3>'
             f"<code>{e(str(s['visual_prompt']))}</code></div>"
             '<div class="sec neg"><h3>Negative prompt</h3>'

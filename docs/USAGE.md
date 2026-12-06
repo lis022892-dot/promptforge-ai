@@ -228,6 +228,91 @@ Recognised item keys: `idea`, `seconds`, `shots`, `platform`
 Worked failure examples — bad prompts, the exact lint/dialect findings
 and their repaired scores — live in [failure-cases.md](failure-cases.md).
 
+## 4e. Frame QC (check generated clips against the plan)
+
+Every storyboard shot boundary is a named snapshot: shot *n* ends
+at `SNAP-{n:02d}`, shot *n+1* starts there (shot 1 starts at
+`SNAP-00`); cinematic beats and JSON carry the same ids. `qc`
+turns that contract into a checklist:
+
+```bash
+promptforge storyboard "a funny cat chef" --format json > board.json
+promptforge qc board.json            # per-shot checklist (md; --format json for tooling)
+```
+
+Per shot: first frame vs start snapshot + start state, last frame
+vs end snapshot + the 50% cut point, identity assets, continuity
+with the previous shot, guardrails (no readable text, hands,
+aspect), voiceover. Extract each generated clip's first and last
+frames, judge every check `pass` / `fail` / `na`, then score:
+
+```bash
+echo '{"shots": {"2": {"last_frame": "fail"}}}' > obs.json
+promptforge qc board.json --observations obs.json
+# verdict: regenerate_segment · regenerate shots: [2] · exit 1
+```
+
+Unfilled checks count as `unchecked` (verdict `incomplete`),
+never as passes. If the board's own state/snapshot chain is
+broken, the report lists the structural problems first. Unknown
+shot/check ids and verdicts other than pass/fail/na are rejected
+(exit 2). Worked example: [examples/qc-example.md](../examples/qc-example.md).
+
+## 4f. Subtitles from word timings (WhisperX contract)
+
+`subtitles` consumes timed transcripts — WhisperX output
+(word-level `start`/`end`/`score`/`speaker`), plain Whisper word
+JSON, or segment-only JSON — and regroups words into cues.
+WhisperX itself is an external upstream; PromptForge imports
+nothing and runs no model.
+
+```bash
+promptforge subtitles transcript.json                    # SRT
+promptforge subtitles transcript.json --format json      # cues + word contract
+promptforge subtitles transcript.json --max-chars 20 --max-cps 9   # CJK
+promptforge subtitles transcript.json --speaker-labels -o out.srt
+```
+
+Hard breaks: speaker change, sentence end, silence over `--gap`
+(0.6 s). Soft limits: `--max-chars` (42), `--max-seconds` (7.0),
+`--max-cps` reading speed (20) — soft breaks prefer commas and
+conjunctions. Words without timestamps are interpolated and
+flagged `timing_source: "interpolated"`; words scoring under 0.4
+are text-only, and cues containing them are marked
+`low_confidence` in JSON output. Keep the JSON form as the
+source of truth and render SRT last. Worked example:
+[examples/subtitles-example.md](../examples/subtitles-example.md).
+
+## 4g. Shot cards (light first, then imperfections)
+
+```bash
+# A compositor shot-card prompt for one shot. Section order is the
+# method: character lock -> light list -> imperfection list ->
+# blocking. Every light is named (setting, key, point sources, no
+# unnamed fill) BEFORE any defect is written, because almost every
+# defect is caused by light.
+promptforge shotcard "a swordsman in the rain" --genre noir
+
+# Pick 2-3 of the five defect families yourself, lock a character
+# sheet's @C01, override the key light
+promptforge shotcard "a duel at dawn" --defects air,focus \
+  --character-json lily.json --key-light "low sun from frame-left, hard"
+
+# Structured output, and the effect -> light -> sentence table
+promptforge shotcard "a duel at dawn" --format json
+promptforge shotcard --quickref
+# film halation: place neon signs, warning lights, street lamps -> write "..."
+```
+
+Fifteen genre rigs ship in the box (epic, noir, cyberpunk, horror,
+romance, healing, comedy, kids, education, travel, product, tech,
+food, sports, documentary). The card ends with a style-anchor line
+(a camera/lens name as direction only — the light and defect
+sentences do the work) and a post note: capture clean, add grain
+(per-frame, stronger in shadows), halation and vignette in post.
+Reference prompts to adapt from are mapped in
+[PROMPT-SOURCES.md](PROMPT-SOURCES.md).
+
 ## 5. HTML preview pages
 
 ```bash
@@ -240,6 +325,11 @@ promptforge preview "a lone swordsman in the rain at night" --provider auto -o e
 # Or render a storyboard JSON you exported earlier
 promptforge storyboard "a lone swordsman in the rain at night" --format json > board.json
 promptforge preview --from-json board.json -o swordsman.html
+
+# The 1200x630 share card instead of the full page: title, stats,
+# proportional shot timeline, longest-shot spotlight — screenshot
+# it and post it. Same inputs, same -o handling.
+promptforge preview "a lone swordsman in the rain at night" --share-card -o card.html
 ```
 
 Without `-o`, the HTML is printed to stdout. A ready-made sample:

@@ -18,7 +18,7 @@
       "idea": "a lone swordsman in the rain at night, neon reflections on wet stone",
       "aspect": "16:9",
       "genre": "epic",
-      "lint": "15/15",
+      "lint": "16/16",
       "command": "promptforge cinematic \"a lone swordsman in the rain at night, neon reflections on wet stone\" --genre epic --camera imax --aspect 16:9 --self-check"
     },
     {
@@ -28,7 +28,7 @@
       "idea": "epic cinematic 4K video of a swordsman, stunning, amazing quality",
       "aspect": "16:9",
       "genre": "epic",
-      "lint": "0/15 -> 15/15",
+      "lint": "0/16 -> 16/16",
       "command": "promptforge fix-prompt \"epic cinematic 4K video of a swordsman, stunning, amazing quality\""
     },
     {
@@ -55,6 +55,20 @@
       "file": "demo-skill/",
       "idea": "a deliberately ordinary Agent Skill folder used as check-skill demo input",
       "command": "promptforge check-skill examples/demo-skill"
+    },
+    {
+      "id": "qc-swordsman",
+      "kind": "qc",
+      "file": "qc-example.md",
+      "idea": "post-generation frame QC checklist for the swordsman storyboard",
+      "command": "promptforge qc board.json"
+    },
+    {
+      "id": "subtitles-whisperx",
+      "kind": "subtitles",
+      "file": "subtitles-example.md",
+      "idea": "WhisperX word-level JSON regrouped into subtitle cues",
+      "command": "promptforge subtitles examples/whisperx-sample.json"
     }
   ]
 }

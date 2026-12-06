@@ -2,8 +2,9 @@
 
 Tools any MCP client (Claude Code, Cursor, Gemini CLI, ...) can call:
 `make_storyboard`, `storyboard_srt`, `make_character_sheet`, `check_skill`,
-plus (v0.6) `preview_storyboard` and `fix_prompt`. The original four tools
-are unchanged.
+plus (v0.6) `preview_storyboard` and `fix_prompt`, plus (v1.3)
+`qc_storyboard`, `make_subtitles`, `make_shot_card` and `share_card`.
+Earlier tools are unchanged.
 Run:  python -m promptforge.mcp_server
 """
 from __future__ import annotations
@@ -115,6 +116,67 @@ TOOLS = [
             "required": ["prompt"],
         },
     },
+    {
+        "name": "qc_storyboard",
+        "description": "Post-generation frame QC for a storyboard JSON: returns the per-shot snapshot checklist (first/last frame vs SNAP-NN, identity, continuity, guardrails, voiceover), or scores observations_json ({\"shots\": {\"1\": {\"first_frame\": \"pass\"}}}, values may carry a note) into a four-level verdict: ready / post_fix / regenerate_segment / reject.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "board_json": {"type": "string", "description": "Storyboard JSON text (promptforge storyboard --format json output)"},
+                "observations_json": {"type": "string", "description": "Optional observations JSON text; values pass/fail/na per check"},
+            },
+            "required": ["board_json"],
+        },
+    },
+    {
+        "name": "make_subtitles",
+        "description": "Turn WhisperX / Whisper word-level transcript JSON into regrouped subtitle cues (SRT): breaks on speaker changes, sentence ends and silences, with character/duration/reading-speed limits. Word timings and confidence are preserved in the JSON format.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "transcript_json": {"type": "string", "description": "WhisperX output JSON text (segments with words/score/speaker), or segment-only Whisper JSON"},
+                "format": {"type": "string", "default": "srt", "enum": ["srt", "json"]},
+                "max_chars": {"type": "integer", "default": 42},
+                "max_seconds": {"type": "number", "default": 7.0},
+                "speaker_labels": {"type": "boolean", "default": False},
+            },
+            "required": ["transcript_json"],
+        },
+    },
+    {
+        "name": "make_shot_card",
+        "description": "Build a compositor shot-card prompt for one shot: character lock, then a named light list (setting, key, point sources, no unnamed fill), then 2-3 imperfection families (light/lens/medium/focus/air), then blocking. Lights come before defects because almost every defect is caused by light. Returns text, or JSON with format=json.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "idea": {"type": "string"},
+                "genre": {"type": "string", "default": "epic", "description": "Genre lighting rig: epic/noir/cyberpunk/horror/romance/healing/comedy/kids/education/travel/product/tech/food/sports/documentary"},
+                "character": {"type": "string", "description": "Character description to lock as @C01 (written once, never re-described)"},
+                "defects": {"type": "array", "items": {"type": "string", "enum": ["light", "lens", "medium", "focus", "air"]}, "description": "2-3 defect families (default: the genre rig's picks)"},
+                "action": {"type": "string", "description": "The one clear action for the blocking section"},
+                "dialogue": {"type": "string", "description": "A spoken line for the blocking section"},
+                "aspect": {"type": "string", "default": "16:9", "enum": ["16:9", "9:16", "1:1", "2.39:1"]},
+                "format": {"type": "string", "default": "text", "enum": ["text", "json"]},
+            },
+            "required": ["idea"],
+        },
+    },
+    {
+        "name": "share_card",
+        "description": "Generate a storyboard and return it as a 1200x630 share-card HTML page (poster layout: title, stats, proportional shot timeline, longest-shot spotlight; one self-contained file, screenshot it and post it).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "idea": {"type": "string"},
+                "total_seconds": {"type": "integer", "default": 25},
+                "shots": {"type": "integer", "default": 5},
+                "platform": {"type": "string", "default": "short", "enum": ["short", "douyin", "tiktok", "youtube", "bilibili", "square"]},
+                "provider": _PROVIDER_PROP,
+                "model": _MODEL_PROP,
+            },
+            "required": ["idea"],
+        },
+    },
 ]
 
 
@@ -154,6 +216,44 @@ def handle(req: dict) -> dict | None:
                 duration=args.get("duration", 10), aspect=args.get("aspect"),
                 camera=args.get("camera", "imax"),
             ))
+        elif name == "qc_storyboard":
+            from .qc import build_qc_checklist, evaluate_qc, format_qc
+
+            board = json.loads(args["board_json"])
+            if args.get("observations_json"):
+                text = format_qc(evaluate_qc(board, json.loads(args["observations_json"])))
+            else:
+                text = format_qc(build_qc_checklist(board))
+        elif name == "make_subtitles":
+            from .transcript import (cues_to_dict, cues_to_srt,
+                                     parse_transcript_json, regroup_cues)
+
+            transcript = parse_transcript_json(args["transcript_json"])
+            cues = regroup_cues(transcript.words,
+                                max_chars=args.get("max_chars", 42),
+                                max_seconds=args.get("max_seconds", 7.0))
+            if args.get("format", "srt") == "json":
+                text = json.dumps(cues_to_dict(cues, transcript),
+                                  ensure_ascii=False, indent=2)
+            else:
+                text = cues_to_srt(cues, speaker_labels=bool(args.get("speaker_labels")))
+        elif name == "make_shot_card":
+            from .shotcard import build_shot_card, shot_card_to_json, shot_card_to_text
+
+            card = build_shot_card(
+                args["idea"], genre=args.get("genre", "epic"),
+                character=args.get("character"), defects=args.get("defects"),
+                action=args.get("action"), dialogue=args.get("dialogue"),
+                aspect=args.get("aspect", "16:9"),
+            )
+            text = shot_card_to_json(card) if args.get("format", "text") == "json" else shot_card_to_text(card)
+        elif name == "share_card":
+            from .sharecard import share_card_html
+
+            board, notices = _board(args)
+            text = share_card_html(board)
+            if notices:
+                text = "<!-- " + " | ".join(notices) + " -->\n" + text
         else:
             return {"jsonrpc": "2.0", "id": rid, "error": {"code": -32602, "message": f"unknown tool {name}"}}
         result = {"content": [{"type": "text", "text": text}]}

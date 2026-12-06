@@ -104,6 +104,14 @@ promptforge preview --from-json board.json -o swordsman.html
 
 A ready-made sample lives at [examples/preview-example.html](../examples/preview-example.html).
 
+Posting the plan instead of sending it? `--share-card` renders the
+same storyboard as a fixed 1200×630 poster page (title, stats, shot
+timeline, longest-shot spotlight) — screenshot it and post it:
+
+```bash
+promptforge preview "a lone swordsman in the rain at night" --share-card -o card.html
+```
+
 ## 8. Rescue a naive prompt in one command
 
 ```bash
@@ -182,3 +190,77 @@ promptforge storyboard "a duel at dawn" --seconds 30 --shots 6 --format json
 ```
 
 Rule of thumb: if a clip *begins* at rest and *ends* at rest, it will feel like a puppet being wound up and put down. If it begins mid-breath and ends mid-action, the character stays alive across the whole piece.
+
+## 11. Frame-check your generations before you stitch (snapshots + QC)
+
+*Recipe 10 keeps the motion alive on paper; this recipe verifies the
+generator actually obeyed. Every shot boundary is a named snapshot
+(`SNAP-00` opening, `SNAP-01`… at the cut points), so "does shot 2
+continue shot 1?" becomes a frame comparison with a yes/no answer.*
+
+```bash
+promptforge storyboard "a duel at dawn" --seconds 30 --shots 6 --format json > board.json
+# generate the six clips, extract each clip's first + last frame, then:
+promptforge qc board.json
+# -> per-shot checklist: first frame vs SNAP-NN start state, last frame
+#    vs end snapshot + 50% cut, identity assets, continuity, guardrails,
+#    voiceover
+echo '{"shots": {"3": {"continuity": "fail"}}}' > obs.json
+promptforge qc board.json --observations obs.json
+# -> verdict: regenerate_segment · regenerate shots: [3] · exit 1
+```
+
+Reshoot only the listed shots, restating their start/end snapshots
+in the prompt ("start from SNAP-02 exactly — same posture, same
+momentum, same breath; end at SNAP-03 with the action cut at 50%").
+Unfilled checks stay `unchecked`: the verdict only turns `ready`
+when every check has been judged. Full walkthrough:
+[examples/qc-example.md](../examples/qc-example.md).
+
+## 12. Word-timed subtitles from a WhisperX transcript
+
+*Hand-estimated subtitle timing drifts; word-level forced alignment
+doesn't. Run WhisperX (external tool) over your narration audio,
+then let PromptForge regroup its word timings into cues that
+respect speakers, sentences, silences and reading speed.*
+
+```bash
+promptforge subtitles transcript.json --speaker-labels -o subs.srt
+promptforge subtitles transcript.json --format json > cues.json
+# cues.json keeps every word's start/end/score — snap clip
+# boundaries to word starts (start = first word − 0.15s pad,
+# end = last word + 0.25s) and treat speaker changes after a
+# pause as your strongest cut points.
+```
+
+Words the aligner could not place arrive flagged
+`timing_source: "interpolated"`; never anchor a cut on them.
+CJK narration: `--max-chars 20 --max-cps 9`. Worked example:
+[examples/subtitles-example.md](../examples/subtitles-example.md).
+
+## 13. Make one shot look photographed, not rendered (shot cards)
+
+*AI images look fake because they are too perfect: no light spills,
+no flare, everything sharp, air without distance. The fix is a
+shot card — name every light first, then write the imperfections
+those lights cause. No point source, no flare, no bokeh.*
+
+```bash
+# 1) Build the card: lock -> lights -> defects -> blocking
+promptforge shotcard "a swordsman in the rain" --genre noir
+
+# 2) Want a specific effect? Place its light first
+promptforge shotcard --quickref
+# film halation: place neon signs, warning lights, street lamps -> write "..."
+
+# 3) Reuse a character sheet's @C01 lock, pick your own defects
+promptforge character "Lily" "long black ponytail" "cream cardigan" --format json > lily.json
+promptforge shotcard "a campus greeting" --genre romance \
+  --character-json lily.json --defects focus,light
+```
+
+Capture clean; add grain (per-frame, stronger in shadows),
+halation and a whisper of vignette in post — model-generated grain
+comes out smeared and static. Hunting for a reference look first?
+[PROMPT-SOURCES.md](PROMPT-SOURCES.md) maps 16 prompt libraries;
+extract structure, rewrite in your own words, lint before use.

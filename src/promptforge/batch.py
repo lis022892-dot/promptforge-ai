@@ -181,6 +181,7 @@ def run_batch(project: dict, out_dir: str | Path, *, cinematic: bool = False,
     notices_all: list[str] = []
     prev_cut: dict | None = None
     prev_end_state: dict | None = None
+    prev_snapshot_id: str | None = None  # qualified "<slug>/SNAP-NN" of the last tail frame
     for i, item in enumerate(project["items"], 1):
         slug = _slugify(item["idea"], i)
         entry: dict = {"index": i, "slug": slug, "idea": item["idea"], "ok": False}
@@ -222,19 +223,36 @@ def run_batch(project: dict, out_dir: str | Path, *, cinematic: bool = False,
                 board.setdefault("continuity", {})["from_end_state"] = prev_end_state
                 board["shots"][0]["start_state"] = dict(prev_end_state)
                 entry["continued_from_end_state"] = True
+            if prev_snapshot_id is not None and board.get("shots"):
+                # Cross-segment snapshot chain (v1.3): the boundary
+                # keeps its name across files — this segment's first
+                # shot starts at the previous segment's tail snapshot
+                # (qualified by slug so ids stay unambiguous).
+                board.setdefault("continuity", {})["from_snapshot_id"] = prev_snapshot_id
+                board["shots"][0]["start_snapshot_id"] = prev_snapshot_id
+                entry["continued_from_snapshot"] = prev_snapshot_id
             # State-chain validation with auto-completion: a broken
             # chain is repaired (each start_state reset to the
             # previous end_state) and recorded, never raised — one
             # bad item must not sink the batch.
-            from .core import validate_state_chain
+            from .core import validate_snapshot_chain, validate_state_chain
 
             problems = validate_state_chain(board)
             if problems:
                 for j in range(1, len(board.get("shots", []))):
                     board["shots"][j]["start_state"] = dict(board["shots"][j - 1]["end_state"])
                 entry["state_chain_autofixed"] = problems
+            snap_problems = validate_snapshot_chain(board)
+            if snap_problems:
+                for j in range(1, len(board.get("shots", []))):
+                    board["shots"][j]["start_snapshot_id"] = board["shots"][j - 1]["end_snapshot_id"]
+                if board.get("shots"):
+                    board.setdefault("tail_frame", {})["snapshot_id"] = \
+                        board["shots"][-1]["end_snapshot_id"]
+                entry["snapshot_chain_autofixed"] = snap_problems
             if board.get("shots"):
                 prev_end_state = board["shots"][-1].get("end_state")
+                prev_snapshot_id = f"{slug}/{board['shots'][-1].get('end_snapshot_id')}"
             tf = board.get("tail_frame", {})
             if tf.get("action"):
                 prev_cut = {"action": tf["action"],

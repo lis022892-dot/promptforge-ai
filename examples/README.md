@@ -10,5 +10,7 @@ Every example follows the same three-part format — **input （原稿） → ou
 | [fix-prompt-example.md](fix-prompt-example.md) | A naive prompt (`"epic cinematic 4K video of a swordsman…"`, lint **0/16**) rebuilt by `fix-prompt` into a five-stage prompt scoring **16/16**, with the full before/after report and a breakdown | `promptforge fix-prompt "epic cinematic 4K video of a swordsman, stunning, amazing quality"` |
 | [storyboard-sample.md](storyboard-sample.md) | The original v0.1 sample, regenerated for v1.1: a healing storyboard for a lamb watching the sunset (Chinese idea, bilingual genre detection) | `promptforge storyboard "一只小羊在海边看日落的治愈日常" --seconds 25 --shots 5` |
 | [demo-skill/](demo-skill/) | A deliberately ordinary Agent Skill folder used as the `check-skill` demo input | `promptforge check-skill examples/demo-skill` |
+| [qc-example.md](qc-example.md) | Post-generation frame QC: the swordsman board turned into a per-shot snapshot checklist (SNAP-00…SNAP-05), plus scoring observations into a pass/reshoot verdict | `promptforge qc board.json` |
+| [subtitles-example.md](subtitles-example.md) | WhisperX word-level JSON ([whisperx-sample.json](whisperx-sample.json)) regrouped into subtitle cues on speaker/sentence/silence breaks | `promptforge subtitles examples/whisperx-sample.json` |
 
 New in v0.6.0? Start with the [Cookbook](../docs/COOKBOOK.md) — end-to-end recipes built from these commands, including the half-action cut recipe for stitching long videos.

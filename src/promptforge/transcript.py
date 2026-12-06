@@ -91,6 +91,17 @@ class Transcript:
     segments: list[dict] = field(default_factory=list)
 
 
+def _is_sentence_end(text: str) -> bool:
+    """Sentence-ending punctuation counts only after a word with
+    letters: a bare numeric token like "2014." (the classic
+    unalignable WhisperX token) must not split a cue."""
+    t = text.strip()
+    if not _SENTENCE_END.search(t):
+        return False
+    stem = re.sub(r"[.!?。！？…\"'”’)]+$", "", t)
+    return bool(re.search(r"[A-Za-z一-鿿぀-ヿ가-힣]", stem))
+
+
 def _join_words(words: list[Word]) -> str:
     out = ""
     for w in words:
@@ -223,7 +234,10 @@ def regroup_cues(words: list[Word], *, max_chars: int = 42,
         dur = candidate[-1].end - candidate[0].start
         if len(text) > max_chars or dur > max_seconds:
             return True
-        return dur > 0 and len(text) / dur > max_cps and len(candidate) > 1
+        # Reading speed is the softest limit: never let it shred a
+        # cue into one/two-word fragments — a fast two-word cue is
+        # extended to min_seconds instead.
+        return dur > 0 and len(text) / dur > max_cps and len(candidate) >= 3
 
     for i, w in enumerate(words):
         if current:
@@ -231,7 +245,10 @@ def regroup_cues(words: list[Word], *, max_chars: int = 42,
             hard = (
                 (w.speaker or None) != (prev.speaker or None)
                 or w.start - prev.end > gap
-                or bool(_SENTENCE_END.search(prev.text.strip()))
+                or _is_sentence_end(prev.text)
+                # segment-only input: each pseudo-word already is a
+                # segment, so it ends its own cue
+                or prev.timing_source == "segment"
             )
             if hard:
                 flush()
@@ -290,6 +307,14 @@ def cues_to_dict(cues: list[Cue], transcript: Transcript) -> dict:
         "language": transcript.language,
         "cues": [
             {"index": c.index, "start": c.start, "end": c.end,
+             # Millisecond fields mirror the Remotion Caption shape
+             # (text/startMs/endMs/confidence) so cues drop straight
+             # into a code-video caption track.
+             "startMs": int(round(c.start * 1000)),
+             "endMs": int(round(c.end * 1000)),
+             "confidence": (round(sum(w.score for w in c.words if w.score is not None)
+                                   / max(1, sum(1 for w in c.words if w.score is not None)), 3)
+                            if any(w.score is not None for w in c.words) else None),
              "text": c.text, "speaker": c.speaker,
              "low_confidence": c.low_confidence,
              "words": [{"word": w.text, "start": w.start, "end": w.end,

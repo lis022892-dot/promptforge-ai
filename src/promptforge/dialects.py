@@ -37,6 +37,15 @@ class Dialect:
     negative_mode: str  # "inline" | "separate_field"
     doc_file: str
     notes: tuple[str, ...] = field(default=())
+    # Capability card (v1.3): a dialect sheet says *how to write* for a
+    # model; the card says *whether to use it at all* — dated hard
+    # limits, known failure modes, and where to route instead. The
+    # dated-card + upgrade-routing structure follows the model-notes
+    # practice of masonmosen/muse-video-prompt-skill (MIT); the facts
+    # are each vendor's documented behaviour, not that repo's claims.
+    measured: str = "2026-12-06"
+    failure_modes: tuple[str, ...] = field(default=())
+    upgrade_to: str = ""
     # Discrete documented generation lengths (Veo 4/6/8, Sora
     # 4/8/12/16/20); None = any length inside [min_seconds, max_seconds].
     allowed_durations: frozenset[int] | None = None
@@ -62,6 +71,12 @@ DIALECTS: dict[str, Dialect] = {
             "Structure the prompt as: subject definition, then a numbered Shot 1 / Shot 2 list, "
             "then style and constraint phrases.",
         ),
+        failure_modes=(
+            "Unnamed or role-less references get ignored or misassigned.",
+            "Multi-shot identity still drifts without a character sheet restated per shot.",
+        ),
+        upgrade_to="For strict face-lock across many shots this is the routing target "
+                   "(role-assigned omni references); beyond that, a LoRA/FaceID pipeline.",
     ),
     "kling": Dialect(
         name="kling",
@@ -76,6 +91,11 @@ DIALECTS: dict[str, Dialect] = {
             "Negatives belong in the separate negative_prompt field, not in the main prompt.",
             "One clear action per shot; keep each shot's prompt concrete and comparatively short.",
         ),
+        failure_modes=(
+            "Prompts over 2,500 characters are rejected or truncated.",
+            "Inline negative sections dilute the positive prompt; use the negative_prompt field.",
+        ),
+        upgrade_to="For role-assigned multi-reference identity work, route to Seedance.",
     ),
     "veo": Dialect(
         name="veo",
@@ -93,6 +113,12 @@ DIALECTS: dict[str, Dialect] = {
             "reference-image generations are always 8s and take at most 3 asset images.",
         ),
         allowed_durations=frozenset({4, 6, 8}),
+        failure_modes=(
+            "Reference-image generations are locked to 8s with at most 3 asset images — "
+            "long multi-shot identity chains do not fit.",
+            "Non-documented durations (anything but 4/6/8s) cannot be requested in prose.",
+        ),
+        upgrade_to="For multi-shot face-lock chains, route to Seedance (role-assigned references).",
     ),
     "sora": Dialect(
         name="sora",
@@ -110,6 +136,11 @@ DIALECTS: dict[str, Dialect] = {
             "its own Dialogue block; there is no negative-prompt parameter, so steer positively.",
         ),
         allowed_durations=frozenset({4, 8, 12, 16, 20}),
+        failure_modes=(
+            "No negative-prompt parameter — exclusions must be phrased as positive steering.",
+            "Prose cannot change duration or size; wrong seconds/size parameters fail the request.",
+        ),
+        upgrade_to="For explicit exclusion control, route to Kling or Veo (separate negative field).",
     ),
 }
 
@@ -131,6 +162,37 @@ def dialect_doc(target: str) -> str:
     """The human-readable dialect sheet shipped in data/dialects/."""
     d = get_dialect(target)
     return (_DATA_DIR / d.doc_file).read_text(encoding="utf-8")
+
+
+def capability_card(target: str) -> dict:
+    """Dated capability card: hard limits, failure modes, upgrade route.
+
+    Answers "should this model do this job at all, and if not, where
+    instead" — the routing half of the dialect layer. Facts come from
+    the vendors' documented behaviour summarised in the dialect sheets.
+    """
+    d = get_dialect(target)
+    return {
+        "target": d.name,
+        "display": d.display,
+        "measured": d.measured,
+        "hard_limits": {
+            "min_seconds": d.min_seconds,
+            "max_seconds": d.max_seconds,
+            "allowed_durations": sorted(d.allowed_durations) if d.allowed_durations else None,
+            "aspects": sorted(d.aspects),
+            "max_prompt_chars": d.max_prompt_chars,
+            "negative_mode": d.negative_mode,
+            "negative_field": d.negative_field if d.negative_mode == "separate_field" else None,
+        },
+        "failure_modes": list(d.failure_modes),
+        "upgrade_to": d.upgrade_to,
+    }
+
+
+_FACE_LOCK_DEMAND = re.compile(
+    r"\b(same face|identical face|face must not change|never redesign the face|"
+    r"exact same person|face-lock|face lock)\b", re.I)
 
 
 def validate_prompt_text(text: str, target: str, *, duration: int | None = None,
@@ -173,6 +235,11 @@ def validate_prompt_text(text: str, target: str, *, duration: int | None = None,
             f"{d.display}: the prompt talks about reference assets but never names one "
             f"with the @Image 1 / @Video 1 / @Audio 1 syntax, and every reference needs "
             f"an explicit role (first frame, subject, camera movement, …).")
+    if _FACE_LOCK_DEMAND.search(text) and d.name in ("veo", "sora"):
+        warnings.append(
+            f"{d.display}: this prompt demands strict face-lock, which {d.display} "
+            f"cannot hold across a multi-shot chain ({'; '.join(d.failure_modes[:1])}) "
+            f"— {d.upgrade_to}")
     return warnings
 
 

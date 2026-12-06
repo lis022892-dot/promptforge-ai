@@ -1,5 +1,153 @@
 # Changelog
 
+## 1.3.0 — 2026-12-06
+
+The checkable-contract release, built from an eight-repository
+study of a Muse video-pipeline post (muse-video-prompt-skill,
+WhisperX, GSAP, Manim, Three.js, FFmpeg, remotion-dev/skills,
+Remotion — each opened and verified; full report in
+`promptforge-research/sgwer73-8repos-round.md`). Theme: a plan you
+cannot verify frame-by-frame is a wish — so every shot boundary
+now has a name, generated clips get a verdict loop, and subtitle
+timing comes from measured word timestamps instead of estimates.
+All learnings were reimplemented in PromptForge's own code and
+wording; no third-party code or prompt text was copied (sources
+credited per feature below).
+
+- **Snapshot chain** (`core.py`, `cinematic.py`, `batch.py`,
+  `preview.py`) — every shot boundary is a named snapshot: shot
+  *n* ends at `SNAP-{n:02d}`, shot *n+1* starts there, shot 1
+  starts at `SNAP-00`, and the tail frame names the final one.
+  `validate_snapshot_chain()` enforces the ids, their uniqueness,
+  the tail-frame link and asset-reference resolution; `batch`
+  carries the chain across segments as `<slug>/SNAP-NN` and
+  auto-repairs broken links (recorded, never fatal). Cinematic
+  beats state their snapshots in prose and `--format json`
+  exposes `start_snapshot_id` / `end_snapshot_id` per timeline
+  entry; preview cards show the chain. *(Structure learned from
+  masonmosen/muse-video-prompt-skill's snapshot-ID continuity;
+  reimplemented over the existing state chain.)*
+- **`promptforge qc`** (`qc.py`, new) — post-generation frame QC.
+  `qc board.json` generates a per-shot checklist from the board
+  itself (first frame vs start snapshot, last frame vs end
+  snapshot + 50% cut point, identity assets, snapshot continuity,
+  guardrails, voiceover) plus the exact ffmpeg commands to
+  extract first/last/seam frames (text only — PromptForge still
+  executes nothing); `--observations obs.json` scores
+  pass/fail/na judgements into a **ready / reshoot** verdict with
+  the exact reshoot list. Unfilled checks count as `unchecked`,
+  never as passes; structural plan problems are reported before
+  frames are judged; unknown shots/checks/verdicts are rejected.
+  Exit 0 ready, 1 reshoot/incomplete, 2 bad input. MCP gains
+  `qc_storyboard`. *(Post-generation frame-check loop learned
+  from muse-video-prompt-skill; checklist generated from our
+  own contract fields.)*
+- **Cinematic variants + dialogue + reference scope**
+  (`cinematic.py`) — `--variant pov|talking-head` (strict
+  first-person with the person barred from frame except
+  hands/forearms; or lens-facing lip-sync framing with no
+  visible camera/phone), `--dialogue LINE` (repeatable; quoted
+  lip-sync lines in text, `dialogue.lines` + `lip_sync` in
+  JSON), and a reference-scope declaration whenever
+  `--character` locks an identity (reference identity/outfit/
+  hairstyle only; ignore the reference's background/pose/
+  lighting; ASCII filenames). All variants still self-check
+  16/16. *(Field structure learned from the six-part template
+  and its variants in muse-video-prompt-skill, MIT; wording is
+  our own.)*
+- **`promptforge subtitles`** (`transcript.py`, new) — the
+  WhisperX data contract, landed as data support only (WhisperX
+  itself stays an external upstream; nothing is imported).
+  Parses WhisperX JSON (word `start`/`end`/`score`/`speaker`),
+  plain Whisper word JSON, and segment-only JSON; unalignable
+  words are interpolated and flagged, sub-0.4-confidence words
+  are text-only, word-level speakers win over segment-level.
+  Words regroup into cues on speaker/sentence/silence hard
+  breaks with character/duration/reading-speed soft limits;
+  output SRT or JSON (word contract preserved), plus
+  `speaker_change_points()` for word-snapped clip boundaries.
+  MCP gains `make_subtitles`. *(WhisperX is BSD-2-Clause; only
+  its output format is consumed.)*
+- **Skill references** (`skills/promptforge/references/`) — the
+  single SKILL.md now loads two on-demand references
+  (continuity-and-qc, subtitles) instead of growing the main
+  file; the skill still passes its own checker at 100/100.
+  *(Progressive-disclosure packaging pattern learned from
+  remotion-dev/skills; content is our own.)*
+- **`promptforge shotcard`** (`shotcard.py`, new) — the
+  compositor's shot card as a generator: character lock → light
+  list (setting, key, named point sources, no unnamed fill) →
+  imperfection list (2–3 of the five defect families: light /
+  lens / medium / focus / air) → blocking, with a style-anchor
+  line and a capture-clean/add-grain-in-post note. Fifteen genre
+  lighting rigs, `--defects` / `--key-light` / `--point` /
+  `--character-json` overrides, `--quickref` (effect → light to
+  place → sentence to write), text or JSON output. Lights are
+  placed before defects because almost every defect is caused by
+  light. MCP gains `make_shot_card`. *(Method learned from
+  @caravfxaigc's shot-card breakdown; rigs and wording are our
+  own.)*
+- **Share cards** (`sharecard.py`, new) — `promptforge preview
+  --share-card` renders the storyboard as a fixed 1200×630
+  poster page (title, stats, proportional shot timeline,
+  longest-shot spotlight) in the same self-contained design
+  system; screenshot it and post it. MCP gains `share_card`
+  (10 tools total).
+- **Prompt sources map** (`docs/PROMPT-SOURCES.md`, new) — a
+  curated index of 16 public prompt libraries with house rules
+  (reference don't transplant, credit structure sources, licence
+  discipline, lint everything adapted).
+- **Title truncation fix** (`core.py`) — storyboard titles (and
+  the prop label / voiceover subject) were cut with a raw
+  `subject[:60]`, which could end mid-word ("…on w"). They now
+  truncate at a word boundary with an ellipsis; CJK subjects
+  hard-cut cleanly. Eval suite grows to 41 cases with a
+  shotcard section-order case.
+- **Version surfaces synced** — package, `server.json`, plugin
+  and marketplace manifests and SKILL.md metadata all report
+  1.3.0 (a test pins them together); README's stale version line
+  and the skill's stale lint count (15 → 16) fixed.
+- **Evals 34 → 39** — new `qc` and `subtitles` eval kinds;
+  snapshot-rendering cases for storyboard and cinematic.
+- **Examples** — `qc-example.md` and `subtitles-example.md`
+  (with `whisperx-sample.json`) in the input → output →
+  breakdown format, all real runs; storyboard/cinematic/preview
+  examples regenerated with snapshot lines; Cookbook recipes
+  #11 (frame-check before stitching) and #12 (word-timed
+  subtitles).
+- **QC verdicts**: four levels — `ready` / `post_fix` (guardrails or
+  voiceover only: repair in post, exit 0) / `regenerate_segment`
+  (identity, frame or continuity failure) / `reject` (broken plan).
+  Observations may carry a `note` (what the frame actually shows,
+  kept separate from the expectation); every report lists what frame
+  QC cannot verify (audio, lip-sync, motion smoothness) for human
+  final check; `--case-card` files a dated experiment card whose
+  lessons feed back into restrictions and lint. Extraction commands
+  add three midpoint frames per shot.
+- **Restrictions as data**: every shot carries a structured
+  `restrictions` list (failure taxonomy: interpenetration, morphing,
+  skin smoothing, extra fingers, readable text, flicker) that QC
+  checks item by item; character sheets gain an explicit
+  `ref_scope` (what a reference image may donate, ASCII filename
+  rule).
+- **Capability cards**: each model dialect gains a dated capability
+  card (hard limits, failure modes, upgrade route); a prompt
+  demanding strict face-lock on Veo/Sora now warns and routes to
+  Seedance's role-assigned references.
+- **Skill packaging**: `agents/openai.yaml`, MUST/SHOULD/MAY rule
+  strengths, a `references/cases/` experiment library (index +
+  template), and tests that keep skill links, version lockstep and
+  the examples index honest.
+- **Tests**: 167 → 194, including snapshot-chain construction
+  and break detection, batch cross-segment snapshot hand-off,
+  QC checklist coverage, verdict scoring and rejection paths,
+  frame-extraction commands, cinematic variants/dialogue/
+  reference scope, WhisperX parsing/interpolation/confidence
+  tiers, cue regrouping (speaker/sentence/CJK/segment-only),
+  speaker-change points, Remotion-shaped millisecond cue
+  fields, and CLI/MCP wiring for both new commands. Zero new
+  dependencies; no network calls added.
+
 ## 1.2.0 — 2026-12-06
 
 The design release. Two studies fed it: a high-star aesthetics round

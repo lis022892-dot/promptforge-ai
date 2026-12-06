@@ -1,0 +1,6 @@
+interface:
+  display_name: "PromptForge"
+  short_description: "AI video storyboards, cinematic prompts, frame QC and subtitle cues"
+  default_prompt: "Use PromptForge to plan my video: build a storyboard, check the prompt, and QC the generated clips against the plan."
+policy:
+  allow_implicit_invocation: true
