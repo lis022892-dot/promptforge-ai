@@ -1,5 +1,58 @@
 # Changelog
 
+## 1.4.0 — 2026-12-06
+
+The Auto release: one line in, a shootable, machine-checked
+production package out. Every discipline the project learned from
+real productions and high-star studies is now folded into one
+deterministic pipeline instead of living in separate commands and
+checklists. Sources credited inline: the compositor shot-card
+method (lights before defects, five imperfection families), the
+five-stage cinematic template, the SNAP/state-chain contracts and
+QC verdict loop from the eight-repository study, the aesthetics
+research (filler blacklist, Tier-0 heuristics, grade chain), and
+production lessons from our own rejected cuts (full-frame grins,
+yellow casts, stiff characters).
+
+- **`promptforge auto "one line"`** (new `auto.py`): genre resolution
+  (explicit > detected > cue table > healing), storyboard with @C01
+  lock + state/SNAP chains + 50% cut points, one generation prompt
+  per shot repaired by a lint loop to 16/16 (max 3 rounds, shortfalls
+  reported), shot cards, `edit-decisions.json` (cut 0.3–0.5s after
+  the climax, seam tiers, J/L bridges, two-pass loudness −14 LUFS /
+  −1.5 dBTP, grade by genre mood — fresh genres neutral 6500K),
+  audio plan (native synced speech for dialogue), QC checklist,
+  preview + share card, MANIFEST with every score and known limit.
+  Fully offline and deterministic: same input, byte-identical files.
+- **Vividness layer**: every shot carries signs of life (breathing,
+  blinking, catchlights, hair/cloth secondary motion, skin light
+  reaction, micro-movements) plus the six-field action signature;
+  a six-signal vividness score is recorded per shot and repaired
+  below 80. Static wording ("standing still", "frozen pose") is
+  temporalized into living motion. A **beauty close-up** (85mm
+  f/1.4, generated at close framing) is placed on the emotion-peak
+  shot of every film.
+- **Dialect adaptation**: generation durations snap to capability
+  cards (Veo ≤8s, Sora 4/8/12/16/20), Seedance prompts carry
+  reference roles, Kling uses a compact form under its 2500-char
+  ceiling, Kling/Veo packages include separate negative-prompt
+  files; remaining warnings stay in the MANIFEST, honestly.
+- **`--style anime`**: the whole package switches to anime craft —
+  cel shading, clean line art, two-tone hard shadows, anime eye
+  highlights, flowing hair locks — with guardrails and vividness
+  checks switched to match.
+- **Learning loop**: each package writes `LEARN.md` (its own
+  repairs, weak shots, next-time suggestions) and `manifest.json`;
+  new `promptforge learn` aggregates packages into
+  generator-improvement suggestions.
+- **MCP**: new `auto_package` tool (11 tools total).
+- **Examples**: `examples/auto-example/` — the seaside-bicycle idea
+  as real live + anime packages (subset shown, full regeneration
+  command documented).
+- **Tests**: 219 → 242; eval 41 → 45 cases (auto kind added:
+  seaside package, Kling dialect, native-speech dialogue, anime
+  style).
+
 ## 1.3.1 — 2026-12-06
 
 Clean-install fix, found by smoke-testing the published 1.3.0 wheel

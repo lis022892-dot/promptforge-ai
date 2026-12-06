@@ -614,6 +614,75 @@
           "no other fill light"
         ]
       }
+    },
+    {
+      "id": "auto-seaside-package",
+      "kind": "auto",
+      "idea": "a boy rides a bicycle carrying a girl along the sea in Japan",
+      "expect": {
+        "genre": "travel",
+        "shots": 3,
+        "lint_min_all": 16,
+        "grade_kelvin": 6500,
+        "files_min": 14,
+        "contains": [
+          "no laughing, no grinning",
+          "SNAP-01",
+          "6500K",
+          "two-pass loudnorm",
+          "Beauty close-up",
+          "catchlight",
+          "Action signature"
+        ],
+        "vividness_min_all": 80,
+        "closeup_shot": 2
+      }
+    },
+    {
+      "id": "auto-kling-dialect",
+      "kind": "auto",
+      "idea": "a swordsman duels in the rain at night",
+      "model": "kling",
+      "expect": {
+        "genre": "epic",
+        "lint_min_all": 16,
+        "files_min": 14,
+        "contains": [
+          "negative_prompt"
+        ]
+      }
+    },
+    {
+      "id": "auto-dialogue-native-speech",
+      "kind": "auto",
+      "idea": "two students greet each other on a campus path and talk",
+      "seconds": 30,
+      "expect": {
+        "lint_min_all": 16,
+        "contains": [
+          "native synced speech",
+          "young voice"
+        ]
+      }
+    },
+    {
+      "id": "auto-anime-style",
+      "kind": "auto",
+      "style": "anime",
+      "idea": "a boy rides a bicycle carrying a girl along the sea in Japan",
+      "expect": {
+        "genre": "travel",
+        "lint_min_all": 16,
+        "vividness_min_all": 80,
+        "contains": [
+          "cel shading",
+          "anime eye highlights",
+          "no photorealistic skin"
+        ],
+        "not_contains": [
+          "not anime,"
+        ]
+      }
     }
   ],
   "description": "PromptForge regression evals. Run: promptforge eval (or promptforge eval --file evals/cases.json). Each case asserts score ranges, required phrases or warning triggers against the real generators; CI runs the suite on every push.",

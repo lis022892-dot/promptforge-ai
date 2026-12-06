@@ -150,9 +150,43 @@ def main(argv: list[str] | None = None) -> int:
     st.add_argument("--speaker-labels", action="store_true", help="prefix cues with [SPEAKER_00] in SRT output")
     st.add_argument("-o", "--output", default=None, help="write to this file (default: stdout)")
 
+    au = sub.add_parser("auto", help="one line in, a complete production package out: storyboard with state/SNAP chains, per-shot lint-checked prompts (16/16), shot cards, edit decisions, audio plan, QC checklist, preview + share card, MANIFEST with every score")
+    au.add_argument("idea", help="one-line idea for the film")
+    au.add_argument("--model", choices=["generic", "seedance", "kling", "veo", "sora"], default="generic",
+                    help="target video model: dialect adaptation (duration snapping, reference roles, negative-prompt files) + capability card in MANIFEST")
+    au.add_argument("--seconds", type=int, default=30, help="total film length in seconds (default 30)")
+    au.add_argument("--aspect", choices=["16:9", "9:16", "1:1", "2.39:1"], default="16:9")
+    au.add_argument("--genre", default=None, help="genre pack (default: auto-detected from the idea)")
+    au.add_argument("--style", choices=["live", "anime"], default="live",
+                    help="live (default): photoreal people, beauty from light and skin translucency; anime: cel shading, clean line art, two-tone hard shadows, anime eye highlights, flowing hair locks")
+    au.add_argument("--out", default=None, help="output directory (default: ./promptforge-package)")
+
+    ln = sub.add_parser("learn", help="aggregate past auto packages (manifest.json) into generator-improvement suggestions: recurring lint repairs, vividness/aesthetic misses, dialect warnings")
+    ln.add_argument("paths", nargs="+", help="package directories or manifest.json files")
+
     sub.add_parser("mcp", help="run the MCP server on stdio")
 
     args = p.parse_args(argv)
+    if args.cmd == "auto":
+        from .auto import build_auto_package
+
+        try:
+            result = build_auto_package(args.idea, model=args.model,
+                                        seconds=args.seconds,
+                                        aspect=args.aspect,
+                                        genre=args.genre,
+                                        style=args.style,
+                                        out_dir=args.out)
+        except ValueError as exc:
+            print(f"promptforge: {exc}", file=sys.stderr)
+            return 2
+        print(result["summary"])
+        return 0
+    if args.cmd == "learn":
+        from .learn import format_learn, learn_report
+
+        print(format_learn(learn_report(args.paths)))
+        return 0
     if args.cmd == "cinematic":
         from .cinematic import build_cinematic_json, build_cinematic_prompt, lint_prompt
         try:

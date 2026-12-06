@@ -162,6 +162,22 @@ TOOLS = [
         },
     },
     {
+        "name": "auto_package",
+        "description": "One line in, a complete production package out: storyboard with state/SNAP chains, per-shot prompts lint-checked to 16/16 (five-stage structure + shot-card lights/defects + expression discipline), shot cards, edit decisions (cuts, seams, sound bridges, loudness, grade by genre mood), audio plan, QC checklist, and a MANIFEST with every score and known limit. Returns the MANIFEST plus every shot prompt as text; use the CLI `promptforge auto` to write the package to disk.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "idea": {"type": "string", "description": "One-line idea for the film"},
+                "model": {"type": "string", "default": "generic", "enum": ["generic", "seedance", "kling", "veo", "sora"], "description": "Target video model for dialect adaptation + capability card"},
+                "seconds": {"type": "integer", "default": 30, "description": "Total film length in seconds"},
+                "aspect": {"type": "string", "default": "16:9", "enum": ["16:9", "9:16", "1:1", "2.39:1"]},
+                "genre": {"type": "string", "description": "Genre pack (default: auto-detected from the idea)"},
+                "style": {"type": "string", "default": "live", "enum": ["live", "anime"], "description": "live: photoreal people; anime: cel shading, clean line art, anime eye highlights"},
+            },
+            "required": ["idea"],
+        },
+    },
+    {
         "name": "share_card",
         "description": "Generate a storyboard and return it as a 1200x630 share-card HTML page (poster layout: title, stats, proportional shot timeline, longest-shot spotlight; one self-contained file, screenshot it and post it).",
         "inputSchema": {
@@ -247,6 +263,20 @@ def handle(req: dict) -> dict | None:
                 aspect=args.get("aspect", "16:9"),
             )
             text = shot_card_to_json(card) if args.get("format", "text") == "json" else shot_card_to_text(card)
+        elif name == "auto_package":
+            from .auto import build_auto_package
+
+            result = build_auto_package(
+                args["idea"], model=args.get("model", "generic"),
+                seconds=args.get("seconds", 30),
+                aspect=args.get("aspect", "16:9"),
+                genre=args.get("genre"),
+                style=args.get("style", "live"), write=False)
+            parts = [result["summary"], "", result["files"]["MANIFEST.md"]]
+            for rel in sorted(result["files"]):
+                if rel.startswith("shots/"):
+                    parts += [f"\n--- {rel} ---\n", result["files"][rel]]
+            text = "\n".join(parts)
         elif name == "share_card":
             from .sharecard import share_card_html
 

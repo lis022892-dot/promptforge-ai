@@ -1,0 +1,97 @@
+{
+  "aspect_ratio": "16:9",
+  "closeup_rule": "beauty close-up generated at close framing (85mm f/1.4), never a post crop",
+  "closeup_shot": 2,
+  "format": "promptforge.edit-decisions/1",
+  "genre": "travel",
+  "grade": {
+    "chain": [
+      "white balance 6500K",
+      "gentle S-curve",
+      "vibrance +0.20",
+      "limiter 16-235",
+      "fine grain (per-frame)",
+      "light vignette"
+    ],
+    "instruction": "neutral daylight white balance (6500K); clean blue-white palette; no warm yellow cast; protect skin tones",
+    "mood": "fresh",
+    "white_balance_kelvin": 6500
+  },
+  "loudness": {
+    "method": "two-pass loudnorm: measure first, then linear normalization with measured values; measure the joined film, never normalize segments separately",
+    "target_lufs": -14,
+    "true_peak_dbtp": -1.5
+  },
+  "retakes": {
+    "max_retries_per_segment": 3,
+    "policy": "regenerate only failing segments",
+    "selection": "technical veto first, then aesthetic ranking (median + P10 + max drop), then seam contact sheets"
+  },
+  "seams": [
+    {
+      "action_cut_point": {
+        "action": "the hook action",
+        "next_viewpoint": "medium shot — the answering viewpoint",
+        "progress_pct": 50,
+        "resume_point": "the hook action resumes at 50% from the new viewpoint and completes there"
+      },
+      "after_shot": 1,
+      "at_seconds": 10.0,
+      "before_shot": 2,
+      "cut_rule": "cut 0.3-0.5s after the action climax; keep 0.3s of tail residue; asymmetric margins (out +0.5s, in +0.2s)",
+      "motion_rule": "adjacent motion direction within 30 degrees; no reverse hard cuts",
+      "seam": {
+        "default": "hard_cut",
+        "fallback": "dissolve 0.2-0.4s (max 0.5s) only to hide pose/light mismatch",
+        "time_jump": "flash white/black 0.15-0.25s",
+        "verify": "extract the transition midpoint frame"
+      },
+      "sound_bridge": {
+        "j_cut_seconds": "0.2-0.5 (next sound early; ambience prefers J)",
+        "l_cut_seconds": "0.3-1.0 (previous sound late; dialogue prefers L)",
+        "micro_fade_seconds": "0.05-0.1 on hard cuts"
+      }
+    },
+    {
+      "action_cut_point": {
+        "action": "the setup action",
+        "next_viewpoint": "close-up — the answering viewpoint",
+        "progress_pct": 50,
+        "resume_point": "the setup action resumes at 50% from the new viewpoint and completes there"
+      },
+      "after_shot": 2,
+      "at_seconds": 20.0,
+      "before_shot": 3,
+      "cut_rule": "cut 0.3-0.5s after the action climax; keep 0.3s of tail residue; asymmetric margins (out +0.5s, in +0.2s)",
+      "motion_rule": "adjacent motion direction within 30 degrees; no reverse hard cuts",
+      "seam": {
+        "default": "hard_cut",
+        "fallback": "dissolve 0.2-0.4s (max 0.5s) only to hide pose/light mismatch",
+        "time_jump": "flash white/black 0.15-0.25s",
+        "verify": "extract the transition midpoint frame"
+      },
+      "sound_bridge": {
+        "j_cut_seconds": "0.2-0.5 (next sound early; ambience prefers J)",
+        "l_cut_seconds": "0.3-1.0 (previous sound late; dialogue prefers L)",
+        "micro_fade_seconds": "0.05-0.1 on hard cuts"
+      }
+    }
+  ],
+  "smoothness": {
+    "cut_after_climax_seconds": "0.3-0.5",
+    "interpolation": "within segments only, never across seams",
+    "motion_angle_max_degrees": 30,
+    "sound_bridges": "J 0.2-0.5s / L 0.3-1.0s, continuous ambience bed",
+    "speed_change_cap_pct": 10,
+    "tail_residue_seconds": 0.3
+  },
+  "title": "a boy rides a bicycle carrying a girl along the sea in Japan",
+  "total_seconds": 30,
+  "verification": [
+    "PySceneDetect re-detects actual cuts vs this table (deviation <= 2 frames)",
+    "seam loudness jump <= 1 LU in 1s windows; no silent gaps at seams",
+    "no black or frozen frames outside designed fades",
+    "transition midpoint frames extracted and inspected",
+    "subtitles never split across a seam; re-time after any re-cut"
+  ]
+}

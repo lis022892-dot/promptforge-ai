@@ -38,6 +38,9 @@ Kinds and their inputs:
   dialogue/aspect); expect: contains/not_contains on the card
   text, order (needles whose first occurrences must appear in
   the given sequence — lights before defects), genre.
+- ``auto``      — ``idea`` (+ model/seconds/aspect/genre); expect:
+  genre, shots, lint_min_all (every shot at or above), grade_kelvin,
+  files_min, contains/not_contains across the package text files.
 
 Everything runs locally and deterministically: no network, no API key.
 """
@@ -240,6 +243,40 @@ def _run_case(case: dict) -> list[str]:
             positions.append(pos)
         if positions != sorted(positions):
             failures.append(f"sections out of order: {expect.get('order')}")
+
+    elif kind == "auto":
+        from .auto import build_auto_package
+
+        result = build_auto_package(
+            case["idea"], model=case.get("model", "generic"),
+            seconds=case.get("seconds", 30), aspect=case.get("aspect", "16:9"),
+            genre=case.get("genre"), style=case.get("style", "live"),
+            write=False)
+        manifest = result["manifest"]
+        if "genre" in expect and manifest["genre"] != expect["genre"]:
+            failures.append(f"auto genre {manifest['genre']!r} != expected {expect['genre']!r}")
+        if "shots" in expect and manifest["shots"] != expect["shots"]:
+            failures.append(f"auto shots {manifest['shots']} != expected {expect['shots']}")
+        if "lint_min_all" in expect:
+            for r in manifest["shot_reports"]:
+                if r["lint_score"] < expect["lint_min_all"]:
+                    failures.append(
+                        f"auto shot {r['shot']} lint {r['lint_score']} < expected min {expect['lint_min_all']}")
+        if "grade_kelvin" in expect and manifest["grade"]["white_balance_kelvin"] != expect["grade_kelvin"]:
+            failures.append(
+                f"auto grade {manifest['grade']['white_balance_kelvin']}K != expected {expect['grade_kelvin']}K")
+        if "vividness_min_all" in expect:
+            for r in manifest["shot_reports"]:
+                if r["vividness_score"] < expect["vividness_min_all"]:
+                    failures.append(
+                        f"auto shot {r['shot']} vividness {r['vividness_score']} < expected min {expect['vividness_min_all']}")
+        if "closeup_shot" in expect and manifest["closeup_shot"] != expect["closeup_shot"]:
+            failures.append(f"auto closeup shot {manifest['closeup_shot']} != expected {expect['closeup_shot']}")
+        if "files_min" in expect and len(result["files"]) < expect["files_min"]:
+            failures.append(f"auto files {len(result['files'])} < expected min {expect['files_min']}")
+        joined = "\n".join(result["files"][rel] for rel in sorted(result["files"])
+                           if rel.endswith((".txt", ".md", ".json")))
+        _check_text(failures, joined, expect)
 
     else:
         failures.append(f"unknown case kind {kind!r}")

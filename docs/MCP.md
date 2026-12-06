@@ -83,7 +83,7 @@ npx @modelcontextprotocol/inspector promptforge mcp
 npx @modelcontextprotocol/inspector python -m promptforge.mcp_server
 ```
 
-Open the printed local URL, confirm all ten tools appear under
+Open the printed local URL, confirm all eleven tools appear under
 *Tools*, and call `make_storyboard` with `{"idea": "a funny cat chef"}`
 as a smoke test. Request/response JSON is visible in the Inspector's
 history panel — the fastest way to see exactly what a host sends.
@@ -127,6 +127,7 @@ mcp-publisher publish        # reads ./server.json
 | `make_subtitles` | `transcript_json`, optional `format` (`srt`/`json`), `max_chars`, `max_seconds`, `speaker_labels` | Regrouped subtitle cues from WhisperX/Whisper word timings (v1.3) |
 | `make_shot_card` | `idea`, optional `genre`, `character`, `defects` (2–3 of light/lens/medium/focus/air), `action`, `dialogue`, `aspect`, `format` (`text`/`json`) | Compositor shot-card prompt: character lock → light list → imperfection list → blocking (v1.3) |
 | `share_card` | `idea`, optional `total_seconds`, `shots`, `platform`, `provider`, `model` | The storyboard as a 1200×630 share-card HTML page (v1.3) |
+| `auto_package` | `idea`, optional `model` (`generic`/`seedance`/`kling`/`veo`/`sora`), `seconds`, `aspect`, `genre`, `style` (`live`/`anime`) | A complete production package as text: MANIFEST (every score + known limit) plus every per-shot prompt, lint-checked to 16/16 (v1.4) |
 
 ## Protocol notes
 

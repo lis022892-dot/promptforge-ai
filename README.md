@@ -15,6 +15,27 @@ Works fully offline with no API key; add any provider's API key and the same sto
 
 > **Part of the Forge series** — after storyboarding, slice the long video with [ClipForge](https://github.com/lis022892-dot/clipforge).
 
+## Auto: one line in, a production package out
+
+**One line in. A shootable, machine-checked production package out. Zero dependencies.**
+
+```bash
+pip install promptforge-video
+promptforge auto "a boy rides a bicycle carrying a girl along the sea in Japan"
+```
+
+`auto` turns one sentence into a complete package in `./promptforge-package/`:
+
+- **Storyboard** with the @C01 identity lock, start/end state chain, 50% action cut points and the SNAP snapshot chain
+- **Per-shot generation prompts**, each lint-checked to **16/16** by an automatic lint→repair loop — five-stage structure plus compositor shot-card lights/defects, expression discipline (calm faces, no full-frame grins), a vividness layer (breathing, catchlights, secondary motion, six-field action signature) and a **beauty close-up** on the emotion-peak shot
+- **Dialect adaptation** for Seedance / Kling / Veo / Sora (`--model`): duration snapping to the capability card, Seedance reference roles, Kling's 2500-char compact form, separate negative-prompt files where the model wants them
+- **Edit contract as data** (`edit-decisions.json`): cuts 0.3–0.5s after the climax, seam tiers, J/L sound bridges, two-pass loudness to −14 LUFS, and a grade chosen by genre mood (fresh genres stay neutral 6500K — no yellow cast)
+- **Audio plan** (dialogue shots generate native synced speech with a young voice), **QC checklist** with the four-level verdict, preview + 1200×630 share card, and a **MANIFEST** recording every score and every known limit
+- **`--style anime`** switches the whole package to anime craft: cel shading, clean line art, two-tone hard shadows, anime eye highlights
+- **`promptforge learn`** aggregates past packages' repairs and weak spots into generator-improvement suggestions — the tool reviews its own work
+
+Deterministic and fully offline: the same line always produces byte-identical files. See [examples/auto-example/](examples/auto-example/) for real live + anime packages.
+
 ## Demo
 
 **[▶ Try PromptForge Studio in your browser](https://lis022892-dot.github.io/promptforge-studio/)** — the prompt-polishing half of PromptForge as a free web tool: pick a track and a target model (Seedance / Kling / Veo / Sora), type a rough idea, get a shootable five-stage prompt with a 16-point before/after checklist. Runs 100% locally in your browser, no key, no upload.

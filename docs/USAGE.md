@@ -336,6 +336,48 @@ Without `-o`, the HTML is printed to stdout. A ready-made sample:
 [examples/preview-example.html](../examples/preview-example.html).
 End-to-end recipes for all commands: [COOKBOOK.md](COOKBOOK.md).
 
-## 6. MCP server
+## 6. Auto: one line -> a complete production package (v1.4)
 
-See [MCP.md](MCP.md).
+```bash
+# The whole pipeline in one command. Writes ./promptforge-package/
+promptforge auto "a boy rides a bicycle carrying a girl along the sea in Japan"
+
+# Target a model (dialect adaptation + capability card in the MANIFEST),
+# pick a length/aspect, or switch the whole package to anime craft
+promptforge auto "a swordsman duels in the rain" --model seedance --seconds 20
+promptforge auto "a girl cycles past the sea" --style anime --aspect 9:16
+promptforge auto "two students greet each other and talk" --out campus-pkg
+```
+
+The package contains: `storyboard.json/.md` (state chain, 50% cut
+points, SNAP chain, @C01 lock), `shots/shot-NN.txt` (one generation
+prompt per shot, each repaired by a lint loop to 16/16, with
+shot-card lights/defects, calm-expression discipline, a vividness
+layer — breathing, catchlights, secondary motion, six-field action
+signature — and a beauty close-up on the emotion-peak shot),
+`shotcards.md`, `edit-decisions.json` (cuts, seams, J/L bridges,
+two-pass loudness, grade by genre mood: fresh genres stay neutral
+6500K), `audio-plan.md` (dialogue shots generate native synced
+speech with a young voice), `qc-checklist.md` (four-level verdict),
+`preview.html`, `share-card.html`, `MANIFEST.md` + `manifest.json`
+(every score and known limit), and `LEARN.md` (the package's
+self-review).
+
+Dialect adaptation is real, not just warnings: generation durations
+snap to the model's capability card (Veo <= 8s, Sora to 4/8/12/16/20),
+Seedance prompts carry `@Image 1/@Image 2` reference roles, Kling
+prompts use a compact single-shot form under its 2500-char ceiling,
+and Kling/Veo packages include `shot-NN.negative.txt` for their
+separate negative fields.
+
+```bash
+# Learn from past packages: recurring repairs, vividness misses,
+# dialect warnings -> generator-improvement suggestions
+promptforge learn promptforge-package campus-pkg
+```
+
+## 7. MCP server
+
+See [MCP.md](MCP.md). The MCP server exposes the same pipeline as
+the `auto_package` tool (returns the MANIFEST plus every shot prompt
+as text).

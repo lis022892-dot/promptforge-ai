@@ -3,7 +3,7 @@ name: promptforge
 description: Builds AI short-video storyboards, five-stage cinematic prompts, compositor shot-card prompts, character consistency sheets and HTML preview/share-card pages from one-line ideas, validates prompts against Seedance/Kling model limits, and safety-checks other Agent Skills before installation. Use when the user wants a video storyboard or shot list, a film-grade video prompt, a shot that must look photographed not rendered, a prompt scored or fixed, a character sheet, or a safety report on a skill folder.
 license: MIT
 metadata:
-  version: 1.3.1
+  version: 1.4.0
   homepage: https://github.com/lis022892-dot/promptforge-ai
 ---
 
@@ -20,6 +20,7 @@ from a checkout of the repository.
 
 | User wants | Run |
 |---|---|
+| A complete production package from one line (default choice) | `promptforge auto "<idea>"` (storyboard + per-shot 16/16 prompts + shot cards + edit decisions + audio plan + QC checklist + MANIFEST; add `--model seedance|kling|veo|sora`, `--style anime`, `--seconds`, `--aspect` as needed) |
 | A shot-by-shot plan for a video | `promptforge storyboard "<idea>" --seconds 25 --shots 5` |
 | A whole series of videos at once | `promptforge batch project.json -o out/ --cinematic` (JSON or Markdown manifest; per-item storyboards + index page) |
 | One polished prompt to paste into a video model | `promptforge cinematic "<idea>" --genre epic --camera imax --self-check` (add `--variant pov|talking-head`, `--dialogue "line"`, `--character "..."` as needed) |
@@ -65,7 +66,7 @@ If the PromptForge MCP server is configured in the host, the same work
 is available as tools: `make_storyboard`, `storyboard_srt`,
 `make_character_sheet`, `check_skill`, `preview_storyboard`,
 `fix_prompt`, `qc_storyboard`, `make_subtitles`, `make_shot_card`,
-`share_card`. Use the tools when
+`auto_package`, `share_card`. Use the tools when
 present; use the CLI otherwise.
 
 ## References (load on demand)
