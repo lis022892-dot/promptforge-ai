@@ -51,6 +51,18 @@ Deterministic and fully offline: the same line always produces byte-identical fi
 
 The video file also lives in this repo at [`docs/demo/promptforge-demo.mp4`](docs/demo/promptforge-demo.mp4).
 
+## Made with PromptForge
+
+Real films produced from PromptForge prompts — one sentence in, storyboard + shot prompts out, generated, edited and QC-checked with the Forge pipeline. Full gallery with playable clips and one-click "try this prompt" links: **[PromptForge Studio showcase](https://lis022892-dot.github.io/promptforge-studio/#showcase)**.
+
+| Film | One-line idea | Measured proof |
+|---|---|---|
+| Golden-hour seaside (20s) | A boy rides a bicycle carrying a girl along the sea at golden hour; at a café table their hands almost touch | Two segments joined at a 50% action cut point, seam deviation **0 frames**, −14.24 LUFS / TP −1.48 |
+| Tibetan girl documentary (15s, vertical) | Observational documentary: a Tibetan field recordist, @C01 identity lock | Identity held across head turns, looking down and a hand passing the face; seam deviation **0 frames**, −13.92 LUFS |
+| Seaside bike, anime (17.9s) | Anime boy rides a bicycle carrying a girl along the sea in Japan, summer | Correct bicycle mechanics frame-checked, beauty close-up finale, 1920×1080 |
+
+Every case ships its prompt, its edit-decisions table and its QC numbers — the same artifacts `promptforge auto` writes for your idea.
+
 ## Building with Grok
 
 PromptForge is built to work **with Grok**: the local generator produces a deterministic storyboard skeleton (beats, camera moves, timestamps, platform presets), and the optional **Grok provider** sends that skeleton to a Grok model on the [xAI API](https://docs.x.ai) to rewrite every shot's visual prompt and English voiceover line — richer, more specific prompts, same structure.
