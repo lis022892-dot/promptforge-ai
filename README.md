@@ -17,6 +17,8 @@ Works fully offline with no API key; add any provider's API key and the same sto
 
 ## Demo
 
+**[▶ Try PromptForge Studio in your browser](https://lis022892-dot.github.io/promptforge-studio/)** — the prompt-polishing half of PromptForge as a free web tool: pick a track and a target model (Seedance / Kling / Veo / Sora), type a rough idea, get a shootable five-stage prompt with a 16-point before/after checklist. Runs 100% locally in your browser, no key, no upload.
+
 **[▶ Watch the demo video (52s, 1280×720)](https://github.com/lis022892-dot/promptforge-ai/blob/main/docs/demo/promptforge-demo.mp4)** — a real run of the actual CLI, fully offline, no API key, no mocks. Every line of output in the video is what the tool printed on a real run:
 
 | Time | What happens |
