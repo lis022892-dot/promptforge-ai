@@ -250,7 +250,8 @@ def test_mcp_auto_package_tool():
     listed = handle({"method": "tools/list", "id": 1})
     names = [t["name"] for t in listed["result"]["tools"]]
     assert "auto_package" in names
-    assert len(names) == 11
+    assert len(names) == 12
+    assert "continue_storyboard" in names
     resp = handle({"method": "tools/call", "id": 2, "params": {
         "name": "auto_package",
         "arguments": {"idea": SEASIDE, "seconds": 20}}})
