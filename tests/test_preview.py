@@ -24,7 +24,9 @@ def test_html_structure_and_fields():
         assert shot["visual_prompt"] in page
         assert shot["voiceover_en"] in page
         assert shot["camera"] in page
-    assert "0–5s" in page and "20–25s" in page
+    shots = _board()["shots"]
+    assert f"{shots[0]['start']:g}–{shots[0]['end']:g}s" in page
+    assert f"{shots[-1]['start']:g}–{shots[-1]['end']:g}s" in page
     assert "Platform note" in page and "Consistency lock" in page
     # v1.2 design system: timeline, semantic tags, no emoji in the title
     assert 'class="tl-track"' in page
