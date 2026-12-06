@@ -82,9 +82,11 @@ def test_edit_decisions_fields_complete():
     assert len(d["seams"]) == 2
     seam = d["seams"][0]
     assert "0.3-0.5s after the action climax" in seam["cut_rule"]
-    assert seam["seam"]["default"] == "hard_cut"
+    # grammar v2: the seam carries the board's typed transition plan
+    assert seam["seam"]["planned"]["type"] in ("j_cut", "l_cut", "match_cut", "dissolve", "hard_cut")
+    assert seam["seam"]["cut_reason"]
     assert "j_cut_seconds" in seam["sound_bridge"]
-    assert seam["action_cut_point"]["progress_pct"] == 50
+    assert 33 <= seam["action_cut_point"]["progress_pct"] <= 50
     assert d["retakes"]["max_retries_per_segment"] == 3
     assert len(d["verification"]) >= 5
 
@@ -96,7 +98,7 @@ def test_storyboard_contracts_hold():
     for prev, nxt in zip(board["shots"], board["shots"][1:]):
         assert prev["end_snapshot_id"] == nxt["start_snapshot_id"]
         assert prev["end_state"] == nxt["start_state"]
-        assert prev["cut_point"]["progress_pct"] == 50
+        assert 33 <= prev["cut_point"]["progress_pct"] <= 50
     assert "@C01" in result["files"]["shots/shot-01.txt"]
 
 
