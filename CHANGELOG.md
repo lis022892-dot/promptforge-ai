@@ -1,5 +1,49 @@
 # Changelog
 
+## 1.4.1 — 2026-12-06
+
+The seams release: storyboard grammar v2 plus film continuation —
+build long films segment by segment with the context carried across
+every seam, instead of restarting every ten seconds.
+
+- **Storyboard grammar v2**: the storyboard planner now sequences
+  shots like a film, not a metronome. Beat plans per shot count give
+  a tightening size arc (wide establishes geography, sizes close in
+  as energy rises, the beauty close-up sits on the peak beat), an
+  energy-curve duration allocation (hook change within 3s on
+  shorts, payoff held longest, no three near-equal shots in a row),
+  and a scene axis declaration (camera side, screen positions,
+  travel direction, opposed eyelines) inherited by every shot so
+  independently generated segments cannot flip left/right. Every
+  seam carries a motivated cut reason, a typed transition (J-cut
+  0.5s default, L-cut into reactions, graphic match into inserts,
+  dissolve only for time passage), a concrete seam action extracted
+  from the idea, a 33-50% cut placement with 60-80% shared action
+  phase, size-jump semantics (default/burst/impact/settle) and
+  prop-state continuity. Each shot gains a sealed camera-move spec
+  (move/start/end/speed/invariant), a verb task and a rhythm label;
+  each board gains a situation tag and a spare insert as seam
+  insurance. `validate_storyboard_grammar` machine-checks the whole
+  board (30-degree/2-band rule, axis lock, metronome pacing, beauty
+  close-up placement, transition legality); edit decisions now
+  carry the board's planned transitions. Rules parameterised from
+  film-school canon (Arijon, Murch, StudioBinder continuity rules)
+  and measured pacing data.
+- **Continuation segments** (`promptforge continue board.json
+  "next line"`, `promptforge auto --from-board`, MCP
+  `continue_storyboard`): the next segment inherits the previous
+  segment's final end state verbatim, continues SNAP numbering
+  (SNAP-03 -> SNAP-06), keeps the axis, travel direction, asset
+  locks and genre, and resumes the tail frame's cut action at its
+  recorded percentage from a new viewpoint — entering on a J-cut,
+  or a dissolve with `--time-skip`. `validate_continuation`
+  machine-checks the cross-segment contract (state, snapshots,
+  axis, assets); `continuation_suggestions` offers three
+  genre-grown next lines when you have no next line yet.
+- Cut-point phrasing aligned across cinematic/auto prompts to the
+  grammar v2 window (33-50%, per-shot percentage); the Kling
+  compact prompt keeps its state/cut line inside the 2500-char trim.
+
 ## 1.4.0 — 2026-12-06
 
 The Auto release: one line in, a shootable, machine-checked
@@ -24,29 +68,6 @@ yellow casts, stiff characters).
   audio plan (native synced speech for dialogue), QC checklist,
   preview + share card, MANIFEST with every score and known limit.
   Fully offline and deterministic: same input, byte-identical files.
-- **Storyboard grammar v2**: the storyboard planner now sequences
-  shots like a film, not a metronome. Beat plans per shot count give
-  a tightening size arc (wide establishes geography, sizes close in
-  as energy rises, the beauty close-up sits on the peak beat), an
-  energy-curve duration allocation (hook change within 3s on
-  shorts, payoff held longest, no three near-equal shots in a row),
-  and a scene axis declaration (camera side, screen positions,
-  travel direction, opposed eyelines) inherited by every shot so
-  independently generated segments cannot flip left/right. Every
-  seam carries a motivated cut reason, a typed transition (J-cut
-  0.5s default, L-cut into reactions, graphic match into inserts,
-  dissolve only for time passage), a concrete seam action extracted
-  from the idea, a 33-50% cut placement with 60-80% shared action
-  phase, size-jump semantics (default/burst/impact/settle) and
-  prop-state continuity. Each shot gains a sealed camera-move spec
-  (move/start/end/speed/invariant), a verb task and a rhythm label;
-  each board gains a situation tag and a spare insert as seam
-  insurance. `validate_storyboard_grammar` machine-checks the whole
-  board (30-degree/2-band rule, axis lock, metronome pacing, beauty
-  close-up placement, transition legality); edit decisions now
-  carry the board's planned transitions. Rules parameterised from
-  film-school canon (Arijon, Murch, StudioBinder continuity rules)
-  and measured pacing data.
 - **Vividness layer**: every shot carries signs of life (breathing,
   blinking, catchlights, hair/cloth secondary motion, skin light
   reaction, micro-movements) plus the six-field action signature;
