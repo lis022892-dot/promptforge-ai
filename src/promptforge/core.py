@@ -180,10 +180,31 @@ class Shot:
     start_snapshot_id: str = "SNAP-00"
     end_snapshot_id: str = "SNAP-01"
     restrictions: list[str] = None  # filled by make_storyboard; see BASE_RESTRICTIONS
+    # Storyboard grammar v2 fields (defaults keep hand-built boards valid).
+    shot_size: str = "MS"
+    size_band: int = 3
+    camera_angle_deg: int = 0
+    camera_move: str = ""
+    screen_direction: str = "left to right"
+    eyeline: str = ""
+    cut_reason: str = ""
+    transition_in: dict = None
+    energy: float = 0.5
+    verb_task: str = ""
+    rhythm: str = ""
+    move_spec: dict = None
+    is_beauty_closeup: bool = False
+    is_insert: bool = False
+    is_reaction: bool = False
 
     def __post_init__(self):
         if self.restrictions is None:
             self.restrictions = shot_restrictions(self.beat, self.camera)
+        if self.transition_in is None:
+            self.transition_in = {"type": "hard_cut", "audio_offset_s": 0.0}
+        if self.move_spec is None:
+            self.move_spec = {"move": self.camera_move, "start": "", "end": "",
+                              "speed": "", "invariant": "subject stays on its screen side; axis unchanged"}
 
 
 STATE_KEYS = ("posture", "motion", "gaze", "breath_fabric", "cut_progress_pct")
@@ -209,7 +230,7 @@ def _opening_state() -> dict:
     }
 
 
-def _end_state(beat: str, index: int) -> dict:
+def _end_state(beat: str, index: int, pct: int = 50) -> dict:
     """The state a shot hands to the next one, at the action cut
     point: posture, motion (direction + speed), gaze, and the
     breath/fabric dynamics — all four, or the next shot has nothing
@@ -221,7 +242,7 @@ def _end_state(beat: str, index: int) -> dict:
                    f"{_SPEEDS[index % len(_SPEEDS)]} — momentum unfinished at the cut"),
         "gaze": "gaze locked on where the action is heading, not on the camera; the eyes lead the body by a fraction of a second",
         "breath_fabric": "mid-exhale at the cut; hair and loose fabric still swinging with the movement, not yet settled",
-        "cut_progress_pct": 50,
+        "cut_progress_pct": pct,
     }
 
 
@@ -334,6 +355,419 @@ def _truncate_words(text: str, limit: int = 60) -> str:
     return cut + "…"
 
 
+# ---------------------------------------------------------------------------
+# Storyboard grammar v2 (v1.4): professional shot sequencing, parameterised.
+#
+# Sources (research round 2026-12-06, promptforge-research/film-grammar-round.md):
+# film-school canon (Arijon triangle principle & scene matching, Murch Rule of
+# Six / blink thesis, StudioBinder continuity rules, HSM CINE/FILM courses)
+# plus measured pacing data (Cutting & Candan, Follows/Cinemetrics ASL bands).
+# Rules are re-implemented as parameters, not copied text.
+#
+# What v2 fixes over the v1 planner: equal-length shots (metronome), mechanical
+# camera cycling (the turn beat jumping back to a wide), and cut points that
+# named no concrete action. v2 plans a tightening size arc, an energy-curve
+# duration allocation, a locked axis with opposed eyelines, a motivated cut
+# and a typed transition at every seam, and validates the whole board against
+# the grammar before returning it. Our own layer stays: the 33-50% action cut
+# with shared phase, the verbatim state chain, and the SNAP chain.
+# ---------------------------------------------------------------------------
+
+SIZE_BANDS = ["EWS", "WS", "MWS", "MS", "MCU", "CU", "ECU"]  # index = band
+SIZE_LABELS = {
+    "EWS": "extreme wide shot",
+    "WS": "wide shot",
+    "MWS": "medium wide shot",
+    "MS": "medium shot",
+    "MCU": "medium close-up",
+    "CU": "close-up",
+    "ECU": "extreme close-up",
+}
+# Lens feel per band (full-frame equivalent) — written into prompts so the
+# generator renders the intended scale instead of guessing.
+SIZE_LENS = {
+    "EWS": "24mm", "WS": "28mm", "MWS": "35mm", "MS": "40mm",
+    "MCU": "50mm", "CU": "85mm", "ECU": "100mm macro",
+}
+
+# Beat plans by shot count: (beat, size band, energy 0-1, duration weight).
+# Shape rules baked in: geography first (wide), sizes tighten as energy
+# rises, the beauty close-up sits on the peak beat, an insert is budgeted
+# from 5 shots up, a reaction follows the turn, and long boards re-establish
+# at the end (the button re-frames the opening geography).
+BEAT_PLANS = {
+    1: [("Hook", 4, 0.95, 1.0)],
+    2: [("Hook", 2, 0.9, 0.9), ("Payoff", 5, 1.0, 1.5)],
+    3: [("Hook", 1, 0.9, 0.85), ("Turn", 4, 0.95, 0.9), ("Payoff", 5, 1.0, 1.5)],
+    4: [("Hook", 1, 0.9, 0.85), ("Build", 3, 0.7, 1.0),
+        ("Turn", 4, 0.95, 0.9), ("Payoff", 5, 1.0, 1.5)],
+    5: [("Hook", 1, 0.9, 0.85), ("Build", 3, 0.65, 1.05),
+        ("Detail", 5, 0.8, 0.55), ("Turn", 4, 0.95, 0.9),
+        ("Payoff", 5, 1.0, 1.5)],
+    6: [("Hook", 1, 0.9, 0.85), ("Setup", 2, 0.55, 1.15),
+        ("Build", 3, 0.7, 1.0), ("Detail", 5, 0.8, 0.55),
+        ("Turn", 4, 0.95, 0.9), ("Payoff", 5, 1.0, 1.5)],
+    7: [("Hook", 1, 0.9, 0.85), ("Setup", 3, 0.55, 1.15),
+        ("Build", 4, 0.7, 1.0), ("Detail", 6, 0.8, 0.5),
+        ("Turn", 5, 0.95, 0.9), ("Reaction", 4, 0.85, 0.7),
+        ("Payoff", 5, 1.0, 1.5)],
+    8: [("Hook", 1, 0.9, 0.85), ("Setup", 2, 0.55, 1.15),
+        ("Build", 3, 0.7, 1.0), ("Detail", 5, 0.8, 0.55),
+        ("Escalation", 4, 0.85, 0.85), ("Turn", 5, 0.95, 0.9),
+        ("Reaction", 4, 0.85, 0.7), ("Payoff", 5, 1.0, 1.5)],
+    9: [("Hook", 1, 0.9, 0.85), ("Setup", 2, 0.55, 1.15),
+        ("Build", 3, 0.7, 1.0), ("Detail", 5, 0.8, 0.55),
+        ("Escalation", 4, 0.85, 0.85), ("Turn", 5, 0.95, 0.9),
+        ("Reaction", 4, 0.85, 0.7), ("Callback", 3, 0.75, 1.0),
+        ("Payoff", 5, 1.0, 1.5)],
+    10: [("Hook", 1, 0.9, 0.85), ("Setup", 2, 0.55, 1.15),
+         ("Build", 3, 0.7, 1.0), ("Detail", 5, 0.8, 0.55),
+         ("Escalation", 4, 0.85, 0.85), ("Turn", 5, 0.95, 0.9),
+         ("Reaction", 4, 0.85, 0.7), ("Callback", 3, 0.75, 1.0),
+         ("Payoff", 5, 1.0, 1.5), ("Button", 2, 0.6, 1.3)],
+}
+
+# Camera move per beat role — motivated, never decorative. Each move is
+# sealed: one primary move per shot with a written start, end, speed and
+# invariant, so the generator cannot improvise a second move mid-shot.
+# (Move names are the standard cinematography vocabulary: pan rotates in
+# place, truck/dolly translate — they are not interchangeable.)
+BEAT_MOVES = {
+    "Hook": "slow push-in, already moving on frame one",
+    "Setup": "gentle tracking drift that settles",
+    "Build": "slow dolly-in",
+    "Detail": "locked macro frame, micro drift only",
+    "Escalation": "handheld breathing, slight forward pressure",
+    "Turn": "quick push-in that stops dead on the turn",
+    "Reaction": "locked frame — the face does the moving",
+    "Callback": "slow pull-back to the opening framing",
+    "Payoff": "very slow push-in, then hold",
+    "Button": "locked wide, held",
+}
+
+BEAT_MOVE_SPECS = {
+    "Hook": {"move": "dolly-in", "start": "already in motion on frame one",
+             "end": "one size tighter by the cut", "speed": "slow, constant",
+             "invariant": "subject centred on its screen side; no pan"},
+    "Setup": {"move": "tracking", "start": "wide, geography readable",
+              "end": "settled on the subject's position", "speed": "gentle, decelerating",
+              "invariant": "travel direction stays left to right"},
+    "Build": {"move": "dolly-in", "start": "medium framing",
+              "end": "closer, intent rising", "speed": "slow, constant",
+              "invariant": "no angle change during the move"},
+    "Detail": {"move": "static", "start": "macro frame locked on the detail",
+               "end": "same frame", "speed": "micro drift only",
+               "invariant": "the detail never leaves the centre third"},
+    "Escalation": {"move": "handheld", "start": "breathing frame",
+                   "end": "slight forward pressure at the cut", "speed": "alive, small amplitude",
+                   "invariant": "no whip, no roll"},
+    "Turn": {"move": "dolly-in", "start": "approaching",
+             "end": "stops dead on the turn beat", "speed": "quick, then zero",
+             "invariant": "the stop lands on the action's peak"},
+    "Reaction": {"move": "static", "start": "locked on the face",
+                 "end": "same frame", "speed": "zero — the face does the moving",
+                 "invariant": "eyeline stays opposed to the previous shot"},
+    "Callback": {"move": "dolly-out", "start": "close on the echo of the hook image",
+                 "end": "the opening framing, re-read with new meaning", "speed": "slow",
+                 "invariant": "same side of the axis as shot 1"},
+    "Payoff": {"move": "dolly-in", "start": "close",
+               "end": "beauty framing, then hold", "speed": "very slow, easing to still",
+               "invariant": "face holds the centre third; nothing crosses the frame"},
+    "Button": {"move": "static", "start": "re-established wide",
+               "end": "held final frame", "speed": "zero",
+               "invariant": "geography matches the opening shot"},
+}
+
+# Rhythm label per beat (the shot's job in the scene's tempo).
+BEAT_RHYTHM = {
+    "Hook": "strike", "Setup": "settle", "Build": "gather", "Detail": "punctuate",
+    "Escalation": "press", "Turn": "snap", "Reaction": "breathe",
+    "Callback": "echo", "Payoff": "hold", "Button": "release",
+}
+
+# Situation tag per genre: name the scene's dramatic situation first, then
+# the beat plan serves it (core combination locked ~80%, variation ~15%,
+# one enhancement shot ~5% — the insert).
+GENRE_SITUATIONS = {
+    "healing": "quiet companionship — two people, one small kindness",
+    "comedy": "escalation — a small absurdity snowballs past the point of dignity",
+    "epic": "confrontation — a lone figure commits to the decisive action",
+    "romance": "approach — two people close a distance that matters",
+    "product": "reveal — an object earns its close-up",
+    "education": "demonstration — a process becomes visible step by step",
+    "travel": "arrival — a traveller meets a place for the first time",
+    "horror": "dread — something in the frame is wrong and getting closer",
+    "kids": "wonder — a small character discovers the world",
+    "tech": "capability — a tool does the thing it promises, visibly",
+    "noir": "suspicion — a figure moves through a city that is watching",
+    "cyberpunk": "overload — a character navigates a city of signals",
+    "documentary": "witness — the camera stays while reality unfolds",
+    "food": "craft — hands make something worth tasting",
+    "sports": "contest — effort meets resistance at full speed",
+    "general": "one clear dramatic situation — a subject, an action, a turn",
+}
+
+# Why each cut exists (Murch: a cut must be motivated). One trigger per seam.
+BEAT_CUT_REASONS = {
+    "Hook": "new_information",
+    "Setup": "new_information",
+    "Build": "rhythm",
+    "Detail": "new_information",
+    "Escalation": "action_phase",
+    "Turn": "action_phase",
+    "Reaction": "reaction",
+    "Callback": "thought_completion",
+    "Payoff": "thought_completion",
+    "Button": "thought_completion",
+}
+
+# Azimuth candidates (degrees around the subject, all on the declared side
+# of the axis). The planner picks the first that satisfies the 30-degree /
+# 2-band rule against the previous shot.
+_AZIMUTH_CANDIDATES = [0, -35, 35, -50, 50, -20, 20]
+
+# Concrete seam actions: verb extraction from the idea (EN + ZH), so the
+# cut point names a real movement instead of "the hook action".
+_ACTION_VERBS = [
+    ("ride", "the pedalling motion, wheels turning"),
+    ("bicycle", "the pedalling motion, wheels turning"),
+    ("cycle", "the pedalling motion, wheels turning"),
+    ("骑", "the pedalling motion, wheels turning"),
+    ("walk", "the stride, weight rolling heel to toe"),
+    ("散步", "the stride, weight rolling heel to toe"),
+    ("run", "the stride at full stretch"),
+    ("跑", "the stride at full stretch"),
+    ("carry", "the carrying sway, balance shifting"),
+    ("载", "the carrying sway, balance shifting"),
+    ("pour", "the pour, liquid arcing"),
+    ("倒", "the pour, liquid arcing"),
+    ("open", "the opening swing"),
+    ("打开", "the opening swing"),
+    ("touch", "the reaching hand, fingers extending"),
+    ("碰", "the reaching hand, fingers extending"),
+    ("look", "the turning head, gaze sweeping"),
+    ("看", "the turning head, gaze sweeping"),
+    ("smile", "the smile arriving"),
+    ("笑", "the smile arriving"),
+    ("wave", "the waving hand"),
+    ("挥", "the waving hand"),
+    ("dance", "the turn, fabric flaring"),
+    ("跳舞", "the turn, fabric flaring"),
+    ("剑", "the sword swing, blade arcing"),
+    ("sword", "the sword swing, blade arcing"),
+    ("punch", "the punch travelling forward"),
+    ("拳", "the punch travelling forward"),
+    ("cook", "the stirring motion"),
+    ("做饭", "the stirring motion"),
+    ("drive", "the steering motion, road flowing past"),
+    ("开车", "the steering motion, road flowing past"),
+    ("swim", "the stroke, arm cutting the water"),
+    ("游泳", "the stroke, arm cutting the water"),
+    ("fly", "the banking glide"),
+    ("飞", "the banking glide"),
+]
+
+
+_BEAT_ACTIONS = {
+    "Detail": "the hand closing on the signature prop, fingers settling",
+    "Reaction": "the breath catching, eyes shifting as it lands",
+    "Payoff": "the defining gesture completing — this one is allowed to finish",
+    "Button": "the held stillness after the gesture, fabric settling",
+}
+
+
+def _seam_action(idea: str, beat: str, index: int) -> str:
+    if beat in _BEAT_ACTIONS:
+        return _BEAT_ACTIONS[beat]
+    low = idea.lower()
+    for key, action in _ACTION_VERBS:
+        if key in low:
+            return action
+    fallbacks = [
+        "the leading gesture, hand and shoulder committing",
+        "the weight shift into the next movement",
+        "the turn of the head toward the new focus",
+        "the reaching motion toward the signature prop",
+        "the breath-led rise of the chest and shoulders",
+    ]
+    return fallbacks[index % len(fallbacks)]
+
+
+def _pick_azimuth(prev_band: int | None, prev_az: int | None, band: int) -> int:
+    if prev_band is None:
+        return 0
+    legal = [az for az in _AZIMUTH_CANDIDATES
+             if abs(band - prev_band) >= 2 or abs(az - prev_az) >= 30]
+    if not legal:
+        return 35
+    # Among legal angles prefer a decisive-but-civilised swing (~45
+    # degrees): enough change to read as coverage, not a whip around
+    # the subject. Angle variety is what makes independently generated
+    # segments feel like coverage instead of one camera left running.
+    return max(legal, key=lambda az: (-abs(abs(az - prev_az) - 45), -abs(az)))
+
+
+def _transition_for(beat: str, index: int, prev_beat: str | None) -> dict:
+    """Typed transition into this shot. Segment seams default to a J-cut
+    (sound leads picture 0.5s — the audio bed hides the join); reactions
+    take an L-cut so the previous beat lands on the listener; the insert
+    that answers the hook's prop is a graphic match cut; dissolves are
+    reserved for time passage (Callback/Button), never for hiding errors."""
+    if index == 0:
+        return {"type": "cut_in", "audio_offset_s": 0.0,
+                "note": "opens mid-action; no fade-in, frame one already reads"}
+    if beat == "Reaction":
+        return {"type": "l_cut", "audio_offset_s": 0.5,
+                "note": "previous shot's sound continues over the reaction — we watch the beat land"}
+    if beat == "Detail" and prev_beat in ("Hook", "Build"):
+        return {"type": "match_cut", "audio_offset_s": 0.0,
+                "note": "graphic match: the signature prop fills the same screen position it held in the wider shot"}
+    if beat in ("Callback", "Button"):
+        return {"type": "dissolve", "audio_offset_s": 0.0, "duration_s": 0.8,
+                "note": "time has passed — the dissolve says so; never used inside continuous time"}
+    return {"type": "j_cut", "audio_offset_s": 0.5,
+            "note": "next shot's sound arrives 0.5s before its picture; the unbroken audio bed hides the seam"}
+
+
+def _allocate_durations(plan: list, total_seconds: float, platform: str) -> list[float]:
+    """Energy-curve durations (R2) with repairs: payoff held longest,
+    beauty close-up >= 1.5s, hook change within 3s on shorts, and no
+    three near-equal shots in a row (R3 anti-metronome)."""
+    weights = [p[3] for p in plan]
+    total_w = sum(weights)
+    durations = [round(total_seconds * w / total_w, 1) for w in weights]
+    # Rounding drift lands on the longest shot, never the hook.
+    drift = round(total_seconds - sum(durations), 1)
+    if drift:
+        i = max(range(len(durations)), key=lambda k: durations[k])
+        durations[i] = round(durations[i] + drift, 1)
+    # Hook: on shorts, something must change within 3s (P4). Cap shot 1 and
+    # give the time to the payoff.
+    # (With <=3 shots the hook cannot end at 3s without starving the
+    # rest; its push-in move supplies the required early change.)
+    if platform == "short" and len(durations) >= 4 and durations[0] > 3.0:
+        excess = round(durations[0] - 3.0, 1)
+        durations[0] = 3.0
+        # The payoff is held longest (R2) but a single generated shot
+        # drifts past ~6s; cap it and spread the rest over build shots.
+        cap = max(4.0, total_seconds * 0.24)
+        give = min(excess, max(0.0, round(cap - durations[-1], 1)))
+        durations[-1] = round(durations[-1] + give, 1)
+        rest = round(excess - give, 1)
+        if rest > 0:
+            mids = list(range(1, len(durations) - 1)) or [len(durations) - 1]
+            share = round(rest / len(mids), 1)
+            for k in mids:
+                durations[k] = round(durations[k] + share, 1)
+            durations[mids[-1]] = round(durations[mids[-1]] + (rest - share * len(mids)), 1)
+    # Beauty close-up floor (P3): the peak shot holds >= 1.5s (scaled down
+    # only when the whole board is very short).
+    floor = min(1.5, total_seconds * 0.18)
+    peak = max(range(len(plan)), key=lambda k: plan[k][2])
+    if durations[peak] < floor:
+        need = round(floor - durations[peak], 1)
+        donor = max((k for k in range(len(durations)) if k != peak),
+                    key=lambda k: durations[k])
+        take = min(need, round(durations[donor] - 0.8, 1))
+        if take > 0:
+            durations[donor] = round(durations[donor] - take, 1)
+            durations[peak] = round(durations[peak] + take, 1)
+    # Anti-metronome (R3): break any run of 3 within +/-15% by shifting
+    # 20% of the middle shot to its longer neighbour.
+    for _ in range(6):
+        broke = False
+        for i in range(len(durations) - 2):
+            a, b, c = durations[i], durations[i + 1], durations[i + 2]
+            if max(a, b, c) <= min(a, b, c) * 1.15:
+                shift = round(b * 0.2, 1)
+                durations[i + 1] = round(b - shift, 1)
+                durations[i + 2] = round(c + shift, 1)
+                broke = True
+                break
+        if not broke:
+            break
+    return durations
+
+
+def validate_storyboard_grammar(board: dict) -> list[str]:
+    """The v2 grammar contract. Returns violations (empty = clean):
+    size-band coverage, beauty close-up at the peak, the 30-degree/2-band
+    rule, motivated cuts, transition legality, screen-direction lock,
+    cut placement inside the movement, and anti-metronome pacing."""
+    problems: list[str] = []
+    shots = board.get("shots", [])
+    if not shots:
+        return ["board has no shots"]
+    bands = [s.get("size_band") for s in shots]
+    if len(shots) >= 3 and len(set(bands)) < 3:
+        problems.append(f"only {len(set(bands))} shot-size bands — a scene "
+                        "needs at least 3 (wide, medium, close) or it reads flat")
+    beauty = [s for s in shots if s.get("is_beauty_closeup")]
+    if not beauty:
+        problems.append("no beauty close-up — every film owes the audience one "
+                        "held close shot of its subject at the peak")
+    else:
+        peak_energy = max(s.get("energy", 0) for s in shots)
+        if beauty[0].get("energy", 0) < peak_energy:
+            problems.append("beauty close-up is not on the peak beat")
+        floor = min(1.5, board.get("total_seconds", 0) * 0.18)
+        if beauty[0].get("seconds", 0) < floor - 0.05:
+            problems.append(f"beauty close-up held only {beauty[0].get('seconds')}s "
+                            f"(needs >= {floor:.1f}s to read the face)")
+    travel = board.get("axis", {}).get("travel_direction")
+    for i, s in enumerate(shots):
+        if not s.get("cut_reason"):
+            problems.append(f"shot {i + 1}: no cut motivation — every cut must "
+                            "cite new information, reaction, action phase, "
+                            "thought completion, rhythm, or eyeline demand")
+        tr = s.get("transition_in", {})
+        if tr.get("type") == "dissolve" and s.get("beat") not in ("Callback", "Button"):
+            problems.append(f"shot {i + 1}: dissolve inside continuous time — "
+                            "dissolves signal elapsed time only")
+        if travel and s.get("screen_direction") not in (travel, "neutral (on-axis reset)"):
+            problems.append(f"shot {i + 1}: screen direction "
+                            f"'{s.get('screen_direction')}' breaks the locked "
+                            f"travel direction '{travel}' without a neutral reset")
+        cp = s.get("cut_point", {})
+        pct = cp.get("progress_pct", 0)
+        if not (33 <= pct <= 50):
+            problems.append(f"shot {i + 1}: cut at {pct}% of the movement — "
+                            "match on action lands at 33-50%, before the velocity peak")
+        if i:
+            prev = shots[i - 1]
+            dband = abs((s.get("size_band") or 0) - (prev.get("size_band") or 0))
+            daz = abs((s.get("camera_angle_deg") or 0) - (prev.get("camera_angle_deg") or 0))
+            if dband < 2 and daz < 30:
+                problems.append(f"seam {i}->{i + 1}: only {daz} degrees and "
+                                f"{dband} size band(s) apart — reads as a jump "
+                                "cut (needs >=30 degrees or >=2 bands)")
+            if dband >= 4 and s.get("transition_in", {}).get("type") not in ("match_cut", "dissolve"):
+                problems.append(f"seam {i}->{i + 1}: {dband}-band size jump "
+                                "without a match-cut motivation")
+    for i in range(len(bands) - 2):
+        if bands[i] == bands[i + 1] == bands[i + 2]:
+            problems.append(f"shots {i + 1}-{i + 3}: three consecutive "
+                            f"{SIZE_BANDS[bands[i]]} shots — vary the size or the scene stalls")
+    holders = [s.get("cut_point", {}).get("prop_state", {}).get("holder") for s in shots]
+    for i in range(1, len(holders)):
+        if holders[i] and holders[i - 1] and holders[i] != holders[i - 1] \
+                and not shots[i].get("is_insert"):
+            problems.append(f"seam {i}->{i + 1}: prop changes hands without an "
+                            "insert showing the handoff")
+    for i, s in enumerate(shots):
+        ov = s.get("cut_point", {}).get("action_overlap_pct")
+        if ov is not None and not (60 <= ov <= 80):
+            problems.append(f"shot {i + 1}: action overlap {ov}% — shared phase "
+                            "between segments must be 60-80%")
+    durations = [s.get("seconds", 0) for s in shots]
+    for i in range(len(durations) - 2):
+        a, b, c = durations[i], durations[i + 1], durations[i + 2]
+        if max(a, b, c) <= min(a, b, c) * 1.15:
+            problems.append(f"shots {i + 1}-{i + 3}: near-equal durations "
+                            f"({a}s/{b}s/{c}s) — metronome pacing")
+    return problems
+
+
 def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform: str = "short") -> dict:
     if not (5 <= total_seconds <= 600):
         raise ValueError("total_seconds must be between 5 and 600")
@@ -345,7 +779,8 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
     subject = split_subject(idea)
     short_subject = _truncate_words(subject, 60)
     plat = PLATFORMS[platform]
-    per = round(total_seconds / shots, 1)
+    plan = BEAT_PLANS[shots]
+    durations = _allocate_durations(plan, float(total_seconds), platform)
     # Asset numbering (v1.1, the C/S/P scheme the storyboard tools use):
     # one character, one scene, one signature prop per board, numbered
     # once and referenced by every shot, so a multi-segment project
@@ -356,53 +791,118 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
         {"id": "S01", "type": "scene", "label": f"{genre_name} setting — {g['style']}"},
         {"id": "P01", "type": "prop", "label": f"signature prop introduced in the hook beat, tied to: {short_subject}"},
     ]
+    # Axis declaration (grammar v2): the scene's geography contract. Every
+    # shot inherits it, so independently generated segments cannot flip
+    # left/right — the most common AI stitch failure.
+    axis = {
+        "camera_side": "one side of the action axis for the whole scene (180-degree rule)",
+        "screen_positions": {"C01": "frame-left, moving toward frame-right"},
+        "travel_direction": "left to right",
+        "eyeline_rule": "C01 looks frame-right toward where the action leads; any answering subject looks frame-left (opposed glances)",
+        "note": "a shot may only break this with a neutral on-axis reset (frontal close-up or detail insert)",
+    }
+    peak_index = max(range(len(plan)), key=lambda k: plan[k][2])
     out: list[Shot] = []
     cursor = 0.0
     prev_end_state: dict = {}
-    for i in range(shots):
-        beat, note = BEATS[i % len(BEATS)]
-        camera = g["camera"][i % len(g["camera"])]
-        end = round(total_seconds if i == shots - 1 else cursor + per, 1)
+    prev_band: int | None = None
+    prev_az: int | None = None
+    prev_beat: str | None = None
+    flavor_idx = 0
+    for i, (beat, band, energy, _w) in enumerate(plan):
+        note = dict(BEATS).get(beat, "")
+        size = SIZE_BANDS[band]
+        az = _pick_azimuth(prev_band, prev_az, band)
+        move = BEAT_MOVES[beat]
+        camera = f"{SIZE_LABELS[size]} ({SIZE_LENS[size]}), {move}"
+        if beat in ("Hook", "Turn", "Escalation") and g.get("camera"):
+            camera += f"; genre signature: {g['camera'][flavor_idx % len(g['camera'])]}"
+            flavor_idx += 1
+        seconds = durations[i]
+        end = round(total_seconds if i == shots - 1 else cursor + seconds, 1)
+        seconds = round(end - cursor, 1)
         refs = ["C01", "S01"] + (["P01"] if beat in ("Hook", "Detail", "Payoff") else [])
-        # Action cut point (v1.1, from real production practice): a cut
-        # lands mid-action — at 50% — and the next shot opens from a
-        # different viewpoint and completes the same action. A punch
-        # thrown in shot N is caught from the receiver's viewpoint in
-        # shot N+1; the join disappears because the motion, not the
-        # frame, carries the eye across.
-        action = f"the {beat.lower()} action"
+        # Action cut point (v1.1 principle, v2 parameters): cut inside the
+        # movement at 33-50%, 1-2 frames before the velocity peak, with
+        # 2-4 frames of shared phase — both segments contain the FULL
+        # action so the junction can be chosen frame-exactly. The action
+        # is concrete (extracted from the idea), never "the hook action".
+        action = _seam_action(idea, beat, i)
+        pct = (40, 35, 45)[i % 3]
         if i < shots - 1:
-            next_camera = g["camera"][(i + 1) % len(g["camera"])]
-            cut_point = {
-                "action": action,
-                "progress_pct": 50,
-                "next_viewpoint": f"{next_camera} — the answering viewpoint",
-                "resume_point": f"{action} resumes at 50% from the new viewpoint and completes there",
-            }
+            next_band = plan[i + 1][1]
+            next_az = _pick_azimuth(band, az, next_band)
+            next_view = (f"{SIZE_LABELS[SIZE_BANDS[next_band]]} from {next_az:+d} degrees — "
+                         "the answering viewpoint, same side of the axis")
+            resume = f"{action} resumes at {pct}% from the new viewpoint and completes there"
         else:
-            cut_point = {
-                "action": action,
-                "progress_pct": 50,
-                "next_viewpoint": "the opening viewpoint of the next segment — a different angle on the same action",
-                "resume_point": f"the next segment opens mid-action and completes {action} from its opening viewpoint",
-            }
-        # State chain: this shot's end_state (recorded at the cut
-        # point) becomes the next shot's start_state, verbatim — only
-        # the viewpoint changes. validate_state_chain() enforces it.
-        # Snapshot chain (v1.3): the same boundary gets a name —
-        # shot n ends at SNAP-{n:02d}, shot n+1 starts there — so a
-        # generated clip can be checked frame-by-frame against the
-        # exact snapshot it was supposed to start/end on (see qc.py).
-        end_state = _end_state(beat, i)
+            next_view = "the opening viewpoint of the next segment — a different angle on the same action"
+            resume = f"the next segment opens mid-action and completes {action} from its opening viewpoint"
+        # Size-jump semantics: 1 band = default flow, 2 = burst of
+        # energy, 3 = impact, reverse (wider) = settle/release.
+        if i < shots - 1:
+            jump = plan[i + 1][1] - band
+            jump_kind = ("impact" if jump >= 3 else "burst" if jump == 2
+                         else "settle" if jump < 0 else "default")
+        else:
+            jump_kind = "segment_bridge"
+        cut_point = {
+            "action": action,
+            "progress_pct": pct,
+            "cut_before_velocity_peak_frames": 2,
+            "overlap_frames": 3,
+            "action_overlap_pct": 70,
+            "overlap_rule": "both segments contain the full action (60-80% shared phase); the cut takes the shared phase, no frame repeated or skipped",
+            "size_jump": jump_kind,
+            "prop_state": {
+                "prop": "P01",
+                "holder": "C01",
+                "orientation": "unchanged across the cut — same hand, same facing; only an insert may show a handoff",
+            },
+            "next_viewpoint": next_view,
+            "resume_point": resume,
+        }
+        end_state = _end_state(beat, i, pct)
         start_state = _opening_state() if i == 0 else dict(prev_end_state)
+        is_beauty = i == peak_index
+        is_insert = beat == "Detail"
+        is_reaction = beat == "Reaction"
+        # Screen direction: locked to the axis travel direction; the
+        # beauty close-up is frontal (a legal neutral reset, G8) so the
+        # face can hold the frame without breaking geography.
+        if is_beauty:
+            screen_direction = "neutral (on-axis reset)"
+            eyeline = "gaze lifts to just off lens, frame-right — the face holds the frame"
+        elif is_insert:
+            screen_direction = "neutral (on-axis reset)"
+            eyeline = "no face in frame — the detail carries the story beat"
+        elif is_reaction:
+            screen_direction = axis["travel_direction"]
+            eyeline = "looks frame-left, back toward what just happened (opposed glance)"
+        else:
+            screen_direction = axis["travel_direction"]
+            eyeline = "looks frame-right, toward where the action leads; eyes lead the body"
+        # The prompt carries the seam contract: outgoing shots must not
+        # complete the action; incoming shots open with it in progress.
+        seam_clause = ""
+        if i > 0:
+            seam_clause += f" Opens with {action} already in progress — no restart, no neutral pose."
+        if i < shots - 1:
+            seam_clause += f" The shot ends mid-action: {action} continues past the cut, unfinished."
+        visual_prompt = (
+            f"{subject}, beat: {beat.lower()}, {g['style']}, {camera}, "
+            f"camera at {az:+d} degrees on the declared side of the axis, "
+            f"travels {axis['travel_direction']}, {eyeline}, "
+            f"consistent character design, fine surface detail.{seam_clause}"
+        )
         out.append(
             Shot(
                 index=i + 1,
                 beat=beat,
-                seconds=round(end - cursor, 1),
+                seconds=seconds,
                 start=cursor,
                 end=end,
-                visual_prompt=f"{subject}, beat: {beat.lower()}, {g['style']}, {camera}, consistent character design, fine surface detail",
+                visual_prompt=visual_prompt,
                 negative_prompt=NEGATIVE,
                 camera=camera,
                 voiceover_en=f"[{beat}] Narration for: {short_subject}",
@@ -413,9 +913,25 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
                 cut_point=cut_point,
                 start_snapshot_id=f"SNAP-{i:02d}",
                 end_snapshot_id=f"SNAP-{i + 1:02d}",
+                shot_size=size,
+                size_band=band,
+                camera_angle_deg=az,
+                camera_move=move,
+                screen_direction=screen_direction,
+                eyeline=eyeline,
+                cut_reason=BEAT_CUT_REASONS[beat],
+                transition_in=_transition_for(beat, i, prev_beat),
+                energy=energy,
+                verb_task=action,
+                rhythm=BEAT_RHYTHM[beat],
+                move_spec=dict(BEAT_MOVE_SPECS[beat]),
+                is_beauty_closeup=is_beauty,
+                is_insert=is_insert,
+                is_reaction=is_reaction,
             )
         )
         prev_end_state = end_state
+        prev_band, prev_az, prev_beat = band, az, beat
         cursor = end
     last_cut = out[-1].cut_point
     tail_frame = {
@@ -433,9 +949,10 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
             "Extend from this frame, do not restart the scene."
         ),
     }
-    return {
+    board = {
         "title": short_subject,
         "genre": genre_name,
+        "situation": GENRE_SITUATIONS.get(genre_name, f"{genre_name} scene — one clear dramatic situation, served by the beat plan"),
         "platform": platform,
         "total_seconds": total_seconds,
         "aspect_ratio": plat["aspect_ratio"],
@@ -443,9 +960,20 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
         "music_direction": g["music"],
         "consistency_lock": "Lock @C01 (character), @S01 (scene) and @P01 (prop) in shot 1 and reuse the same asset ids verbatim in every later prompt.",
         "assets": assets,
+        "axis": axis,
+        "spare_insert": {
+            "description": f"1.5s detail of @P01 in @C01's hands, same light as the master — render only if a seam fails QC; an insert legally absorbs a mismatch",
+            "seconds": 1.5,
+            "use": "seam insurance (grammar T7): place between two shots that refuse to match",
+        },
         "tail_frame": tail_frame,
         "shots": [asdict(s) for s in out],
     }
+    board["grammar"] = {
+        "version": "storyboard-grammar v2",
+        "problems": validate_storyboard_grammar(board),
+    }
+    return board
 
 
 def to_markdown(board: dict) -> str:
@@ -459,6 +987,17 @@ def to_markdown(board: dict) -> str:
     ]
     if board.get("continuity", {}).get("from_tail_frame"):
         lines.append(f"- Continued from previous tail frame: {board['continuity']['from_tail_frame']}")
+    if board.get("situation"):
+        lines.append(f"- Situation: {board['situation']}")
+    if board.get("axis"):
+        ax = board["axis"]
+        lines += ["", "## Grammar (storyboard-grammar v2)", "",
+                  f"- Axis: {ax['camera_side']}; travel {ax['travel_direction']}; "
+                  f"{'; '.join(f'{k} {v}' for k, v in ax['screen_positions'].items())}",
+                  f"- Eyelines: {ax['eyeline_rule']}",
+                  f"- Validation: {'clean — no grammar violations' if not board.get('grammar', {}).get('problems') else '; '.join(board['grammar']['problems'])}"]
+        if board.get("spare_insert"):
+            lines.append(f"- Spare insert (seam insurance): {board['spare_insert']['description']}")
     lines += ["", "## Assets", ""]
     lines += [f"- {a['id']} ({a['type']}): {a['label']}" for a in board.get("assets", [])]
     lines += [
@@ -473,6 +1012,13 @@ def to_markdown(board: dict) -> str:
         lines += [
             f"## Shot {s['index']} — {s['beat']} ({s['seconds']}s)",
             f"- Camera: {s['camera']}",
+            (f"- Grammar: {s.get('shot_size', '')} at {s.get('camera_angle_deg', 0):+d} degrees; "
+             f"verb task: {s.get('verb_task', '')}; rhythm: {s.get('rhythm', '')}; "
+             f"cut reason: {s.get('cut_reason', '')}; "
+             f"transition in: {s.get('transition_in', {}).get('type', 'hard_cut')}"
+             f"{' (beauty close-up)' if s.get('is_beauty_closeup') else ''}"
+             f"{' (insert)' if s.get('is_insert') else ''}"
+             f"{' (reaction)' if s.get('is_reaction') else ''}"),
             f"- Snapshots: {s.get('start_snapshot_id', '?')} -> {s.get('end_snapshot_id', '?')}",
             f"- Assets: {', '.join(s.get('asset_refs', []))}",
             f"- Prompt: `{s['visual_prompt']}`",
@@ -485,7 +1031,8 @@ def to_markdown(board: dict) -> str:
         ]
         if s.get("cut_point"):
             cp = s["cut_point"]
-            lines.append(f"- Cut point: {cp['action']} — cut at {cp['progress_pct']}%; "
+            lines.append(f"- Cut point: {cp['action']} — cut at {cp['progress_pct']}% of the movement "
+                         f"(33-50% window, {cp.get('action_overlap_pct', 70)}% shared phase); "
                          f"next viewpoint: {cp['next_viewpoint']}; resume: {cp['resume_point']}")
         lines.append("")
     if board.get("tail_frame"):
