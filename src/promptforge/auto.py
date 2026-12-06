@@ -106,7 +106,7 @@ _REPAIRS = {
     "style exclusions listed":
         "Style exclusions: not anime, not a game render.",
     "action cut points stated (non-final beats)":
-        "Cut point: the action is cut at 50%, mid-movement.",
+        "Cut point: the action is cut at 40% of the movement, inside the 33-50% window.",
     "negatives named as elements, not instructions":
         "Guardrails: no readable text, no logos, no watermark, no text artifacts.",
     "explicit end state + chained start state":
@@ -396,13 +396,15 @@ def _shot_prompt(idea: str, genre: str, aspect: str, shot: dict,
         # Short lines, most expendable last: the 2500-char trim drops
         # trailing lines, so expression/state discipline sits early.
         lines = [base]
-        if genre in _BEAUTY_GENRES:
-            lines.append("Expressions: calm; no laughing, no grinning, "
-                         "no looking at camera.")
+        # State/cut discipline first: the char trim drops trailing
+        # lines, and this line carries two lint items.
         lines.append(
             f"Start state: continuous from {shot['start_snapshot_id']}. "
             f"End state: holds on the final frame. "
-            f"Cut point: the action is cut at 50%.")
+            f"Cut point: cut at {shot['cut_point']['progress_pct']}% of the movement.")
+        if genre in _BEAUTY_GENRES:
+            lines.append("Expressions: calm; no laughing, no grinning, "
+                         "no looking at camera.")
         lines.append(_vividness_block(style, compact=True))
         if closeup:
             lines.append("Beauty close-up: 85mm at f/1.4, face fills "
@@ -510,15 +512,20 @@ def _edit_decisions(board: dict, genre: str) -> dict:
             "action_cut_point": prev["cut_point"],
             "motion_rule": "adjacent motion direction within 30 degrees; no reverse hard cuts",
             "seam": {
-                "default": "hard_cut",
-                "fallback": "dissolve 0.2-0.4s (max 0.5s) only to hide pose/light mismatch",
+                # The board's typed transition (grammar v2) is the plan;
+                # fallbacks stay for seams that fail QC.
+                "planned": nxt.get("transition_in", {"type": "hard_cut"}),
+                "cut_reason": nxt.get("cut_reason", ""),
+                "fallback": "dissolve 0.2-0.4s (max 0.5s) only to hide pose/light mismatch, or insert the spare insert",
                 "time_jump": "flash white/black 0.15-0.25s",
                 "verify": "extract the transition midpoint frame",
             },
             "sound_bridge": {
-                "j_cut_seconds": "0.2-0.5 (next sound early; ambience prefers J)",
-                "l_cut_seconds": "0.3-1.0 (previous sound late; dialogue prefers L)",
+                "planned_offset_seconds": nxt.get("transition_in", {}).get("audio_offset_s", 0.0),
+                "j_cut_seconds": "0.25-0.75 (next sound early; ambience prefers J)",
+                "l_cut_seconds": "0.5-3.0 (previous sound late; reactions and dialogue prefer L)",
                 "micro_fade_seconds": "0.05-0.1 on hard cuts",
+                "bed_rule": "the audio bed never cuts on the same frame as the picture",
             },
         })
     return {
