@@ -92,17 +92,20 @@ history panel — the fastest way to see exactly what a host sends.
 
 The repository root carries a `server.json` written against the
 official MCP Registry schema
-(`https://static.modelcontextprotocol.io/schemas/2025-09-29/server.schema.json`):
+(`https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json`):
 name `io.github.lis022892-dot/promptforge`, a PyPI package entry
 (`promptforge-video`, `uvx`, stdio, `mcp` argument) and the optional
 provider key variables, all marked secret. Its shape is pinned by
-`tests/test_skill_pack.py`.
+`tests/test_skill_pack.py`, and it passes the official tool's local
+check (`mcp-publisher validate` → "server.json is valid").
 
-**Submission status: prepared, not yet submitted.** Two prerequisites
-are outside this repository: (1) the `promptforge-video` package must be
-published on PyPI first (the registry verifies package ownership), and
-(2) publishing runs through `mcp-publisher login github`, which needs
-the maintainer's own GitHub account. Once both exist:
+**Submission status: prepared, not yet submitted.** The PyPI
+prerequisite is done — `promptforge-video` is live on PyPI, and the
+README carries the registry's ownership marker
+(`mcp-name: io.github.lis022892-dot/promptforge`; note the registry
+reads the marker from the *published* package, so it takes effect with
+the first release whose README contains it). The one remaining step is
+the maintainer's own GitHub login:
 
 ```bash
 brew install mcp-publisher   # or the release binary

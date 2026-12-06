@@ -44,6 +44,16 @@ def test_server_json_matches_official_schema_constraints():
     assert not re.search(r"(sk-|xai-)[A-Za-z0-9]{10,}", json.dumps(data))
 
 
+def test_readme_carries_mcp_registry_ownership_marker():
+    # The MCP Registry verifies PyPI package ownership via an
+    # `mcp-name: <server name>` line in the *published* package README
+    # (official quickstart, troubleshooting table). Pin it so a README
+    # rewrite cannot silently drop it before the next release.
+    data = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert f"mcp-name: {data['name']}" in readme
+
+
 def test_skill_md_follows_agent_skills_spec():
     skill_dir = ROOT / "skills" / "promptforge"
     text = (skill_dir / "SKILL.md").read_text(encoding="utf-8")

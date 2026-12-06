@@ -15,12 +15,30 @@ import json
 import re
 from pathlib import Path
 
-CAMERAS: dict[str, str] = {
-    "imax": "simulated IMAX film camera + Panavision C-series lens (35mm focal, f/4 aperture)",
-    "alexa": "simulated ARRI Alexa 65 + Cooke S7 lens (40mm focal, f/2.8 aperture)",
-    "anamorphic": "simulated Panavision anamorphic lens (50mm focal, f/2.8 aperture), gentle horizontal flare",
-    "16mm": "simulated Bolex H16 16mm film camera + Kern Switar lens (25mm focal, f/2.8 aperture), coarse organic grain",
-}
+# Camera anchors are data files too (same assetisation pattern as the
+# genre packs, applied to the camera cards): one Markdown file per
+# camera in data/cameras/<name>.md, listed in data/cameras/index.json,
+# each carrying a single `anchor: value` line (camera body + lens +
+# focal length + aperture). Adding a camera = adding a file and an
+# index entry; no code change needed.
+_CAMERA_DIR = Path(__file__).parent / "data" / "cameras"
+
+
+def _load_cameras() -> dict[str, str]:
+    index = json.loads((_CAMERA_DIR / "index.json").read_text(encoding="utf-8"))
+    cameras: dict[str, str] = {}
+    for entry in index["cameras"]:
+        for line in (_CAMERA_DIR / entry["file"]).read_text(encoding="utf-8").splitlines():
+            if ": " in line and not line.lstrip().startswith(("<!--", "#")):
+                key, value = line.split(": ", 1)
+                if key.strip() == "anchor":
+                    cameras[entry["name"]] = value.strip()
+        if entry["name"] not in cameras:
+            raise ValueError(f"camera card {entry['file']} is missing key: anchor")
+    return cameras
+
+
+CAMERAS: dict[str, str] = _load_cameras()
 
 # Genre packs are data files, not code (v0.8 template assetisation):
 # one Markdown file per pack in data/genres/<name>.md, listed in

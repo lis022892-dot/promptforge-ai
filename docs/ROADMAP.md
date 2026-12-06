@@ -31,21 +31,24 @@ Built from the round-1 competitive study (11 similar projects: MCP official serv
 v1.0 is a *release-quality* milestone, not a feature dump. It ships when all of the following are true:
 
 **Maintainer steps (need the user's own accounts — cannot be automated away):**
-1. **PyPI正式上架** — register on pypi.org, enable 2FA, add the pending Trusted Publisher (project `promptforge-video` / owner `lis022892-dot` / repo `promptforge-ai` / workflow `publish.yml` / environment `pypi`, per docs/RELEASING.md), then cut a release and confirm `pip install promptforge-video` works from a clean environment. (Distribution renamed in v0.9.1: `promptforge-ai` was already taken on PyPI by an unrelated project.)
-2. **MCP Registry 提交完成** — after PyPI is live: `mcp-publisher login github` with the maintainer's GitHub account and submit the shipped `server.json`; then PR the server to awesome-mcp-servers / Glama.
+1. **PyPI正式上架** — ✅ *done 2026-12-05*: account + 2FA + pending Trusted Publisher registered (project `promptforge-video` / owner `lis022892-dot` / repo `promptforge-ai` / workflow `publish.yml` / environment `pypi`, per docs/RELEASING.md); the v0.9.1 Publish workflow ran end-to-end green and the package is live at pypi.org/project/promptforge-video. (Distribution renamed in v0.9.1: `promptforge-ai` was already taken on PyPI by an unrelated project.)
+2. **MCP Registry 提交完成** — code-side prep done 2026-12-06 (see [V1.0-CHECKLIST.md](V1.0-CHECKLIST.md)): `server.json` migrated to the current 2025-12-11 schema and passes `mcp-publisher validate`; the README carries the registry's `mcp-name:` ownership marker (effective on PyPI from the v1.0 upload — submission must follow the 1.0 release). Remaining: `mcp-publisher login github` with the maintainer's GitHub account + `publish`; then PR the server to awesome-mcp-servers / Glama.
 3. **Grok for Builders 结果确认** — the v0.3-era application is still pending; a 1.0 announcement should state the outcome honestly, whichever way it lands.
 
 **Code/content bar (agent can do, in this repo):**
-4. Full suite green at the tag: unit tests (127+), eval suite (31+), wheel build + `twine check`, clean-venv smoke over every command including `batch`.
-5. Shot recipe cards pilot (`templates/shots/`, `cinematic --shot <name>`) and check-skill three-in-one (safety + spec conformance + size discipline) landed or explicitly deferred with reasons in the 1.0 notes.
-6. README (EN + 中文版) and docs audited against the shipped CLI — every command in `--help` documented, every documented command working.
+4. Full suite green at the tag: unit tests (131 as of the 2026-12-06 prep round), eval suite (31), wheel build + `twine check`, clean-venv smoke over every command including `batch` — all re-run and recorded in [V1.0-CHECKLIST.md](V1.0-CHECKLIST.md).
+5. Shot recipe cards and check-skill three-in-one — *decided in the prep round*: the camera anchor cards **landed** as data files (`src/promptforge/data/cameras/`, the last hard-coded content table in `cinematic.py`); `cinematic --shot <name>` named-move cards and the check-skill three-in-one (grouped scoring) are **explicitly deferred to v1.1** — the first is a new CLI surface and v1.0 is a release-quality milestone, the second changes scoring semantics mid-freeze. Full reasoning in the checklist.
+6. README (EN + 中文版) and docs audited against the shipped CLI — ✅ *done 2026-12-06*: EN README gained PyPI badges, `pip install promptforge-video` and the registry marker; README.zh.md added as the full Chinese version; docs/MCP.md and docs/RELEASING.md status lines updated; every `--help` command documented and smoke-verified.
+
+## v1.1 (deferred from v1.0, with reasons in the checklist)
+
+- **check-skill three-in-one** — add spec-conformance checks (frontmatter whitelist, name/directory match, description length, body-size discipline) next to the existing safety scan, with grouped scoring and its own eval cases.
+- **Shot recipe cards** — a small pilot set of named camera-move cards (data files, like the genre packs and camera cards) that `cinematic --shot <name>` can reference.
 
 ## Long term (exploratory, not scheduled)
 
 - **Template variable tables** — extend the genre data files with `{{variable}}` tables (hook/character/cliffhanger slots) on top of the current key/value packs, so packs read as fill-in templates.
 - **failure→fix case library** — a `cases/` gallery (bad prompt → which lint items failed → fixed version → score change), doubling as eval material and teaching content.
-- **check-skill three-in-one** — add spec-conformance checks (frontmatter whitelist, name/directory match, description length, body-size discipline) next to the existing safety scan, with grouped scoring.
-- **Shot recipe cards** — a small pilot set of named camera-move cards (`templates/shots/`) that `cinematic --shot <name>` can reference.
 - **Web UI** — a zero-dependency local web front-end over the same core. Design constraint: still no build step, still standard library only.
 - **Video-generation API integration (evaluation only)** — assess whether storyboards should hand off directly to a video API or stay a planning tool. *Needs maintainer decision plus API keys and spend approval.*
 

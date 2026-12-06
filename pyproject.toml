@@ -41,4 +41,4 @@ promptforge = "promptforge.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-promptforge = ["data/dialects/*.md", "data/genres/*.md", "data/genres/*.json"]
+promptforge = ["data/dialects/*.md", "data/genres/*.md", "data/genres/*.json", "data/cameras/*.md", "data/cameras/*.json"]

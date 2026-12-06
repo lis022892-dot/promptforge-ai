@@ -17,6 +17,12 @@ this repo, and none should ever be created for it.
 
 ## The one maintainer step (PyPI side)
 
+> **Status: done (2026-12-05).** The Trusted Publisher below is
+> registered, the v0.9.1 release ran the workflow end-to-end green,
+> and the package is live at
+> <https://pypi.org/project/promptforge-video/>. This section stays as
+> the record of how it was set up (and how to redo it for a new repo).
+
 Trusted Publishing needs a one-time registration on PyPI. This is the
 only step that needs the maintainer's own PyPI account — it cannot be
 done from CI or by a contributor:

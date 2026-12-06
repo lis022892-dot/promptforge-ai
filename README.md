@@ -1,11 +1,17 @@
 # PromptForge AI 🔨
 
+<!-- mcp-name: io.github.lis022892-dot/promptforge -->
+
 **Local-first AI video toolkit: storyboard generator, character consistency sheets, Agent Skill safety checker, and an MCP server — now with optional multi-provider LLM enhancement (Grok, OpenAI, Claude, Gemini, DeepSeek, OpenRouter, or your own OpenAI-compatible endpoint).**
 Works fully offline with no API key; add any provider's API key and the same storyboards get enhanced by that provider's model. Pure Python standard library, zero dependencies either way.
 
 把一句话想法，变成能直接喂给 AI 视频工具的分镜表；把角色定妆锁死不串样；顺手还能给 Agent Skill 做带评分的安全体检。
 
+**English** | [中文版](README.zh.md)
+
 ![CI](https://github.com/lis022892-dot/promptforge-ai/actions/workflows/ci.yml/badge.svg)
+[![PyPI](https://img.shields.io/pypi/v/promptforge-video)](https://pypi.org/project/promptforge-video/)
+[![Python](https://img.shields.io/pypi/pyversions/promptforge-video)](https://pypi.org/project/promptforge-video/)
 
 > **Part of the Forge series** — after storyboarding, slice the long video with [ClipForge](https://github.com/lis022892-dot/clipforge).
 
@@ -103,7 +109,7 @@ PromptForge sits exactly at that intersection — and unlike most of them, it ru
   - **Exports**: Markdown, JSON, **SRT subtitles**, **CSV shot list**
 - 🧍 **Character consistency sheets** — the #1 AI-video pain is a character drifting between shots. Generate a lock prompt once, plus 6 turnaround and 6 expression prompts, and paste it into every shot.
 - 🛡️ **Agent Skill checker** — validates `SKILL.md` frontmatter and scans for hard-coded keys (OpenAI / GitHub / AWS / Google / Slack / JWT / private keys), destructive commands, pipe-to-shell installs, dynamic code execution and prompt-injection phrases. Returns a **0–100 safety score with an A–F grade**, plus **SARIF** output for GitHub code scanning. **Read-only: it never executes the skill.**
-- 🎥 **Cinematic 5-stage prompt builder** — `promptforge cinematic "idea"` writes model-ready video prompts (Sora / Veo / Kling / Seedance / Runway) in the five-stage structure used by top AI-short-film creators: core-theme tags → character & scene with deliberate imperfections → real camera/lens anchoring (IMAX + Panavision C-series, ARRI Alexa 65, anamorphic, 16mm) → breath-like handheld camera rules → per-second storyboard beats with an empty ending, production-audio-only rule and no-readable-text guardrails. Fifteen genre packs (data files in `src/promptforge/data/genres/`, v0.9 adds noir, cyberpunk, documentary, food and sports). **`promptforge lint-prompt`** scores any prompt against the 10-item checklist — naive prompts score 0–3/10; a generated one self-checks at 10/10.
+- 🎥 **Cinematic 5-stage prompt builder** — `promptforge cinematic "idea"` writes model-ready video prompts (Sora / Veo / Kling / Seedance / Runway) in the five-stage structure used by top AI-short-film creators: core-theme tags → character & scene with deliberate imperfections → real camera/lens anchoring (IMAX + Panavision C-series, ARRI Alexa 65, anamorphic, 16mm) → breath-like handheld camera rules → per-second storyboard beats with an empty ending, production-audio-only rule and no-readable-text guardrails. Fifteen genre packs and four camera anchor cards, all data files (`src/promptforge/data/genres/`, `src/promptforge/data/cameras/`; v0.9 adds noir, cyberpunk, documentary, food and sports). **`promptforge lint-prompt`** scores any prompt against the 10-item checklist — naive prompts score 0–3/10; a generated one self-checks at 10/10.
 - 🔧 **Prompt auto-fix** — `promptforge fix-prompt "epic cinematic 4K video of a swordsman…"` rebuilds a naive prompt with the same five-stage machinery and reports the real lint scores on both sides (the bundled example: **0/10 → 10/10**). Genre auto-detects; vertical prompts stay vertical.
 - 🌐 **HTML storyboard preview** — `promptforge preview "idea" -o plan.html` renders a storyboard as **one self-contained HTML page**: shot cards with timestamps, camera, full prompts and voiceover, inline CSS only, no external resources — opens offline, shares as a single file. Also renders an existing storyboard JSON (`--from-json`).
 - 🔌 **MCP server** — 6 tools (`make_storyboard`, `storyboard_srt`, `make_character_sheet`, `check_skill`, `preview_storyboard`, `fix_prompt`) over stdio JSON-RPC, ready for any MCP client. The repo ships a Registry-ready [`server.json`](server.json) (official MCP Registry schema) and per-host install guides in [docs/MCP.md](docs/MCP.md).
@@ -118,7 +124,9 @@ PromptForge sits exactly at that intersection — and unlike most of them, it ru
 ## Quick start
 
 ```bash
-pip install -e .
+pip install promptforge-video
+
+# (from a source checkout instead: pip install -e .)
 
 # 1) Storyboard (add --platform youtube, --format srt|csv|json as needed)
 promptforge storyboard "一只小羊在海边看日落的治愈日常" --seconds 25 --shots 5
@@ -205,7 +213,7 @@ Eight end-to-end workflows built from these commands live in the [Cookbook](docs
 - [x] Multi-provider support: OpenAI, Claude (Messages API), Gemini (generateContent), DeepSeek, OpenRouter and custom OpenAI-compatible endpoints, plus an `auto` mode that picks the first configured key
 - [x] HTML storyboard preview page (`promptforge preview`), prompt auto-fix (`promptforge fix-prompt`), examples library and cookbook
 - [x] Model dialect layer v1 (Seedance + Kling validation), `promptforge compare`, MCP `server.json` + per-host install guides, Agent Skill packaging (`skills/promptforge/` + `.claude-plugin/`)
-- [x] PyPI release pipeline: full packaging metadata, a Trusted Publishing (OIDC, token-less) workflow that publishes on GitHub Release, and build/wheel smoke checks — see [docs/RELEASING.md](docs/RELEASING.md). *The one remaining step is the maintainer's one-time Trusted Publisher registration on PyPI.*
+- [x] PyPI release pipeline: full packaging metadata, a Trusted Publishing (OIDC, token-less) workflow that publishes on GitHub Release, and build/wheel smoke checks — see [docs/RELEASING.md](docs/RELEASING.md). *Live since v0.9.1: [pypi.org/project/promptforge-video](https://pypi.org/project/promptforge-video/) — `pip install promptforge-video`.*
 - [x] Regression eval suite (`promptforge eval`, 22 declarative cases, wired into CI), dialect layer v2 (Veo + Sora), and genre packs as data files (`src/promptforge/data/genres/` + `index.json`)
 - [x] Batch / project-file mode (`promptforge batch`), five more genre packs (noir, cyberpunk, documentary, food, sports — 15 total), a [failure → fix case library](docs/failure-cases.md) with tool-verified scores, and the eval suite grown to 31 cases including a batch kind
 
