@@ -179,7 +179,7 @@ def main(argv: list[str] | None = None) -> int:
 
     args = p.parse_args(argv)
     if args.cmd == "continue":
-        from .core import continuation_suggestions, make_continuation, to_markdown
+        from .core import continuation_suggestions, make_continuation
         try:
             prev = json.loads(Path(args.board).read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError) as exc:
