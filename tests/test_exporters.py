@@ -10,8 +10,14 @@ from promptforge.exporters import to_csv, to_srt
 def test_srt_timing():
     b = make_storyboard("a travel vlog in Kyoto", total_seconds=20, shots=4)
     srt = to_srt(b)
-    assert "00:00:00,000 --> 00:00:05,000" in srt
-    assert "00:00:15,000 --> 00:00:20,000" in srt
+    # v2 pacing: durations follow the energy curve, not equal splits —
+    # the SRT must mirror the board's own timings exactly.
+    def ts(x):
+        return f"00:00:{int(x):02d},{int(round((x % 1) * 1000)):03d}"
+    first, last = b["shots"][0], b["shots"][-1]
+    assert f"{ts(first['start'])} --> {ts(first['end'])}" in srt
+    assert f"{ts(last['start'])} --> {ts(last['end'])}" in srt
+    assert last["end"] == 20
     assert srt.count("-->") == 4
 
 
