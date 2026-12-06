@@ -679,7 +679,9 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
                        aspect: str = "16:9", genre: str | None = None,
                        style: str = "live",
                        out_dir: str | Path | None = None,
-                       write: bool = True) -> dict:
+                       write: bool = True,
+                       from_board: dict | None = None,
+                       time_skip: bool = False) -> dict:
     """Build the full production package for one idea.
 
     Returns {"files": {relative_path: content}, "manifest": {...},
@@ -701,8 +703,17 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
     platform = {"16:9": "youtube", "9:16": "short", "1:1": "square",
                 "2.39:1": "youtube"}[aspect]
     shots = max(1, min(10, math.ceil(seconds / 10)))
-    board = make_storyboard(idea, total_seconds=seconds, shots=shots,
-                            platform=platform)
+    if from_board is not None:
+        # Continuation segment: inherit state/SNAP/axis/assets from the
+        # previous segment's board so the package stitches onto it.
+        from .core import make_continuation
+        board = make_continuation(from_board, idea, total_seconds=seconds,
+                                  shots=shots, platform=platform,
+                                  time_skip=time_skip)
+        genre = board["genre"]
+    else:
+        board = make_storyboard(idea, total_seconds=seconds, shots=shots,
+                                platform=platform)
     board["genre"] = genre
     board["aspect_ratio"] = aspect
 
