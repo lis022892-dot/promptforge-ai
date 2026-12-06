@@ -24,6 +24,29 @@ yellow casts, stiff characters).
   audio plan (native synced speech for dialogue), QC checklist,
   preview + share card, MANIFEST with every score and known limit.
   Fully offline and deterministic: same input, byte-identical files.
+- **Storyboard grammar v2**: the storyboard planner now sequences
+  shots like a film, not a metronome. Beat plans per shot count give
+  a tightening size arc (wide establishes geography, sizes close in
+  as energy rises, the beauty close-up sits on the peak beat), an
+  energy-curve duration allocation (hook change within 3s on
+  shorts, payoff held longest, no three near-equal shots in a row),
+  and a scene axis declaration (camera side, screen positions,
+  travel direction, opposed eyelines) inherited by every shot so
+  independently generated segments cannot flip left/right. Every
+  seam carries a motivated cut reason, a typed transition (J-cut
+  0.5s default, L-cut into reactions, graphic match into inserts,
+  dissolve only for time passage), a concrete seam action extracted
+  from the idea, a 33-50% cut placement with 60-80% shared action
+  phase, size-jump semantics (default/burst/impact/settle) and
+  prop-state continuity. Each shot gains a sealed camera-move spec
+  (move/start/end/speed/invariant), a verb task and a rhythm label;
+  each board gains a situation tag and a spare insert as seam
+  insurance. `validate_storyboard_grammar` machine-checks the whole
+  board (30-degree/2-band rule, axis lock, metronome pacing, beauty
+  close-up placement, transition legality); edit decisions now
+  carry the board's planned transitions. Rules parameterised from
+  film-school canon (Arijon, Murch, StudioBinder continuity rules)
+  and measured pacing data.
 - **Vividness layer**: every shot carries signs of life (breathing,
   blinking, catchlights, hair/cloth secondary motion, skin light
   reaction, micro-movements) plus the six-field action signature;
