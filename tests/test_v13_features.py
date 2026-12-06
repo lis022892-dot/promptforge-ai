@@ -376,7 +376,7 @@ def test_qc_includes_frame_extraction_commands():
     ex = report["frame_extraction"]
     assert len(ex) == 2
     assert ex[0]["first_frame"].startswith("ffmpeg -y -i shot1.mp4")
-    assert "-ss 9.95" in ex[0]["last_frame"]
+    assert f"-ss {board['shots'][0]['seconds'] - 0.05:.2f}" in ex[0]["last_frame"]
     assert "Extract the frames first" in format_qc(report)
 
 
