@@ -111,11 +111,11 @@ def _beat_ranges(duration: int) -> list[tuple[int, int]]:
 def _beats(duration: int, pack: tuple[str, str, str, str, str], idea: str) -> list[str]:
     _, flaws, mid, ending, _ = pack
     (s0, e0), (s1, e1), (s2, e2) = _beat_ranges(duration)
-    # Non-final beats end on an action cut point (v1.1, from real
-    # production practice): the action is cut at 50%, mid-movement,
-    # and the next beat opens from a different viewpoint and completes
-    # it — the join reads as one continuous motion. Only the final
-    # beat resolves and freezes.
+    # Non-final beats end on an action cut point (v1.1 principle, v2
+    # parameters): the action is cut at 33-50% of the movement, 1-2
+    # frames before the velocity peak, and the next beat opens from a
+    # different viewpoint and completes it — the join reads as one
+    # continuous motion. Only the final beat resolves and freezes.
     # Snapshot chain (v1.3): every beat boundary is a named snapshot
     # (SNAP-00 opening, SNAP-01 / SNAP-02 cut points, SNAP-03 final
     # frame) so each generated segment can be frame-checked against
@@ -125,13 +125,13 @@ def _beats(duration: int, pack: tuple[str, str, str, str, str], idea: str) -> li
         f"{s0}-{e0}s: Start snapshot SNAP-00 (alive at rest, already breathing). "
         f"{idea} — establish the scene and the character in one clear image; "
         f"small true details visible: {flaws}. "
-        "Cut point: the establishing action is cut at 50%, mid-movement — "
+        "Cut point: the establishing action is cut at 40% of the movement, inside the 33-50% window — "
         "end snapshot SNAP-01 holds this exact state; the next beat opens "
         "from SNAP-01 at a different viewpoint and completes the action.",
-        f"{s1}-{e1}s: Start state: continuous from SNAP-01 — the establishing action resumes at 50% "
+        f"{s1}-{e1}s: Start state: continuous from SNAP-01 — the establishing action resumes at 40% "
         "from a closer viewpoint, same posture, same momentum, same breath. "
         f"{mid}; the physical world reacts (fabric, water, dust, light) in believable ways. "
-        "Cut point: the action is cut at 50%, mid-gesture — "
+        "Cut point: the action is cut at 35% of the movement, mid-gesture — "
         "end snapshot SNAP-02 holds this exact state; the next beat opens "
         "from SNAP-02 at the answering viewpoint and completes it.",
         f"{s2}-{e2}s: Start state: continuous from SNAP-02 — the action completes from the answering viewpoint, "
