@@ -83,7 +83,7 @@ npx @modelcontextprotocol/inspector promptforge mcp
 npx @modelcontextprotocol/inspector python -m promptforge.mcp_server
 ```
 
-Open the printed local URL, confirm all eleven tools appear under
+Open the printed local URL, confirm all twelve tools appear under
 *Tools*, and call `make_storyboard` with `{"idea": "a funny cat chef"}`
 as a smoke test. Request/response JSON is visible in the Inspector's
 history panel — the fastest way to see exactly what a host sends.
