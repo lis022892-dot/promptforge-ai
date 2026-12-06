@@ -1,7 +1,7 @@
 """Side-by-side comparison: local storyboard vs cinematic prompt.
 
 One idea, two PromptForge artefacts, one table: what each output is,
-how long it is, how it scores on the same 15-item cinematic lint, and
+how long it is, how it scores on the same 16-item cinematic lint, and
 when to reach for which. Fully offline and deterministic.
 """
 from __future__ import annotations

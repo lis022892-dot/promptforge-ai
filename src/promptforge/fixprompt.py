@@ -8,8 +8,26 @@ ending, guardrails) and scores both sides with the exact same
 """
 from __future__ import annotations
 
+import re
+
 from .cinematic import GENRE_PACKS, build_cinematic_prompt, lint_prompt
 from .core import detect_genre
+
+# v1.2: the rebuilt prompt must not carry the original's empty filler
+# words into its beats ("epic cinematic 4K video of a swordsman,
+# stunning..." -> "video of a swordsman"). Same blacklist as the lint.
+_FILLER_STRIP = re.compile(
+    r"\b(?:cinematic|epic|stunning|masterpiece|8k|4k|hyper[- ]?realistic|"
+    r"highly detailed|octane|unreal engine|vray)\b|beautiful lighting|"
+    r"dynamic camera|amazing quality|\(\s*[\w ]+:\s*\d+(?:\.\d+)?\s*\)",
+    re.I)
+
+
+def _strip_filler(text: str) -> str:
+    cleaned = _FILLER_STRIP.sub("", text)
+    cleaned = re.sub(r"\s*,\s*,", ",", cleaned)
+    cleaned = re.sub(r"^\s*,\s*", "", cleaned)
+    return " ".join(cleaned.split()).strip(" ,") or text
 
 
 def fix_prompt(text: str, genre: str | None = None, duration: int = 10,
@@ -24,8 +42,9 @@ def fix_prompt(text: str, genre: str | None = None, duration: int = 10,
     if aspect is None:
         low = cleaned.lower()
         aspect = "9:16" if ("9:16" in cleaned or "vertical" in low) else "16:9"
-    fixed = build_cinematic_prompt(cleaned, genre=genre, duration=duration,
-                                   aspect=aspect, camera=camera)
+    fixed = build_cinematic_prompt(_strip_filler(cleaned), genre=genre,
+                                   duration=duration, aspect=aspect,
+                                   camera=camera)
     return {
         "original": text,
         "fixed": fixed,

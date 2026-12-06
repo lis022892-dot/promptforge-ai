@@ -10,7 +10,7 @@ read the repaired version.
 
 ## Case 1 — The naive one-liner
 
-**Bad prompt** (lint: **0/15**)
+**Bad prompt** (lint: **0/16**)
 
 ```text
 epic cinematic 4K video of a swordsman
@@ -35,7 +35,7 @@ epic cinematic 4K video of a swordsman
   - negatives named as elements, not instructions
 
 **Fix** — There is nothing to patch line-by-line — no camera, no beats, no rules. `promptforge fix-prompt` rebuilds it with the
-five-stage machinery; the fixed prompt scores **15/15**:
+five-stage machinery; the fixed prompt scores **16/16**:
 
 ```text
 Widescreen 16:9 cinematic.
@@ -58,7 +58,7 @@ Guardrails: original characters only, no logos, no readable text anywhere (signs
 
 ## Case 2 — Aspect ratio never declared
 
-**Bad prompt** (lint: **10/15**)
+**Bad prompt** (lint: **11/16**)
 
 ```text
 Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. Guardrails: no readable text, no logos.
@@ -73,7 +73,7 @@ Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches 
   - action cut points stated (non-final beats)
 
 **Fix** — Ten of fifteen items pass and the prompt still fails in production: without a declared aspect the model picks one for you (the five-stage template defaults to a declared frame for a reason). `promptforge fix-prompt` rebuilds it with the
-five-stage machinery; the fixed prompt scores **15/15**:
+five-stage machinery; the fixed prompt scores **16/16**:
 
 ```text
 Widescreen 16:9 cinematic.
@@ -96,7 +96,7 @@ Guardrails: original characters only, no logos, no readable text anywhere (signs
 
 ## Case 3 — No camera body, no lens, no focal length
 
-**Bad prompt** (lint: **8/15**)
+**Bad prompt** (lint: **8/16**)
 
 ```text
 Widescreen 16:9 cinematic. The hero has mud and scratches on worn boots and a torn cloak. 0-3s: the gate opens; 3-8s: handheld, breath-like float. Ending: no dialogue, just the empty street. Audio: production audio only, no score. Guardrails: no readable text, no logos.
@@ -113,7 +113,7 @@ Widescreen 16:9 cinematic. The hero has mud and scratches on worn boots and a to
   - action cut points stated (non-final beats)
 
 **Fix** — "Cinematic" is not a camera. The fix anchors a real body + lens + focal/aperture, which is what makes the render look photographed instead of generated. `promptforge fix-prompt` rebuilds it with the
-five-stage machinery; the fixed prompt scores **15/15**:
+five-stage machinery; the fixed prompt scores **16/16**:
 
 ```text
 Widescreen 16:9 cinematic.
@@ -136,7 +136,7 @@ Guardrails: original characters only, no logos, no readable text anywhere (signs
 
 ## Case 4 — Readable-text guardrail missing (signs will garble)
 
-**Bad prompt** (lint: **10/15**)
+**Bad prompt** (lint: **10/16**)
 
 ```text
 Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. The shop signs glow red and gold behind him.
@@ -151,7 +151,7 @@ Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 3
   - action cut points stated (non-final beats)
 
 **Fix** — The prompt even *invites* signage into frame without the guardrail that keeps lettering as blurred colour shapes. `promptforge fix-prompt` rebuilds it with the
-five-stage machinery; the fixed prompt scores **15/15**:
+five-stage machinery; the fixed prompt scores **16/16**:
 
 ```text
 Widescreen 16:9 cinematic.

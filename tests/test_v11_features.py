@@ -43,7 +43,7 @@ def test_json_and_text_carry_the_same_beats():
 def test_lint_accepts_json_prompt_text():
     obj = build_cinematic_json("a swordsman in the rain", genre="epic")
     r = lint_prompt(json.dumps(obj))
-    assert r["score"] == 15, r["missing"]
+    assert r["score"] == 16, r["missing"]
 
 
 def test_cli_cinematic_json_format(capsys):
@@ -83,9 +83,9 @@ def test_cli_shot_out_of_range_exits_2(capsys):
 
 # ---------- lint v1.1 items ----------
 
-def test_built_prompt_scores_full_15():
+def test_built_prompt_scores_full():
     r = lint_prompt(build_cinematic_prompt("anything", genre="noir"))
-    assert r["max"] == 15 and r["score"] == 15, r["missing"]
+    assert r["max"] == 16 and r["score"] == 16, r["missing"]
 
 
 def test_nonfinal_beats_carry_cut_points_final_beat_freezes():
@@ -100,7 +100,8 @@ def test_imperative_negatives_are_flagged():
     good = build_cinematic_prompt("a quiet street", genre="healing")
     bad = good.replace(
         "Guardrails: original characters only, no logos, no readable text anywhere "
-        "(signs and screens stay blurred shapes of color).",
+        "(signs and screens stay blurred shapes of color); no acne, no pimples, "
+        "no blemishes, no enlarged pores, no rough skin texture, no skin imperfections.",
         "Don't show any text and don't add logos.")
     r = lint_prompt(bad)
     assert "negatives named as elements, not instructions" in r["missing"]

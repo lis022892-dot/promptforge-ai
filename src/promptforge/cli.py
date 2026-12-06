@@ -59,11 +59,11 @@ def main(argv: list[str] | None = None) -> int:
                     help="text (default): the five-stage prompt as prose; json: structured keys (shot/subject/scene/cinematography/audio/dialogue, subtitles as an explicit boolean) for Veo-style JSON workflows")
     ci.add_argument("--shot", type=int, default=None,
                     help="output only shot N (1-based) as a standalone single-shot prompt, with the full stage context")
-    ci.add_argument("--self-check", action="store_true", help="append the 15-item lint score")
+    ci.add_argument("--self-check", action="store_true", help="append the 16-item lint score")
     ci.add_argument("--model-target", choices=MODEL_TARGETS, default="none",
                     help="validate the prompt against a video model's documented limits (dialect layer: seedance / kling / veo / sora); warnings go to stderr, the prompt is never silently rewritten")
 
-    lp = sub.add_parser("lint-prompt", help="score any video prompt against the 15-item cinematic checklist (camera/lens/focal anchors, imperfections, beats, movement, quiet ending, audio rule, text guardrail, aspect — plus v1.1: named-element negatives, camera imperfections, style exclusions, explicit end state + chained start state, action cut points). Accepts a JSON prompt file too.")
+    lp = sub.add_parser("lint-prompt", help="score any video prompt against the 16-item cinematic checklist (camera/lens/focal anchors, imperfections, beats, movement, quiet ending, audio rule, text guardrail, aspect — plus v1.1: named-element negatives, camera imperfections, style exclusions, explicit end state + chained start state, action cut points — plus v1.2: no empty aesthetic filler words). Accepts a JSON prompt file too.")
     lp.add_argument("path", help="text file containing the prompt (plain text or JSON)")
 
     fp = sub.add_parser("fix-prompt", help="rebuild a naive video prompt as a five-stage cinematic prompt, with before/after lint scores")
@@ -165,7 +165,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  [x] {name}")
         for name in r["missing"]:
             print(f"  [ ] {name}")
-        return 0 if r["score"] >= 12 else 1
+        return 0 if r["score"] >= 13 else 1
     if args.cmd == "fix-prompt":
         from .fixprompt import fix_prompt, format_fix_report
 

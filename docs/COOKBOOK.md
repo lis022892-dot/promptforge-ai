@@ -107,13 +107,13 @@ A ready-made sample lives at [examples/preview-example.html](../examples/preview
 ## 8. Rescue a naive prompt in one command
 
 ```bash
-# Score it first (a file path, exit code 1 below 12/15)
+# Score it first (a file path, exit code 1 below 13/16)
 echo "epic cinematic 4K video of a swordsman, stunning, amazing quality" > naive.txt
-promptforge lint-prompt naive.txt        # score: 0/15
+promptforge lint-prompt naive.txt        # score: 0/16
 
 # Then rebuild it with the same five-stage machinery as `promptforge cinematic`
 promptforge fix-prompt "epic cinematic 4K video of a swordsman, stunning, amazing quality"
-# fix-prompt: 0/15 -> 15/15 (genre: epic, aspect: 16:9, camera: imax) + the full fixed prompt
+# fix-prompt: 0/16 -> 16/16 (genre: epic, aspect: 16:9, camera: imax) + the full fixed prompt
 
 # Genre and camera are auto-detected / defaulted; override when you know better
 promptforge fix-prompt "a chef plates a dish in a tiny kitchen" --genre product --camera alexa
@@ -147,7 +147,7 @@ promptforge batch series.md -o series-out/
 # action is cut at 50% … the next beat opens from the answering
 # viewpoint and completes it"); only the final beat resolves and
 # freezes. lint-prompt checks for it.
-promptforge cinematic "a duel at dawn" --self-check   # 15/15
+promptforge cinematic "a duel at dawn" --self-check   # 16/16
 ```
 
 Rule of thumb when generating by hand: if a clip ends on a *completed* action and a *static* frame, expect a visible seam; if it ends mid-motion and the next clip opens mid-motion from a new angle, expect the seam to vanish.

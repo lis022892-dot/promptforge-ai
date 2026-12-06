@@ -139,7 +139,7 @@ promptforge cinematic "a lone swordsman in the rain at night" --format json
 # with the full stage context around that beat
 promptforge cinematic "a lone swordsman in the rain at night" --shot 2
 
-# Score any prompt file against the 15-item checklist (exit code 1 below 12/15).
+# Score any prompt file against the 16-item checklist (exit code 1 below 13/16).
 # The file may be plain text or a JSON prompt (e.g. --format json output).
 # v1.1 items: negatives named as elements (not "don't…" instructions),
 # camera imperfections present, style exclusions listed, an explicit end
@@ -150,7 +150,7 @@ promptforge lint-prompt my-prompt.txt
 # Genre auto-detects from the text; aspect defaults to 9:16 when the prompt
 # says vertical/9:16, else 16:9. The input can also come from --file.
 promptforge fix-prompt "epic cinematic 4K video of a swordsman, stunning"
-# fix-prompt: 0/15 -> 15/15 (genre: epic, aspect: 16:9, camera: imax) + the fixed prompt
+# fix-prompt: 0/16 -> 16/16 (genre: epic, aspect: 16:9, camera: imax) + the fixed prompt
 promptforge fix-prompt --file my-prompt.txt --genre product --camera alexa
 ```
 

@@ -25,7 +25,7 @@ def test_all_fifteen_packs_loaded_from_data_files():
 def test_pack_contents_match_the_original_hard_coded_values():
     tags, flaws, mid, ending, exclusions = GENRE_PACKS["epic"]
     assert "video-game cutscene" in exclusions
-    assert tags == "gritty epic realism | battle-worn world | mythic scale"
+    assert tags == "gritty realism | battle-worn world | mythic scale"
     assert "mud on the boots" in flaws
     assert "pushes forward against wind" in mid
     assert "standing small against the vast landscape" in ending
@@ -43,4 +43,4 @@ def test_index_matches_files_on_disk():
 def test_every_pack_still_builds_a_full_score_prompt():
     for genre in GENRE_PACKS:
         out = build_cinematic_prompt("an original scene", genre=genre)
-        assert lint_prompt(out)["score"] == 15, genre
+        assert lint_prompt(out)["score"] == 16, genre

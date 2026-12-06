@@ -19,12 +19,31 @@ def test_html_structure_and_fields():
     assert "<title>Storyboard: a funny cat chef</title>" in page
     # every shot card carries its beat, timestamps, camera, prompt and voiceover
     for shot in _board()["shots"]:
-        assert f"Shot {shot['index']} — {shot['beat']}" in page
+        assert f"<h2>Shot {shot['index']}</h2>" in page
+        assert shot["beat"] in page
         assert shot["visual_prompt"] in page
         assert shot["voiceover_en"] in page
         assert shot["camera"] in page
     assert "0–5s" in page and "20–25s" in page
-    assert "Platform note:" in page and "Consistency lock:" in page
+    assert "Platform note" in page and "Consistency lock" in page
+    # v1.2 design system: timeline, semantic tags, no emoji in the title
+    assert 'class="tl-track"' in page
+    assert 'class="tag"' in page
+    assert "🎬" not in page
+
+
+def test_css_token_discipline():
+    page = board_to_html(_board())
+    css = page.split("<style>")[1].split("</style>")[0]
+    root, rest = css.split("}", 1)
+    # literal colors live in :root only (print overrides redeclare tokens)
+    for token in ("#0f1115", "#171b26", "#8ea0ff", "font-family:-apple-system"):
+        assert token not in rest
+    assert "var(--paper)" in rest and "var(--ink)" in rest
+    # inline styles carry data-driven values only
+    import re
+    for style in re.findall(r'style="([^"]*)"', page):
+        assert style.startswith("--seg:") or "flex:" in style
 
 
 def test_html_is_fully_self_contained():

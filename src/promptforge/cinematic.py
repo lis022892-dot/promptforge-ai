@@ -4,7 +4,7 @@ Implements the five-stage structure used by top AI-short-film creators
 (core theme -> character & scene -> atmosphere & quality -> camera rules ->
 per-second storyboard), with real camera/lens anchoring, deliberate
 imperfections, an empty ending, production-audio rule and anti-garble
-guardrails. Plus a 15-item self-check (`lint_prompt`) that scores any
+guardrails. Plus a 16-item self-check (`lint_prompt`) that scores any
 video prompt against the same rules.
 
 v1.1: the builder also emits a structured JSON form (`--format json`,
@@ -93,6 +93,14 @@ _QUALITY_LINE = ("high-resolution capture, 24 fps motion cadence, fine film grai
 _GUARDRAILS = ("original characters only, no logos, no readable text anywhere "
                "(signs and screens stay blurred shapes of color)")
 
+# Genres whose people must read clean and photogenic (v1.2 skin rule).
+# Gritty genres (epic, noir, horror, cyberpunk, documentary) keep
+# environmental wear via their flaw banks instead.
+_BEAUTY_GENRES = {"romance", "healing", "comedy", "kids", "education",
+                  "travel", "food", "product", "tech", "sports"}
+_BEAUTY_GUARDRAILS = ("no acne, no pimples, no blemishes, no enlarged pores, "
+                      "no rough skin texture, no skin imperfections")
+
 
 def _beat_ranges(duration: int) -> list[tuple[int, int]]:
     a = max(1, round(duration * 0.3))
@@ -134,9 +142,17 @@ def _parts(idea: str, genre: str, duration: int, aspect: str,
         who = (f"@C01 identity lock — {character}; the same face must survive head turns, "
                "looking down, speaking and a hand passing near the face; "
                "restate @C01 in every beat")
+    elif genre in _BEAUTY_GENRES:
+        # v1.2 skin rule: pleasant genres get clean modelling. Skin-flaw
+        # wording ("visible pores") is amplified by generators into
+        # acne-covered faces; realism comes from soft light and natural
+        # skin-tone transitions, not from pores.
+        who = ("the character described in the idea, with clean smooth clear "
+               "skin, even skin tone and a natural healthy glow, "
+               "well-groomed and photogenic")
     else:
-        who = ("the character described in the idea, with natural skin texture, "
-               "visible pores, and lived-in clothing")
+        who = ("the character described in the idea, with natural skin "
+               "and lived-in clothing")
     return {
         "idea": idea,
         "genre": genre if genre in GENRE_PACKS else "epic",
@@ -150,7 +166,7 @@ def _parts(idea: str, genre: str, duration: int, aspect: str,
                   "and light behave realistically."),
         "camera_anchor": CAMERAS.get(camera, CAMERAS["imax"]),
         "camera_name": camera if camera in CAMERAS else "imax",
-        "grade": ("Low-saturation cinematic grade, fine film grain, "
+        "grade": ("Low-saturation film grade, fine film grain, "
                   "motivated practical lighting."),
         "colour_palette": _COLOUR_PALETTE,
         "camera_motion": ("one single continuous shot, handheld — extremely subtle, "
@@ -162,7 +178,8 @@ def _parts(idea: str, genre: str, duration: int, aspect: str,
         "audio": "production audio only — the real sounds of the scene",
         "exclusions": [x.strip() for x in exclusions.split(",") if x.strip()],
         "quality": _QUALITY_LINE,
-        "guardrails": _GUARDRAILS,
+        "guardrails": (_GUARDRAILS + "; " + _BEAUTY_GUARDRAILS
+                       if genre in _BEAUTY_GENRES else _GUARDRAILS),
     }
 
 
@@ -175,9 +192,9 @@ def build_cinematic_prompt(idea: str, genre: str = "epic", duration: int = 10,
         if not 1 <= shot <= len(p["beats"]):
             raise ValueError(f"shot must be between 1 and {len(p['beats'])}, got {shot}")
         lines = [
-            f"{p['frame']} cinematic — single shot {shot} of {len(p['beats'])}.",
+            f"{p['frame']} — single shot {shot} of {len(p['beats'])}.",
             f"Core theme: {p['tags']}.",
-            f"Character & scene: {p['who']}. Imperfections kept, not airbrushed: {p['flaws']}. "
+            f"Character & scene: {p['who']}. Small true details kept: {p['flaws']}. "
             f"{p['scene']}",
             f"Atmosphere & quality: {p['camera_anchor']}. {p['grade']}",
             f"Colour palette: {p['colour_palette']}.",
@@ -195,9 +212,9 @@ def build_cinematic_prompt(idea: str, genre: str = "epic", duration: int = 10,
         ]
         return "\n".join(lines)
     lines = [
-        f"{p['frame']} cinematic.",
+        f"{p['frame']}.",
         f"Core theme: {p['tags']}.",
-        f"Character & scene: {p['who']}. Imperfections kept, not airbrushed: {p['flaws']}. "
+        f"Character & scene: {p['who']}. Small true details kept: {p['flaws']}. "
         f"{p['scene']}",
         f"Atmosphere & quality: {p['camera_anchor']}. {p['grade']}",
         f"Colour palette: {p['colour_palette']}.",
@@ -281,7 +298,7 @@ _CHECKS: list[tuple[str, re.Pattern]] = [
     ("real camera body named", re.compile(r"IMAX|Alexa|Bolex|RED |Panavision camera|film camera", re.I)),
     ("lens named", re.compile(r"Panavision|Cooke|Zeiss|Leica|Switar|anamorphic lens", re.I)),
     ("focal length + aperture", re.compile(r"\d+\s*mm.*f/\d", re.I)),
-    ("imperfections described", re.compile(r"scar|worn|torn|scratch|mud|stain|blemish|pores|chipped|fingerprint", re.I)),
+    ("imperfections described", re.compile(r"scar|worn|torn|scratch|mud|stain|blemish|pores|chipped|fingerprint|wrinkled|scuffed|dust|crooked|squeaky|flickering|smudge|smudged|mismatched|sunburn|burn mark|loose thread|gone cold|curled|water damage|coffee ring|grass stain", re.I)),
     ("per-second / per-shot beats", re.compile(r"\d+\s*[-–]\s*\d+\s*s\b|shot \d", re.I)),
     ("camera movement rule", re.compile(r"handheld|locked-off|dolly|breath-like|single continuous shot", re.I)),
     ("empty / quiet ending", re.compile(r"no dialogue|no explosion|just the|ending:", re.I)),
@@ -340,6 +357,8 @@ def _flatten_json_text(text: str) -> str:
             parts.append(node)
         elif isinstance(node, dict):
             for k, v in node.items():
+                if k in ("genre", "format"):
+                    continue  # metadata, not prompt prose ("epic", "promptforge.cinematic/1")
                 parts.append(str(k).replace("_", " "))
                 walk(v)
         elif isinstance(node, list):
@@ -350,9 +369,27 @@ def _flatten_json_text(text: str) -> str:
     return "\n".join(parts)
 
 
+# v1.2 aesthetic blacklist: empty filler words that name no camera,
+# light, color or motion behaviour. Two independent high-star prompt
+# ecosystems ban the same list; video weighting comes from word order,
+# repetition and specificity, not numeric weight syntax.
+_FILLER_RE = re.compile(
+    r"\bcinematic\b|\bepic\b|\bstunning\b|\bmasterpiece\b|beautiful lighting|"
+    r"dynamic camera|\b8k\b|hyper[- ]?realistic|highly detailed|"
+    r"\boctane\b|unreal engine|\bvray\b|\(\s*[\w ]+:\s*\d+(?:\.\d+)?\s*\)",
+    re.I)
+
+
+def _no_filler_ok(text: str) -> bool:
+    """No empty aesthetic filler: every quality claim must name a
+    camera, a light direction, a color relation or a motion."""
+    return not _FILLER_RE.search(text)
+
+
 _FUNCTIONAL_CHECKS = [
     ("negatives named as elements, not instructions", _named_negatives_ok),
     ("explicit end state + chained start state", _end_state_chain_ok),
+    ("no empty aesthetic filler words", _no_filler_ok),
 ]
 
 

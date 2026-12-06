@@ -1,5 +1,49 @@
 # Changelog
 
+## 1.2.0 — 2026-12-06
+
+The design release. Two studies fed it: a high-star aesthetics round
+(scoring models, color science, subtitle typography) and a design-skills
+round that opened ten top design-skill repositories (Hallmark, Taste,
+UI/UX Pro Max, jakubkrehel's craft skills, diagram-design, Archify,
+Stitch and others) and extracted their rules at parameter level. Theme:
+the tool's own face and its prompt vocabulary now follow measured
+design rules instead of habits.
+
+- **Preview UI rebuilt on a design system** (`preview.py`) — OKLCH
+  design tokens (every literal color lives in `:root` only; all
+  text/background pairs measured >= 4.5:1, body text >= 7:1 — the old
+  footer measured 3.90:1 and failed), a five-step type scale, a fixed
+  spacing scale, concentric radii (card 20 / padding 16 / code 4),
+  white-ring surfaces, a conclusion-first summary, a proportional
+  shot timeline with semantic shot-type tags (main / transition /
+  effect / dialogue), span-tiered cards, click-to-select code blocks
+  (zero scripts), focus-visible rings, reduced-motion and print
+  rules. Still one self-contained offline HTML file.
+- **lint-prompt 15 -> 16 items** — new item: *no empty aesthetic
+  filler words*. Bare "cinematic", "epic", "stunning", "8K",
+  "hyper-realistic", "beautiful lighting", "dynamic camera", render
+  -engine names and numeric weight syntax name no camera, light,
+  color or motion behaviour; two independent high-star prompt
+  ecosystems ban the same list. Pass threshold scales (exit 1 below
+  13/16). `fix-prompt` now strips filler words from the rebuilt
+  prompt instead of carrying them into its beats (bundled example
+  still 0/16 -> 16/16).
+- **Genre-tiered skin rule** (`cinematic.py`) — pleasant genres
+  (romance, healing, comedy, kids, education, travel, food, product,
+  tech, sports) now model clean smooth skin with explicit guardrails
+  (no acne, no pimples, no blemishes, no enlarged pores...). Skin-flaw
+  wording such as "visible pores" is amplified by generators into
+  acne-covered faces; realism in these genres comes from soft light
+  and natural skin-tone transitions. Gritty genres keep environmental
+  wear through their flaw banks. The imperfections lint item now also
+  recognises the environmental flaw vocabulary (chipped, scuffed,
+  dust, crooked...), so beauty-genre prompts pass honestly.
+- **DESIGN.md** — the preview design tokens and rules recorded as the
+  single source of truth for future preview revisions.
+- **Tests**: 166 -> 167 (token discipline: no literal colors outside
+  `:root`, inline styles carry data-driven values only).
+
 ## 1.1.0 — 2026-12-06
 
 The continuity release, built from the round-2 competitive study

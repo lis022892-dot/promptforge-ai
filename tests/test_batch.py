@@ -67,7 +67,7 @@ def test_run_batch_writes_per_item_files_and_index(tmp_path):
         board = json.loads((out / f"{slug}.json").read_text(encoding="utf-8"))
         assert board["title"] and len(board["shots"]) == entry["shots"]
         assert (out / entry["cinematic_file"]).is_file()
-        assert entry["cinematic_lint"] == 15
+        assert entry["cinematic_lint"] == 16
     index = json.loads((out / "index.json").read_text(encoding="utf-8"))
     assert index["ok"] == 2
     page = (out / "index.html").read_text(encoding="utf-8")
