@@ -12,6 +12,7 @@ Command: `promptforge storyboard "a lone swordsman in the rain at night, neon re
 
 ## Output （成品）
 
+```markdown
 # Storyboard: a lone swordsman in the rain at night, neon reflections on w
 
 - Genre: **general** | Platform: **short** (9:16) | Total: **25s**
@@ -22,7 +23,7 @@ Command: `promptforge storyboard "a lone swordsman in the rain at night, neon re
 ## Assets
 
 - C01 (character): a lone swordsman in the rain at night, neon reflections on wet stone
-- S01 (scene): general setting — cinematic, clean composition, consistent characters
+- S01 (scene): general setting — clean composition, consistent characters, soft window light
 - P01 (prop): signature prop introduced in the hook beat, tied to: a lone swordsman in the rain at night, neon reflections on w
 
 | # | Beat | Time | Camera |
@@ -36,7 +37,7 @@ Command: `promptforge storyboard "a lone swordsman in the rain at night, neon re
 ## Shot 1 — Hook (5.0s)
 - Camera: establishing wide shot
 - Assets: C01, S01, P01
-- Prompt: `a lone swordsman in the rain at night, neon reflections on wet stone, beat: hook, cinematic, clean composition, consistent characters, establishing wide shot, consistent character design, high detail`
+- Prompt: `a lone swordsman in the rain at night, neon reflections on wet stone, beat: hook, clean composition, consistent characters, soft window light, establishing wide shot, consistent character design, fine surface detail`
 - Negative: `extra fingers, deformed hands, face changing between shots, flicker, watermark, text artifacts, low quality`
 - Voiceover (EN): [Hook] Narration for: a lone swordsman in the rain at night, neon reflections on w
 - Note: Open on the strongest visual moment. No slow intro.
@@ -47,7 +48,7 @@ Command: `promptforge storyboard "a lone swordsman in the rain at night, neon re
 ## Shot 2 — Setup (5.0s)
 - Camera: medium shot
 - Assets: C01, S01
-- Prompt: `a lone swordsman in the rain at night, neon reflections on wet stone, beat: setup, cinematic, clean composition, consistent characters, medium shot, consistent character design, high detail`
+- Prompt: `a lone swordsman in the rain at night, neon reflections on wet stone, beat: setup, clean composition, consistent characters, soft window light, medium shot, consistent character design, fine surface detail`
 - Negative: `extra fingers, deformed hands, face changing between shots, flicker, watermark, text artifacts, low quality`
 - Voiceover (EN): [Setup] Narration for: a lone swordsman in the rain at night, neon reflections on w
 - Note: Show who / where / what, in one clear image.
@@ -58,7 +59,7 @@ Command: `promptforge storyboard "a lone swordsman in the rain at night, neon re
 ## Shot 3 — Build (5.0s)
 - Camera: close-up
 - Assets: C01, S01
-- Prompt: `a lone swordsman in the rain at night, neon reflections on wet stone, beat: build, cinematic, clean composition, consistent characters, close-up, consistent character design, high detail`
+- Prompt: `a lone swordsman in the rain at night, neon reflections on wet stone, beat: build, clean composition, consistent characters, soft window light, close-up, consistent character design, fine surface detail`
 - Negative: `extra fingers, deformed hands, face changing between shots, flicker, watermark, text artifacts, low quality`
 - Voiceover (EN): [Build] Narration for: a lone swordsman in the rain at night, neon reflections on w
 - Note: Add context, a second detail, or a step forward.
@@ -69,7 +70,7 @@ Command: `promptforge storyboard "a lone swordsman in the rain at night, neon re
 ## Shot 4 — Turn (5.0s)
 - Camera: establishing wide shot
 - Assets: C01, S01
-- Prompt: `a lone swordsman in the rain at night, neon reflections on wet stone, beat: turn, cinematic, clean composition, consistent characters, establishing wide shot, consistent character design, high detail`
+- Prompt: `a lone swordsman in the rain at night, neon reflections on wet stone, beat: turn, clean composition, consistent characters, soft window light, establishing wide shot, consistent character design, fine surface detail`
 - Negative: `extra fingers, deformed hands, face changing between shots, flicker, watermark, text artifacts, low quality`
 - Voiceover (EN): [Turn] Narration for: a lone swordsman in the rain at night, neon reflections on w
 - Note: Something changes: a discovery, a joke, a problem.
@@ -80,7 +81,7 @@ Command: `promptforge storyboard "a lone swordsman in the rain at night, neon re
 ## Shot 5 — Escalation (5.0s)
 - Camera: medium shot
 - Assets: C01, S01
-- Prompt: `a lone swordsman in the rain at night, neon reflections on wet stone, beat: escalation, cinematic, clean composition, consistent characters, medium shot, consistent character design, high detail`
+- Prompt: `a lone swordsman in the rain at night, neon reflections on wet stone, beat: escalation, clean composition, consistent characters, soft window light, medium shot, consistent character design, fine surface detail`
 - Negative: `extra fingers, deformed hands, face changing between shots, flicker, watermark, text artifacts, low quality`
 - Voiceover (EN): [Escalation] Narration for: a lone swordsman in the rain at night, neon reflections on w
 - Note: Raise the stakes or the emotion.
@@ -95,7 +96,9 @@ Command: `promptforge storyboard "a lone swordsman in the rain at night, neon re
 - Next viewpoint: the opening viewpoint of the next segment — a different angle on the same action
 - Resume: the next segment opens mid-action and completes the escalation action from its opening viewpoint
 
-Tail frame (action cut point): the final frame of shot 5 cuts the escalation action at 50% — a lone swordsman in the rain at night, neon reflections on wet stone mid-action in the general setting (cinematic, clean composition, consistent characters); pose frozen mid-movement, light steady. Next segment: open from the opening viewpoint of the next segment — a different angle on the same action; the next segment opens mid-action and completes the escalation action from its opening viewpoint. Extend from this frame, do not restart the scene.
+Tail frame (action cut point): the final frame of shot 5 cuts the escalation action at 50% — a lone swordsman in the rain at night, neon reflections on wet stone mid-action in the general setting (clean composition, consistent characters, soft window light); pose frozen mid-movement, light steady. Next segment: open from the opening viewpoint of the next segment — a different angle on the same action; the next segment opens mid-action and completes the escalation action from its opening viewpoint. Extend from this frame, do not restart the scene.
+```
+
 ## Why it works （拆解）
 
 - **Asset ids first (C01/S01/P01)** — the character, scene and prop are numbered once and referenced by every shot, so five separate generations still describe the same assets; C01 is the same id the `character` sheet locks as @C01.

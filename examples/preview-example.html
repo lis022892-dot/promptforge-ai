@@ -5,40 +5,96 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Storyboard: a lone swordsman in the rain at night, neon reflections on w</title>
 <style>
-:root{color-scheme:dark}
+:root{
+  color-scheme:dark;
+  --paper:oklch(0.16 0.012 260); --paper-2:oklch(0.20 0.012 260); --paper-3:oklch(0.235 0.012 260);
+  --ink:oklch(0.93 0.008 260); --ink-2:oklch(0.79 0.012 260); --ink-3:oklch(0.69 0.014 260);
+  --accent:oklch(0.75 0.13 250); --accent-ink:oklch(0.18 0.03 250);
+  --code-bg:oklch(0.125 0.01 260); --code-ink:oklch(0.88 0.05 250); --neg-ink:oklch(0.83 0.09 20);
+  --ring:oklch(1 0 0 / 0.08); --ring-hover:oklch(1 0 0 / 0.13); --rule:oklch(1 0 0 / 0.10);
+  --tag-main:oklch(0.80 0.12 200); --tag-trans:oklch(0.79 0.12 160); --tag-fx:oklch(0.79 0.13 305);
+  --tag-audio:oklch(0.81 0.13 80); --tag-ext:oklch(0.76 0.02 260);
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px; --s8:64px;
+  --sans:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+}
 *{box-sizing:border-box}
-body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;background:#0f1115;color:#e8eaf0}
-header{padding:32px 24px 8px;max-width:1080px;margin:0 auto}
-h1{font-size:28px;line-height:1.25;margin:0 0 12px}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
-.chip{background:#1c2130;border:1px solid #2c3348;border-radius:999px;padding:4px 12px;font-size:13px;color:#aeb6c9}
-.chip b{color:#fff}
-.meta{max-width:1080px;margin:0 auto;padding:0 24px 8px;color:#aeb6c9;font-size:14px;line-height:1.6}
-.meta b{color:#e8eaf0}
-main{max-width:1080px;margin:0 auto;padding:16px 24px 32px;display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
-.card{background:#171b26;border:1px solid #262c3f;border-radius:12px;padding:16px 18px}
-.card h2{font-size:17px;margin:0 0 4px}
-.time{color:#8ea0ff;font-size:13px;font-weight:600;margin:0 0 10px}
-.card h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#7d8699;margin:12px 0 4px}
-.card p{margin:0;font-size:14px;line-height:1.55}
-code{display:block;background:#0d0f14;border:1px solid #232838;border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:#c9d4ff}
-.neg code{color:#ffb3b3}
-footer{max-width:1080px;margin:0 auto;padding:0 24px 36px;color:#69718a;font-size:12.5px}
+html,body{overflow-x:clip}
+body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--ink);
+  -webkit-font-smoothing:antialiased}
+.wrap{max-width:1200px;margin:0 auto;padding:0 clamp(16px,4vw,48px)}
+header{padding:var(--s7) 0 var(--s5)}
+h1{font-size:28px;line-height:1.15;font-weight:700;letter-spacing:-0.02em;margin:0 0 var(--s3);text-wrap:balance}
+.lead{font-size:20px;line-height:1.25;font-weight:650;margin:0 0 var(--s4);max-width:65ch;text-wrap:pretty}
+.chips{display:flex;flex-wrap:wrap;gap:var(--s2);margin:0}
+.chip{background:var(--paper-2);border:1px solid transparent;box-shadow:0 0 0 1px var(--ring);
+  border-radius:999px;padding:4px 12px;font-size:13px;color:var(--ink-2)}
+.chip b{color:var(--ink);font-variant-numeric:tabular-nums}
+.summary{border-top:1px solid var(--rule);padding:var(--s5) 0 0;margin-top:var(--s5)}
+.summary dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--s4) var(--s6)}
+.summary dt{font-size:13px;font-weight:550;color:var(--ink-3);margin:0 0 var(--s1)}
+.summary dd{margin:0;font-size:15px;line-height:1.6;color:var(--ink);max-width:65ch;text-wrap:pretty}
+.timeline{margin-top:var(--s6)}
+.tl-track{display:flex;gap:2px;height:36px}
+.tl-seg{position:relative;border-radius:4px;min-width:0;overflow:hidden;
+  background:color-mix(in oklch,var(--seg) 18%,transparent);
+  box-shadow:inset 0 3px 0 var(--seg),0 0 0 1px var(--ring)}
+.tl-seg span{position:absolute;inset:auto auto 4px 8px;font-family:var(--mono);font-size:12px;color:var(--ink)}
+.tl-scale{display:flex;justify-content:space-between;margin-top:var(--s2);
+  font-family:var(--mono);font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--s5);padding:var(--s6) 0 var(--s7)}
+.card{grid-column:span 4;background:var(--paper-2);border:1px solid transparent;
+  box-shadow:0 0 0 1px var(--ring);border-radius:20px;padding:var(--s4);
+  transition:box-shadow 150ms ease-out,background-color 150ms ease-out}
+.card.main{grid-column:span 6}.card.trans{grid-column:span 3}
+@media (hover:hover){.card:hover{box-shadow:0 0 0 1px var(--ring-hover);background:var(--paper-3)}}
+.card-head{display:flex;align-items:center;gap:var(--s2);margin:0 0 var(--s1)}
+.card h2{font-size:17px;line-height:1.3;font-weight:650;margin:0}
+.tag{font-size:12px;font-weight:550;padding:2px 8px;border-radius:999px;
+  color:var(--seg);background:color-mix(in oklch,var(--seg) 12%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in oklch,var(--seg) 30%,transparent)}
+.time{font-family:var(--mono);font-size:13px;font-weight:650;color:var(--accent);
+  font-variant-numeric:tabular-nums;margin:0 0 var(--s2)}
+.beat{font-size:15px;line-height:1.6;margin:0;text-wrap:pretty}
+.sec{border-top:1px solid var(--rule);margin-top:var(--s4);padding-top:var(--s3)}
+.sec h3{font-size:13px;font-weight:550;color:var(--ink-3);margin:0 0 var(--s2)}
+.sec .hint{float:right;font-size:12px;color:var(--ink-3)}
+code{display:block;font-family:var(--mono);background:var(--code-bg);border-radius:4px;
+  padding:var(--s3);font-size:13px;line-height:1.55;white-space:pre-wrap;word-break:break-word;
+  color:var(--code-ink);user-select:all;cursor:text}
+.neg code{color:var(--neg-ink)}
+.sec p{margin:0;font-size:15px;line-height:1.6;text-wrap:pretty}
+footer{border-top:1px solid var(--rule);padding:var(--s5) 0 var(--s7);color:var(--ink-3);font-size:13px;line-height:1.45}
+a{color:var(--accent)}
+a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:1024px){.card.main{grid-column:span 12}.card,.card.trans{grid-column:span 6}}
+@media (max-width:768px){.card,.card.main,.card.trans{grid-column:span 12}main{gap:var(--s3)}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:0.01ms !important}}
+@media print{
+  :root{--paper:#fff;--paper-2:#fff;--paper-3:#f4f4f4;--ink:#111;--ink-2:#333;--ink-3:#555;
+    --code-bg:#f4f4f4;--code-ink:#111;--neg-ink:#8a1f1f;--rule:#ccc;--ring:#bbb}
+  .card{break-inside:avoid;box-shadow:none;border:1px solid #bbb}
+  .tl-seg{box-shadow:inset 0 3px 0 var(--seg),0 0 0 1px #bbb}
+}
 </style>
 </head>
 <body>
+<div class="wrap">
 <header>
-<h1>🎬 Storyboard: a lone swordsman in the rain at night, neon reflections on w</h1>
+<h1>Storyboard: a lone swordsman in the rain at night, neon reflections on w</h1>
+<p class="lead">25s · 5 shots · 9:16 · general</p>
 <div class="chips"><span class="chip">Genre: <b>general</b></span><span class="chip">Platform: <b>short</b></span><span class="chip">Aspect: <b>9:16</b></span><span class="chip">Total: <b>25s</b></span><span class="chip">Shots: <b>5</b></span></div>
 </header>
-<div class="meta"><p><b>Platform note:</b> Vertical short platform: hook in first 1s, keep faces centre-safe, captions on.</p><p><b>Music:</b> fitting background music, balanced mix</p><p><b>Consistency lock:</b> Lock @C01 (character), @S01 (scene) and @P01 (prop) in shot 1 and reuse the same asset ids verbatim in every later prompt.</p></div>
+<section class="summary"><dl><div><dt>Platform note</dt><dd>Vertical short platform: hook in first 1s, keep faces centre-safe, captions on.</dd></div><div><dt>Music</dt><dd>fitting background music, balanced mix</dd></div><div><dt>Consistency lock</dt><dd>Lock @C01 (character), @S01 (scene) and @P01 (prop) in shot 1 and reuse the same asset ids verbatim in every later prompt.</dd></div></dl></section>
+<section class="timeline" aria-label="Shot timeline"><div class="tl-track"><div class="tl-seg" style="--seg:var(--tag-main);flex:5 1 0"><span>1</span></div><div class="tl-seg" style="--seg:var(--tag-main);flex:5 1 0"><span>2</span></div><div class="tl-seg" style="--seg:var(--tag-audio);flex:5 1 0"><span>3</span></div><div class="tl-seg" style="--seg:var(--tag-main);flex:5 1 0"><span>4</span></div><div class="tl-seg" style="--seg:var(--tag-main);flex:5 1 0"><span>5</span></div></div><div class="tl-scale"><span>0s</span><span>25s</span></div></section>
 <main>
-<section class="card"><h2>Shot 1 — Hook</h2><p class="time">0–5s · 5.0s · establishing wide shot</p><h3>Visual prompt</h3><code>a lone swordsman in the rain at night, neon reflections on wet stone, beat: hook, cinematic, clean composition, consistent characters, establishing wide shot, consistent character design, high detail</code><div class="neg"><h3>Negative prompt</h3><code>extra fingers, deformed hands, face changing between shots, flicker, watermark, text artifacts, low quality</code></div><h3>Voiceover (EN)</h3><p>[Hook] Narration for: a lone swordsman in the rain at night, neon reflections on w</p><h3>Note</h3><p>Open on the strongest visual moment. No slow intro.</p></section>
-<section class="card"><h2>Shot 2 — Setup</h2><p class="time">5–10s · 5.0s · medium shot</p><h3>Visual prompt</h3><code>a lone swordsman in the rain at night, neon reflections on wet stone, beat: setup, cinematic, clean composition, consistent characters, medium shot, consistent character design, high detail</code><div class="neg"><h3>Negative prompt</h3><code>extra fingers, deformed hands, face changing between shots, flicker, watermark, text artifacts, low quality</code></div><h3>Voiceover (EN)</h3><p>[Setup] Narration for: a lone swordsman in the rain at night, neon reflections on w</p><h3>Note</h3><p>Show who / where / what, in one clear image.</p></section>
-<section class="card"><h2>Shot 3 — Build</h2><p class="time">10–15s · 5.0s · close-up</p><h3>Visual prompt</h3><code>a lone swordsman in the rain at night, neon reflections on wet stone, beat: build, cinematic, clean composition, consistent characters, close-up, consistent character design, high detail</code><div class="neg"><h3>Negative prompt</h3><code>extra fingers, deformed hands, face changing between shots, flicker, watermark, text artifacts, low quality</code></div><h3>Voiceover (EN)</h3><p>[Build] Narration for: a lone swordsman in the rain at night, neon reflections on w</p><h3>Note</h3><p>Add context, a second detail, or a step forward.</p></section>
-<section class="card"><h2>Shot 4 — Turn</h2><p class="time">15–20s · 5.0s · establishing wide shot</p><h3>Visual prompt</h3><code>a lone swordsman in the rain at night, neon reflections on wet stone, beat: turn, cinematic, clean composition, consistent characters, establishing wide shot, consistent character design, high detail</code><div class="neg"><h3>Negative prompt</h3><code>extra fingers, deformed hands, face changing between shots, flicker, watermark, text artifacts, low quality</code></div><h3>Voiceover (EN)</h3><p>[Turn] Narration for: a lone swordsman in the rain at night, neon reflections on w</p><h3>Note</h3><p>Something changes: a discovery, a joke, a problem.</p></section>
-<section class="card"><h2>Shot 5 — Escalation</h2><p class="time">20–25s · 5.0s · medium shot</p><h3>Visual prompt</h3><code>a lone swordsman in the rain at night, neon reflections on wet stone, beat: escalation, cinematic, clean composition, consistent characters, medium shot, consistent character design, high detail</code><div class="neg"><h3>Negative prompt</h3><code>extra fingers, deformed hands, face changing between shots, flicker, watermark, text artifacts, low quality</code></div><h3>Voiceover (EN)</h3><p>[Escalation] Narration for: a lone swordsman in the rain at night, neon reflections on w</p><h3>Note</h3><p>Raise the stakes or the emotion.</p></section>
+<section class="card"><div class="card-head"><h2>Shot 1</h2><span class="tag" style="--seg:var(--tag-main)">Main</span></div><p class="time">0–5s · 5.0s · establishing wide shot</p><p class="beat">Hook</p><div class="sec"><h3>Visual prompt<span class="hint">Click to select all</span></h3><code>a lone swordsman in the rain at night, neon reflections on wet stone, beat: hook, clean composition, consistent characters, soft window light, establishing wide shot, consistent character design, fine surface detail</code></div><div class="sec neg"><h3>Negative prompt</h3><code>extra fingers, deformed hands, face changing between shots, flicker, watermark, text artifacts, low quality</code></div><div class="sec"><h3>Voiceover (EN)</h3><p>[Hook] Narration for: a lone swordsman in the rain at night, neon reflections on w</p></div><div class="sec"><h3>Note</h3><p>Open on the strongest visual moment. No slow intro.</p></div></section>
+<section class="card"><div class="card-head"><h2>Shot 2</h2><span class="tag" style="--seg:var(--tag-main)">Main</span></div><p class="time">5–10s · 5.0s · medium shot</p><p class="beat">Setup</p><div class="sec"><h3>Visual prompt<span class="hint">Click to select all</span></h3><code>a lone swordsman in the rain at night, neon reflections on wet stone, beat: setup, clean composition, consistent characters, soft window light, medium shot, consistent character design, fine surface detail</code></div><div class="sec neg"><h3>Negative prompt</h3><code>extra fingers, deformed hands, face changing between shots, flicker, watermark, text artifacts, low quality</code></div><div class="sec"><h3>Voiceover (EN)</h3><p>[Setup] Narration for: a lone swordsman in the rain at night, neon reflections on w</p></div><div class="sec"><h3>Note</h3><p>Show who / where / what, in one clear image.</p></div></section>
+<section class="card"><div class="card-head"><h2>Shot 3</h2><span class="tag" style="--seg:var(--tag-audio)">Dialogue</span></div><p class="time">10–15s · 5.0s · close-up</p><p class="beat">Build</p><div class="sec"><h3>Visual prompt<span class="hint">Click to select all</span></h3><code>a lone swordsman in the rain at night, neon reflections on wet stone, beat: build, clean composition, consistent characters, soft window light, close-up, consistent character design, fine surface detail</code></div><div class="sec neg"><h3>Negative prompt</h3><code>extra fingers, deformed hands, face changing between shots, flicker, watermark, text artifacts, low quality</code></div><div class="sec"><h3>Voiceover (EN)</h3><p>[Build] Narration for: a lone swordsman in the rain at night, neon reflections on w</p></div><div class="sec"><h3>Note</h3><p>Add context, a second detail, or a step forward.</p></div></section>
+<section class="card"><div class="card-head"><h2>Shot 4</h2><span class="tag" style="--seg:var(--tag-main)">Main</span></div><p class="time">15–20s · 5.0s · establishing wide shot</p><p class="beat">Turn</p><div class="sec"><h3>Visual prompt<span class="hint">Click to select all</span></h3><code>a lone swordsman in the rain at night, neon reflections on wet stone, beat: turn, clean composition, consistent characters, soft window light, establishing wide shot, consistent character design, fine surface detail</code></div><div class="sec neg"><h3>Negative prompt</h3><code>extra fingers, deformed hands, face changing between shots, flicker, watermark, text artifacts, low quality</code></div><div class="sec"><h3>Voiceover (EN)</h3><p>[Turn] Narration for: a lone swordsman in the rain at night, neon reflections on w</p></div><div class="sec"><h3>Note</h3><p>Something changes: a discovery, a joke, a problem.</p></div></section>
+<section class="card"><div class="card-head"><h2>Shot 5</h2><span class="tag" style="--seg:var(--tag-main)">Main</span></div><p class="time">20–25s · 5.0s · medium shot</p><p class="beat">Escalation</p><div class="sec"><h3>Visual prompt<span class="hint">Click to select all</span></h3><code>a lone swordsman in the rain at night, neon reflections on wet stone, beat: escalation, clean composition, consistent characters, soft window light, medium shot, consistent character design, fine surface detail</code></div><div class="sec neg"><h3>Negative prompt</h3><code>extra fingers, deformed hands, face changing between shots, flicker, watermark, text artifacts, low quality</code></div><div class="sec"><h3>Voiceover (EN)</h3><p>[Escalation] Narration for: a lone swordsman in the rain at night, neon reflections on w</p></div><div class="sec"><h3>Note</h3><p>Raise the stakes or the emotion.</p></div></section>
 </main>
 <footer>Generated with PromptForge AI — local-first, zero dependencies. This page is fully self-contained: no external resources, works offline.</footer>
+</div>
 </body>
 </html>

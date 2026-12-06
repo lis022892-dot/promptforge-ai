@@ -28,7 +28,7 @@ GENRES: dict[str, dict] = {
     },
     "epic": {
         "keys": ["epic", "hero", "battle", "史诗", "英雄", "战斗"],
-        "style": "cinematic contrast, dramatic rim light, low angle",
+        "style": "strong contrast, dramatic rim light from frame-left, low angle",
         "camera": ["low-angle dolly", "slow orbit", "crane reveal"],
         "music": "orchestral swell, deep drums",
     },
@@ -106,7 +106,7 @@ GENRES: dict[str, dict] = {
     },
 }
 DEFAULT_GENRE = {
-    "style": "cinematic, clean composition, consistent characters",
+    "style": "clean composition, consistent characters, soft window light",
     "camera": ["establishing wide shot", "medium shot", "close-up"],
     "music": "fitting background music, balanced mix",
 }
@@ -304,7 +304,7 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
                 seconds=round(end - cursor, 1),
                 start=cursor,
                 end=end,
-                visual_prompt=f"{subject}, beat: {beat.lower()}, {g['style']}, {camera}, consistent character design, high detail",
+                visual_prompt=f"{subject}, beat: {beat.lower()}, {g['style']}, {camera}, consistent character design, fine surface detail",
                 negative_prompt=NEGATIVE,
                 camera=camera,
                 voiceover_en=f"[{beat}] Narration for: {subject[:60]}",
