@@ -160,6 +160,17 @@ def main(argv: list[str] | None = None) -> int:
     au.add_argument("--style", choices=["live", "anime"], default="live",
                     help="live (default): photoreal people, beauty from light and skin translucency; anime: cel shading, clean line art, two-tone hard shadows, anime eye highlights, flowing hair locks")
     au.add_argument("--out", default=None, help="output directory (default: ./promptforge-package)")
+    au.add_argument("--from-board", default=None, help="continue from a previous segment's storyboard JSON (inherits state/SNAP/axis/assets)")
+    au.add_argument("--time-skip", action="store_true", help="with --from-board: time has passed between segments")
+
+    ct = sub.add_parser("continue", help="continue a film from a previous storyboard JSON: the next segment inherits the end state, SNAP numbering, axis and asset locks, and resumes the tail cut action — build long films segment by segment without restarting")
+    ct.add_argument("board", help="previous segment's storyboard JSON file")
+    ct.add_argument("idea", nargs="?", default=None, help="one-line idea for the next segment (omit to print continuation suggestions)")
+    ct.add_argument("--seconds", type=int, default=15, help="segment length in seconds (default 15)")
+    ct.add_argument("--shots", type=int, default=3, help="shots in this segment (default 3)")
+    ct.add_argument("--time-skip", action="store_true", help="time has passed between segments (enter on a dissolve and re-establish geography)")
+    ct.add_argument("--format", choices=["json", "md"], default="md")
+    ct.add_argument("--out", default=None, help="write the continuation board JSON to this file")
 
     ln = sub.add_parser("learn", help="aggregate past auto packages (manifest.json) into generator-improvement suggestions: recurring lint repairs, vividness/aesthetic misses, dialect warnings")
     ln.add_argument("paths", nargs="+", help="package directories or manifest.json files")
@@ -167,16 +178,58 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("mcp", help="run the MCP server on stdio")
 
     args = p.parse_args(argv)
+    if args.cmd == "continue":
+        from .core import continuation_suggestions, make_continuation, to_markdown
+        try:
+            prev = json.loads(Path(args.board).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"promptforge: cannot read board {args.board}: {exc}", file=sys.stderr)
+            return 2
+        if not args.idea:
+            print("Continuation suggestions for this film:")
+            for s in continuation_suggestions(prev):
+                print(f"  - {s}")
+            print('Run again with a next line: promptforge continue '
+                  f'{args.board} "your next line"')
+            return 0
+        try:
+            board = make_continuation(prev, args.idea, total_seconds=args.seconds,
+                                      shots=args.shots, time_skip=args.time_skip)
+        except ValueError as exc:
+            print(f"promptforge: {exc}", file=sys.stderr)
+            return 2
+        problems = board["grammar"].get("continuation_problems", [])
+        if problems:
+            print("continuation contract violations:", file=sys.stderr)
+            for p_ in problems:
+                print(f"  - {p_}", file=sys.stderr)
+            return 1
+        if args.out:
+            Path(args.out).write_text(json.dumps(board, ensure_ascii=False, indent=2) + "\n",
+                                      encoding="utf-8")
+            print(f"wrote {args.out} (segment {board['continuity']['segment_index']}, "
+                  f"snapshots {board['shots'][0]['start_snapshot_id']} -> "
+                  f"{board['shots'][-1]['end_snapshot_id']})")
+        if args.format == "json":
+            print(json.dumps(board, ensure_ascii=False, indent=2))
+        else:
+            print(to_markdown(board))
+        return 0
     if args.cmd == "auto":
         from .auto import build_auto_package
 
         try:
+            from_board = None
+            if args.from_board:
+                from_board = json.loads(Path(args.from_board).read_text(encoding="utf-8"))
             result = build_auto_package(args.idea, model=args.model,
                                         seconds=args.seconds,
                                         aspect=args.aspect,
                                         genre=args.genre,
                                         style=args.style,
-                                        out_dir=args.out)
+                                        out_dir=args.out,
+                                        from_board=from_board,
+                                        time_skip=args.time_skip)
         except ValueError as exc:
             print(f"promptforge: {exc}", file=sys.stderr)
             return 2
