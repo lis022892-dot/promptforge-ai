@@ -178,6 +178,21 @@ TOOLS = [
         },
     },
     {
+        "name": "continue_storyboard",
+        "description": "Continue a film from a previous storyboard (pass the board JSON from make_storyboard or a prior continuation): the next segment inherits the end state verbatim, continues SNAP numbering, keeps the axis/asset locks, and resumes the tail cut action from a new viewpoint. Returns the continuation board as markdown plus JSON, with cross-segment contract validation. Omit idea to get three continuation suggestions instead.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "board": {"type": "object", "description": "Previous segment's storyboard JSON"},
+                "idea": {"type": "string", "description": "One-line idea for the next segment"},
+                "seconds": {"type": "integer", "default": 15},
+                "shots": {"type": "integer", "default": 3},
+                "time_skip": {"type": "boolean", "default": False, "description": "Time has passed between segments (dissolve entry)"},
+            },
+            "required": ["board"],
+        },
+    },
+    {
         "name": "share_card",
         "description": "Generate a storyboard and return it as a 1200x630 share-card HTML page (poster layout: title, stats, proportional shot timeline, longest-shot spotlight; one self-contained file, screenshot it and post it).",
         "inputSchema": {
@@ -263,6 +278,19 @@ def handle(req: dict) -> dict | None:
                 aspect=args.get("aspect", "16:9"),
             )
             text = shot_card_to_json(card) if args.get("format", "text") == "json" else shot_card_to_text(card)
+        elif name == "continue_storyboard":
+            from .core import continuation_suggestions, make_continuation
+            prev = args["board"]
+            if not args.get("idea"):
+                text = "Continuation suggestions:\n" + "\n".join(
+                    f"- {s}" for s in continuation_suggestions(prev))
+            else:
+                board = make_continuation(prev, args["idea"],
+                                          total_seconds=args.get("seconds", 15),
+                                          shots=args.get("shots", 3),
+                                          time_skip=bool(args.get("time_skip", False)))
+                text = to_markdown(board) + "\n\n```json\n" + json.dumps(
+                    board, ensure_ascii=False, indent=2) + "\n```\n"
         elif name == "auto_package":
             from .auto import build_auto_package
 
