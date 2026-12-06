@@ -16,6 +16,22 @@ promptforge storyboard "travel vlog in Kyoto" --format json    # machine-readabl
   Each preset sets the aspect ratio and a platform-specific production note.
 - **Beats**: shots follow Hook → Setup → Build → Turn → Escalation → Detail → Reaction →
   Payoff → Callback → Button, truncated to the shot count you ask for.
+- **Assets (v1.1)**: every board numbers its assets once — `C01` character, `S01` scene,
+  `P01` prop — and each shot lists the ids it uses (`asset_refs`). C01 is the same id the
+  character sheet locks (token `@C01`).
+- **Cut points (v1.1)**: every shot carries a `cut_point` — `{action, progress_pct,
+  next_viewpoint, resume_point}`. The action is cut at 50% and the next shot opens from a
+  different viewpoint and completes it (the half-action cut; see Cookbook recipe 9). The
+  board's `tail_frame` is the last shot's cut point: the contract the next segment opens
+  with, which `batch` injects automatically when chaining segments.
+- **State chain (v1.1)**: every shot also carries `start_state` / `end_state` —
+  `{posture, motion, gaze, breath_fabric, cut_progress_pct}` recorded at the cut point.
+  The chain rule is absolute: `shots[i].start_state == shots[i-1].end_state`, verbatim;
+  only the viewpoint changes, and shot 1 opens on a breathing character, never a frozen
+  pose. `validate_state_chain()` (in `promptforge.core`) reports violations; `batch`
+  passes the last end state into the next segment's first shot and auto-repairs any
+  broken link instead of failing. See Cookbook recipe 10 for why this kills the
+  "reset" feel of stitched clips.
 
 Workflow that works well in practice:
 
@@ -75,13 +91,34 @@ promptforge character "Mooncurl" "cream-yellow lamb, two moon curls on head, one
 You get: a copy-paste lock prompt, 6 turnaround prompts (front / three-quarter / side /
 back / full body / close-up) and 6 expression prompts, plus a Do / Don't checklist.
 
+Since v1.1 the lock prompt is a **three-part identity lock**: a stable token (`@C01`,
+the storyboard's character asset id), an *inherit* list enumerated item by item
+(identity, each appearance fragment, outfit, palette, personality), a *do-not-inherit*
+list (the reference image's background, pose, composition, lighting and text must not
+leak into the character), and a cross-shot clause restating the lock for the moments
+faces break — head turns, looking down, speaking, a hand near the face. The JSON form
+carries the same structure under `identity_lock`. `cinematic --character "..."` renders
+the description as this @C01 lock.
+
+The sheet also locks **how the character moves**: an *action signature* (centre of
+gravity, force sequence, speed curve, dominant side, breath pattern, settle habit)
+rendered into the lock prompt, so every shot generates the same *way* of moving, not
+just the same face. Override single fields in code via
+`make_character_sheet(..., action_signature={...})`, or from the CLI with
+`--dominant-side` and `--tempo`.
+
 ## 3. Skill checking
 
 ```bash
 promptforge check-skill examples/demo-skill                 # JSON report with score
 promptforge check-skill ~/.claude/skills/some-skill --format text
 promptforge check-skill ./a-skill --format sarif > report.sarif   # for GitHub code scanning
+promptforge check-skill ./a-skill --full --format text      # three-in-one: score + issues + a fix per issue
 ```
+
+`--full` (v1.1) merges the three things you used to assemble by hand — the score, the
+issue list, and a concrete remediation for each issue — into one output (JSON or text).
+The atomic report (score/issues only) is unchanged and stays the default.
 
 Scoring: start at 100, −25 per error (secrets, missing SKILL.md, bad frontmatter),
 −8 per warning (risky commands, injection phrases). Grades: A ≥ 90, B ≥ 75, C ≥ 60, D ≥ 40, else F.
@@ -93,14 +130,27 @@ Exit code is 0 only when there are no errors, so it drops straight into CI.
 # Five-stage cinematic prompt (see README feature list for the structure)
 promptforge cinematic "a lone swordsman in the rain at night" --genre epic --camera imax --self-check
 
-# Score any prompt file against the 10-item checklist (exit code 1 below 8/10)
+# Structured JSON instead of prose (v1.1): shot / subject / scene /
+# cinematography keys, audio split into ambient/tempo/vocal_style,
+# dialogue.subtitles as an explicit boolean — for Veo-style JSON workflows
+promptforge cinematic "a lone swordsman in the rain at night" --format json
+
+# Just one shot (v1.1): shot N as a standalone single-shot prompt,
+# with the full stage context around that beat
+promptforge cinematic "a lone swordsman in the rain at night" --shot 2
+
+# Score any prompt file against the 15-item checklist (exit code 1 below 12/15).
+# The file may be plain text or a JSON prompt (e.g. --format json output).
+# v1.1 items: negatives named as elements (not "don't…" instructions),
+# camera imperfections present, style exclusions listed, an explicit end
+# state, and action cut points on the non-final beats.
 promptforge lint-prompt my-prompt.txt
 
 # Rebuild a naive prompt into a five-stage one, with real before/after scores.
 # Genre auto-detects from the text; aspect defaults to 9:16 when the prompt
 # says vertical/9:16, else 16:9. The input can also come from --file.
 promptforge fix-prompt "epic cinematic 4K video of a swordsman, stunning"
-# fix-prompt: 0/10 -> 10/10 (genre: epic, aspect: 16:9, camera: imax) + the fixed prompt
+# fix-prompt: 0/15 -> 15/15 (genre: epic, aspect: 16:9, camera: imax) + the fixed prompt
 promptforge fix-prompt --file my-prompt.txt --genre product --camera alexa
 ```
 

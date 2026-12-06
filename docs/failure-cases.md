@@ -10,7 +10,7 @@ read the repaired version.
 
 ## Case 1 — The naive one-liner
 
-**Bad prompt** (lint: **0/10**)
+**Bad prompt** (lint: **0/15**)
 
 ```text
 epic cinematic 4K video of a swordsman
@@ -28,27 +28,37 @@ epic cinematic 4K video of a swordsman
   - audio rule
   - no-readable-text guardrail
   - aspect ratio declared
+  - camera imperfections kept (focus/exposure/grain)
+  - style exclusions listed
+  - explicit end state
+  - action cut points stated (non-final beats)
+  - negatives named as elements, not instructions
 
 **Fix** — There is nothing to patch line-by-line — no camera, no beats, no rules. `promptforge fix-prompt` rebuilds it with the
-five-stage machinery; the fixed prompt scores **10/10**:
+five-stage machinery; the fixed prompt scores **15/15**:
 
 ```text
 Widescreen 16:9 cinematic.
 Core theme: gritty epic realism | battle-worn world | mythic scale.
 Character & scene: the character described in the idea, with natural skin texture, visible pores, and lived-in clothing. Imperfections kept, not airbrushed: mud on the boots, a torn cloak hem, scratches and old scars on the skin. The environment is specific and physical — surfaces, weather and light behave realistically.
 Atmosphere & quality: simulated IMAX film camera + Panavision C-series lens (35mm focal, f/4 aperture). Low-saturation cinematic grade, fine film grain, motivated practical lighting.
-Camera rules: one single continuous shot, handheld — extremely subtle, breath-like camera float throughout; one slow move only, no fast pans.
+Colour palette: low-saturation palette, warm highlights and cool shadows, skin tones kept natural, one accent colour only.
+Camera rules: one single continuous shot, handheld — extremely subtle, breath-like camera float throughout; one slow move only, no fast pans. Camera imperfections kept in, not polished out: gentle focus breathing, slight exposure drift, soft highlight roll-off.
 Storyboard:
-  0-3s: epic cinematic 4K video of a swordsman — establish the scene and the character in one clear image; small true details visible: mud on the boots, a torn cloak hem, scratches and old scars on the skin.
-  3-7s: the character pushes forward against wind and debris, fabric snapping; the physical world reacts (fabric, water, dust, light) in believable ways.
-  7-10s: the action resolves and settles. Ending: no dialogue, no explosion, no light burst — just the figure standing small against the vast landscape, cloak settling.
+  0-3s: epic cinematic 4K video of a swordsman — establish the scene and the character in one clear image; small true details visible: mud on the boots, a torn cloak hem, scratches and old scars on the skin. Cut point: the establishing action is cut at 50%, mid-movement — the next beat opens from a different viewpoint and completes the action.
+  3-7s: the character pushes forward against wind and debris, fabric snapping; the physical world reacts (fabric, water, dust, light) in believable ways. Cut point: the action is cut at 50%, mid-gesture — the next beat opens from the answering viewpoint and completes it.
+  7-10s: the action resolves and settles into its end state. Ending: no dialogue, no explosion, no light burst — just the figure standing small against the vast landscape, cloak settling; the camera holds on the final frame.
 Audio: production audio only — the real sounds of the scene. No score, no dialogue unless scripted.
+Subtitles & language: no burned-in subtitles, no on-screen text; spoken lines, if any, in the scene's natural language.
+Style exclusions: not video-game cutscene, not fantasy book illustration, not plastic CGI render.
+Quality: high-resolution capture, 24 fps motion cadence, fine film grain, clean highlight roll-off, no plastic CGI sheen.
+Constraints: one single generation, 10 seconds, 16:9 frame; no cuts inside a beat.
 Guardrails: original characters only, no logos, no readable text anywhere (signs and screens stay blurred shapes of color).
 ```
 
 ## Case 2 — Aspect ratio never declared
 
-**Bad prompt** (lint: **9/10**)
+**Bad prompt** (lint: **10/15**)
 
 ```text
 Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. Guardrails: no readable text, no logos.
@@ -57,27 +67,36 @@ Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches 
 **What the checker caught** — missing lint items:
 
   - aspect ratio declared
+  - camera imperfections kept (focus/exposure/grain)
+  - style exclusions listed
+  - explicit end state
+  - action cut points stated (non-final beats)
 
-**Fix** — Nine of ten items pass and the prompt still fails in production: without a declared aspect the model picks one for you (the five-stage template defaults to a declared frame for a reason). `promptforge fix-prompt` rebuilds it with the
-five-stage machinery; the fixed prompt scores **10/10**:
+**Fix** — Ten of fifteen items pass and the prompt still fails in production: without a declared aspect the model picks one for you (the five-stage template defaults to a declared frame for a reason). `promptforge fix-prompt` rebuilds it with the
+five-stage machinery; the fixed prompt scores **15/15**:
 
 ```text
 Widescreen 16:9 cinematic.
 Core theme: gritty epic realism | battle-worn world | mythic scale.
 Character & scene: the character described in the idea, with natural skin texture, visible pores, and lived-in clothing. Imperfections kept, not airbrushed: mud on the boots, a torn cloak hem, scratches and old scars on the skin. The environment is specific and physical — surfaces, weather and light behave realistically.
 Atmosphere & quality: simulated IMAX film camera + Panavision C-series lens (35mm focal, f/4 aperture). Low-saturation cinematic grade, fine film grain, motivated practical lighting.
-Camera rules: one single continuous shot, handheld — extremely subtle, breath-like camera float throughout; one slow move only, no fast pans.
+Colour palette: low-saturation palette, warm highlights and cool shadows, skin tones kept natural, one accent colour only.
+Camera rules: one single continuous shot, handheld — extremely subtle, breath-like camera float throughout; one slow move only, no fast pans. Camera imperfections kept in, not polished out: gentle focus breathing, slight exposure drift, soft highlight roll-off.
 Storyboard:
-  0-3s: Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. Guardrails: no readable text, no logos. — establish the scene and the character in one clear image; small true details visible: mud on the boots, a torn cloak hem, scratches and old scars on the skin.
-  3-7s: the character pushes forward against wind and debris, fabric snapping; the physical world reacts (fabric, water, dust, light) in believable ways.
-  7-10s: the action resolves and settles. Ending: no dialogue, no explosion, no light burst — just the figure standing small against the vast landscape, cloak settling.
+  0-3s: Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. Guardrails: no readable text, no logos. — establish the scene and the character in one clear image; small true details visible: mud on the boots, a torn cloak hem, scratches and old scars on the skin. Cut point: the establishing action is cut at 50%, mid-movement — the next beat opens from a different viewpoint and completes the action.
+  3-7s: the character pushes forward against wind and debris, fabric snapping; the physical world reacts (fabric, water, dust, light) in believable ways. Cut point: the action is cut at 50%, mid-gesture — the next beat opens from the answering viewpoint and completes it.
+  7-10s: the action resolves and settles into its end state. Ending: no dialogue, no explosion, no light burst — just the figure standing small against the vast landscape, cloak settling; the camera holds on the final frame.
 Audio: production audio only — the real sounds of the scene. No score, no dialogue unless scripted.
+Subtitles & language: no burned-in subtitles, no on-screen text; spoken lines, if any, in the scene's natural language.
+Style exclusions: not video-game cutscene, not fantasy book illustration, not plastic CGI render.
+Quality: high-resolution capture, 24 fps motion cadence, fine film grain, clean highlight roll-off, no plastic CGI sheen.
+Constraints: one single generation, 10 seconds, 16:9 frame; no cuts inside a beat.
 Guardrails: original characters only, no logos, no readable text anywhere (signs and screens stay blurred shapes of color).
 ```
 
 ## Case 3 — No camera body, no lens, no focal length
 
-**Bad prompt** (lint: **7/10**)
+**Bad prompt** (lint: **8/15**)
 
 ```text
 Widescreen 16:9 cinematic. The hero has mud and scratches on worn boots and a torn cloak. 0-3s: the gate opens; 3-8s: handheld, breath-like float. Ending: no dialogue, just the empty street. Audio: production audio only, no score. Guardrails: no readable text, no logos.
@@ -88,27 +107,36 @@ Widescreen 16:9 cinematic. The hero has mud and scratches on worn boots and a to
   - real camera body named
   - lens named
   - focal length + aperture
+  - camera imperfections kept (focus/exposure/grain)
+  - style exclusions listed
+  - explicit end state
+  - action cut points stated (non-final beats)
 
 **Fix** — "Cinematic" is not a camera. The fix anchors a real body + lens + focal/aperture, which is what makes the render look photographed instead of generated. `promptforge fix-prompt` rebuilds it with the
-five-stage machinery; the fixed prompt scores **10/10**:
+five-stage machinery; the fixed prompt scores **15/15**:
 
 ```text
 Widescreen 16:9 cinematic.
 Core theme: gritty epic realism | battle-worn world | mythic scale.
 Character & scene: the character described in the idea, with natural skin texture, visible pores, and lived-in clothing. Imperfections kept, not airbrushed: mud on the boots, a torn cloak hem, scratches and old scars on the skin. The environment is specific and physical — surfaces, weather and light behave realistically.
 Atmosphere & quality: simulated IMAX film camera + Panavision C-series lens (35mm focal, f/4 aperture). Low-saturation cinematic grade, fine film grain, motivated practical lighting.
-Camera rules: one single continuous shot, handheld — extremely subtle, breath-like camera float throughout; one slow move only, no fast pans.
+Colour palette: low-saturation palette, warm highlights and cool shadows, skin tones kept natural, one accent colour only.
+Camera rules: one single continuous shot, handheld — extremely subtle, breath-like camera float throughout; one slow move only, no fast pans. Camera imperfections kept in, not polished out: gentle focus breathing, slight exposure drift, soft highlight roll-off.
 Storyboard:
-  0-3s: Widescreen 16:9 cinematic. The hero has mud and scratches on worn boots and a torn cloak. 0-3s: the gate opens; 3-8s: handheld, breath-like float. Ending: no dialogue, just the empty street. Audio: production audio only, no score. Guardrails: no readable text, no logos. — establish the scene and the character in one clear image; small true details visible: mud on the boots, a torn cloak hem, scratches and old scars on the skin.
-  3-7s: the character pushes forward against wind and debris, fabric snapping; the physical world reacts (fabric, water, dust, light) in believable ways.
-  7-10s: the action resolves and settles. Ending: no dialogue, no explosion, no light burst — just the figure standing small against the vast landscape, cloak settling.
+  0-3s: Widescreen 16:9 cinematic. The hero has mud and scratches on worn boots and a torn cloak. 0-3s: the gate opens; 3-8s: handheld, breath-like float. Ending: no dialogue, just the empty street. Audio: production audio only, no score. Guardrails: no readable text, no logos. — establish the scene and the character in one clear image; small true details visible: mud on the boots, a torn cloak hem, scratches and old scars on the skin. Cut point: the establishing action is cut at 50%, mid-movement — the next beat opens from a different viewpoint and completes the action.
+  3-7s: the character pushes forward against wind and debris, fabric snapping; the physical world reacts (fabric, water, dust, light) in believable ways. Cut point: the action is cut at 50%, mid-gesture — the next beat opens from the answering viewpoint and completes it.
+  7-10s: the action resolves and settles into its end state. Ending: no dialogue, no explosion, no light burst — just the figure standing small against the vast landscape, cloak settling; the camera holds on the final frame.
 Audio: production audio only — the real sounds of the scene. No score, no dialogue unless scripted.
+Subtitles & language: no burned-in subtitles, no on-screen text; spoken lines, if any, in the scene's natural language.
+Style exclusions: not video-game cutscene, not fantasy book illustration, not plastic CGI render.
+Quality: high-resolution capture, 24 fps motion cadence, fine film grain, clean highlight roll-off, no plastic CGI sheen.
+Constraints: one single generation, 10 seconds, 16:9 frame; no cuts inside a beat.
 Guardrails: original characters only, no logos, no readable text anywhere (signs and screens stay blurred shapes of color).
 ```
 
 ## Case 4 — Readable-text guardrail missing (signs will garble)
 
-**Bad prompt** (lint: **9/10**)
+**Bad prompt** (lint: **10/15**)
 
 ```text
 Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. The shop signs glow red and gold behind him.
@@ -117,21 +145,30 @@ Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 3
 **What the checker caught** — missing lint items:
 
   - no-readable-text guardrail
+  - camera imperfections kept (focus/exposure/grain)
+  - style exclusions listed
+  - explicit end state
+  - action cut points stated (non-final beats)
 
 **Fix** — The prompt even *invites* signage into frame without the guardrail that keeps lettering as blurred colour shapes. `promptforge fix-prompt` rebuilds it with the
-five-stage machinery; the fixed prompt scores **10/10**:
+five-stage machinery; the fixed prompt scores **15/15**:
 
 ```text
 Widescreen 16:9 cinematic.
 Core theme: gritty epic realism | battle-worn world | mythic scale.
 Character & scene: the character described in the idea, with natural skin texture, visible pores, and lived-in clothing. Imperfections kept, not airbrushed: mud on the boots, a torn cloak hem, scratches and old scars on the skin. The environment is specific and physical — surfaces, weather and light behave realistically.
 Atmosphere & quality: simulated IMAX film camera + Panavision C-series lens (35mm focal, f/4 aperture). Low-saturation cinematic grade, fine film grain, motivated practical lighting.
-Camera rules: one single continuous shot, handheld — extremely subtle, breath-like camera float throughout; one slow move only, no fast pans.
+Colour palette: low-saturation palette, warm highlights and cool shadows, skin tones kept natural, one accent colour only.
+Camera rules: one single continuous shot, handheld — extremely subtle, breath-like camera float throughout; one slow move only, no fast pans. Camera imperfections kept in, not polished out: gentle focus breathing, slight exposure drift, soft highlight roll-off.
 Storyboard:
-  0-3s: Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. The shop signs glow red and gold behind him. — establish the scene and the character in one clear image; small true details visible: mud on the boots, a torn cloak hem, scratches and old scars on the skin.
-  3-7s: the character pushes forward against wind and debris, fabric snapping; the physical world reacts (fabric, water, dust, light) in believable ways.
-  7-10s: the action resolves and settles. Ending: no dialogue, no explosion, no light burst — just the figure standing small against the vast landscape, cloak settling.
+  0-3s: Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. The shop signs glow red and gold behind him. — establish the scene and the character in one clear image; small true details visible: mud on the boots, a torn cloak hem, scratches and old scars on the skin. Cut point: the establishing action is cut at 50%, mid-movement — the next beat opens from a different viewpoint and completes the action.
+  3-7s: the character pushes forward against wind and debris, fabric snapping; the physical world reacts (fabric, water, dust, light) in believable ways. Cut point: the action is cut at 50%, mid-gesture — the next beat opens from the answering viewpoint and completes it.
+  7-10s: the action resolves and settles into its end state. Ending: no dialogue, no explosion, no light burst — just the figure standing small against the vast landscape, cloak settling; the camera holds on the final frame.
 Audio: production audio only — the real sounds of the scene. No score, no dialogue unless scripted.
+Subtitles & language: no burned-in subtitles, no on-screen text; spoken lines, if any, in the scene's natural language.
+Style exclusions: not video-game cutscene, not fantasy book illustration, not plastic CGI render.
+Quality: high-resolution capture, 24 fps motion cadence, fine film grain, clean highlight roll-off, no plastic CGI sheen.
+Constraints: one single generation, 10 seconds, 16:9 frame; no cuts inside a beat.
 Guardrails: original characters only, no logos, no readable text anywhere (signs and screens stay blurred shapes of color).
 ```
 

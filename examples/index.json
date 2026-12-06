@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "note": "Every example follows the same format: input (原稿) -> output (成品) -> breakdown (为什么). Outputs are real runs of the commands shown in each file; regenerate before quoting scores.",
+  "examples": [
+    {
+      "id": "storyboard-swordsman",
+      "kind": "storyboard",
+      "file": "storyboard-example.md",
+      "idea": "a lone swordsman in the rain at night, neon reflections on wet stone",
+      "aspect": "9:16",
+      "genre": "epic",
+      "command": "promptforge storyboard \"a lone swordsman in the rain at night, neon reflections on wet stone\" --seconds 25 --shots 5"
+    },
+    {
+      "id": "cinematic-swordsman",
+      "kind": "cinematic",
+      "file": "cinematic-example.txt",
+      "idea": "a lone swordsman in the rain at night, neon reflections on wet stone",
+      "aspect": "16:9",
+      "genre": "epic",
+      "lint": "15/15",
+      "command": "promptforge cinematic \"a lone swordsman in the rain at night, neon reflections on wet stone\" --genre epic --camera imax --aspect 16:9 --self-check"
+    },
+    {
+      "id": "fix-naive-swordsman",
+      "kind": "fix-prompt",
+      "file": "fix-prompt-example.md",
+      "idea": "epic cinematic 4K video of a swordsman, stunning, amazing quality",
+      "aspect": "16:9",
+      "genre": "epic",
+      "lint": "0/15 -> 15/15",
+      "command": "promptforge fix-prompt \"epic cinematic 4K video of a swordsman, stunning, amazing quality\""
+    },
+    {
+      "id": "storyboard-lamb-zh",
+      "kind": "storyboard",
+      "file": "storyboard-sample.md",
+      "idea": "一只小羊在海边看日落的治愈日常",
+      "aspect": "9:16",
+      "genre": "healing",
+      "command": "promptforge storyboard \"一只小羊在海边看日落的治愈日常\" --seconds 25 --shots 5"
+    },
+    {
+      "id": "preview-swordsman",
+      "kind": "preview",
+      "file": "preview-example.html",
+      "idea": "a lone swordsman in the rain at night, neon reflections on wet stone",
+      "aspect": "9:16",
+      "genre": "epic",
+      "command": "promptforge preview \"a lone swordsman in the rain at night, neon reflections on wet stone\" -o examples/preview-example.html"
+    },
+    {
+      "id": "demo-skill",
+      "kind": "check-skill",
+      "file": "demo-skill/",
+      "idea": "a deliberately ordinary Agent Skill folder used as check-skill demo input",
+      "command": "promptforge check-skill examples/demo-skill"
+    }
+  ]
+}

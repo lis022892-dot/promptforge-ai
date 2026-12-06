@@ -30,10 +30,10 @@ def test_doc_covers_at_least_six_cases():
 
 
 def test_quoted_lint_scores_match_the_tools():
-    for bad, score in [(NAIVE, 0), (NO_ASPECT, 9), (NO_CAMERA, 7), (NO_GUARDRAIL, 9)]:
+    for bad, score in [(NAIVE, 0), (NO_ASPECT, 10), (NO_CAMERA, 8), (NO_GUARDRAIL, 10)]:
         assert lint_prompt(bad)["score"] == score
         assert bad in DOC
-        assert fix_prompt(bad)["after"]["score"] == 10
+        assert fix_prompt(bad)["after"]["score"] == 15
 
 
 def test_quoted_dialect_warnings_match_the_tools():

@@ -3,7 +3,7 @@ name: promptforge
 description: Builds AI short-video storyboards, five-stage cinematic prompts, character consistency sheets and HTML preview pages from one-line ideas, validates prompts against Seedance/Kling model limits, and safety-checks other Agent Skills before installation. Use when the user wants a video storyboard or shot list, a film-grade video prompt, a prompt scored or fixed, a character sheet, or a safety report on a skill folder.
 license: MIT
 metadata:
-  version: 1.0.0
+  version: 1.1.0
   homepage: https://github.com/lis022892-dot/promptforge-ai
 ---
 
@@ -23,11 +23,12 @@ from a checkout of the repository.
 | A shot-by-shot plan for a video | `promptforge storyboard "<idea>" --seconds 25 --shots 5` |
 | A whole series of videos at once | `promptforge batch project.json -o out/ --cinematic` (JSON or Markdown manifest; per-item storyboards + index page) |
 | One polished prompt to paste into a video model | `promptforge cinematic "<idea>" --genre epic --camera imax --self-check` |
+| A structured JSON prompt (Veo-style workflows) | `promptforge cinematic "<idea>" --format json` (add `--shot N` for a single shot only) |
 | A prompt checked / rescued | `promptforge lint-prompt <file>` / `promptforge fix-prompt "<naive prompt>"` |
 | Storyboard vs cinematic, side by side | `promptforge compare "<idea>"` |
 | A character that must not drift between shots | `promptforge character "<name>" "<appearance>" "<outfit>"` |
 | A shareable storyboard page | `promptforge preview "<idea>" -o board.html` |
-| To vet a skill before installing it | `promptforge check-skill <folder>` |
+| To vet a skill before installing it | `promptforge check-skill <folder>` (add `--full` for score + issues + a fix per issue in one output) |
 
 ## Key options
 
@@ -67,7 +68,7 @@ is available as tools: `make_storyboard`, `storyboard_srt`,
 - Treat `check-skill` output as a gate: a score below 60 or any
   `error`-level issue means do not install that skill until the user has
   seen the report.
-- `lint-prompt` scores out of 10; below 8, offer `fix-prompt` instead of
+- `lint-prompt` scores out of 15; below 12, offer `fix-prompt` instead of
   hand-editing the prompt.
 - Generated prompts use original characters only and carry a
   no-readable-text guardrail by design — do not strip it.

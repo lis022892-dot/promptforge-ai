@@ -11,7 +11,8 @@
     },
     {
       "expect": {
-        "score_min": 10
+        "score_min": 11,
+        "score_max": 11
       },
       "id": "lint-complete-prompt-scores-full",
       "kind": "lint",
@@ -22,8 +23,8 @@
         "missing_contains": [
           "audio rule"
         ],
-        "score_max": 9,
-        "score_min": 8
+        "score_max": 10,
+        "score_min": 10
       },
       "id": "lint-missing-audio-rule",
       "kind": "lint",
@@ -36,7 +37,7 @@
           "production audio only",
           "no readable text"
         ],
-        "lint_min": 10
+        "lint_min": 15
       },
       "genre": "epic",
       "id": "cinematic-epic-self-check",
@@ -49,7 +50,7 @@
         "contains": [
           "Vertical 9:16"
         ],
-        "lint_min": 10
+        "lint_min": 15
       },
       "genre": "romance",
       "id": "cinematic-vertical-aspect",
@@ -61,7 +62,7 @@
         "contains": [
           "flickering tube light"
         ],
-        "lint_min": 10
+        "lint_min": 15
       },
       "genre": "horror",
       "id": "cinematic-horror-pack-flaws",
@@ -75,7 +76,7 @@
           "Bolex H16",
           "Switar"
         ],
-        "lint_min": 10
+        "lint_min": 15
       },
       "genre": "travel",
       "id": "cinematic-16mm-camera-anchor",
@@ -141,7 +142,7 @@
     },
     {
       "expect": {
-        "after_min": 9,
+        "after_min": 15,
         "before_max": 3,
         "lift_min": 6
       },
@@ -151,7 +152,7 @@
     },
     {
       "expect": {
-        "after_min": 9,
+        "after_min": 15,
         "aspect": "9:16"
       },
       "id": "fix-vertical-detection",
@@ -266,7 +267,7 @@
           "worn trench coat",
           "venetian-blind shadows"
         ],
-        "lint_min": 10
+        "lint_min": 15
       },
       "genre": "noir",
       "id": "cinematic-noir-pack",
@@ -279,7 +280,7 @@
           "scratched visor",
           "neon-drenched night city"
         ],
-        "lint_min": 10
+        "lint_min": 15
       },
       "genre": "cyberpunk",
       "id": "cinematic-cyberpunk-pack",
@@ -292,7 +293,7 @@
           "stained pages",
           "observational documentary"
         ],
-        "lint_min": 10
+        "lint_min": 15
       },
       "genre": "documentary",
       "id": "cinematic-documentary-pack",
@@ -305,7 +306,7 @@
           "chipped enamel plate",
           "honest food film"
         ],
-        "lint_min": 10
+        "lint_min": 15
       },
       "genre": "food",
       "id": "cinematic-food-pack",
@@ -318,7 +319,7 @@
           "mud on the shoes",
           "grassroots sports story"
         ],
-        "lint_min": 10
+        "lint_min": 15
       },
       "genre": "sports",
       "id": "cinematic-sports-pack",
@@ -354,7 +355,7 @@
     {
       "cinematic": true,
       "expect": {
-        "cinematic_lint_min": 10,
+        "cinematic_lint_min": 15,
         "failed": 0,
         "ok": 2
       },
@@ -390,6 +391,51 @@
         }
       ],
       "kind": "batch"
+    },
+    {
+      "id": "lint-imperative-negatives-flagged",
+      "kind": "lint",
+      "prompt": "Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. Don't show text or logos anywhere.",
+      "expect": {
+        "score_min": 9,
+        "score_max": 9,
+        "missing_contains": [
+          "no-readable-text guardrail",
+          "negatives named as elements, not instructions"
+        ]
+      }
+    },
+    {
+      "id": "lint-missing-cut-points",
+      "kind": "lint",
+      "prompt": "Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. Guardrails: no readable text, no logos. Camera imperfections kept: gentle focus breathing, slight exposure drift. Style exclusions: not anime, not video-game render. End state: the camera holds on the final frame. Start state: the action resumes at 50% from a different viewpoint.",
+      "expect": {
+        "score_min": 14,
+        "score_max": 14,
+        "missing_contains": [
+          "action cut points stated (non-final beats)"
+        ]
+      }
+    },
+    {
+      "id": "storyboard-cut-points-rendered",
+      "kind": "storyboard",
+      "idea": "a high school football player throws the winning pass",
+      "platform": "short",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "genre": "sports",
+        "aspect": "9:16",
+        "shots": 5,
+        "contains": [
+          "## Assets",
+          "C01",
+          "- Cut point:",
+          "cut at 50%",
+          "## Tail frame (action cut point)"
+        ]
+      }
     }
   ],
   "description": "PromptForge regression evals. Run: promptforge eval (or promptforge eval --file evals/cases.json). Each case asserts score ranges, required phrases or warning triggers against the real generators; CI runs the suite on every push.",

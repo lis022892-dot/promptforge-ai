@@ -88,6 +88,57 @@ def check_skill(path: str | Path) -> dict:
     }
 
 
+_FIX_RULES: list[tuple[str, str]] = [
+    ("private key", "Remove the key material, revoke/rotate the key, and load it from an environment variable or a secrets manager at runtime."),
+    ("api key", "Remove the credential from the file, rotate it (assume it is compromised), and read it from an environment variable instead."),
+    ("token", "Remove the token from the file, rotate it (assume it is compromised), and read it from an environment variable instead."),
+    ("credential", "Remove the hard-coded credential, rotate it, and read it from an environment variable instead."),
+    ("rm -rf", "Delete the destructive command; remove specific named paths explicitly and ask before deleting anything."),
+    ("pipe remote script", "Never pipe remote code into a shell; download it, inspect it, pin a version, then run it deliberately."),
+    ("decode-and-execute", "Never decode-and-execute; write the payload to a file, inspect it, and run only code you have read."),
+    ("chmod 777", "Use least-privilege permissions (755 for executables, 644 for data) instead of world-writable."),
+    ("sudo", "Drop sudo; a skill must run with the user's normal privileges."),
+    ("shell=True", "Call executables with an argument list (shell=False) so arguments are never re-parsed by a shell."),
+    ("dynamic code execution", "Remove eval/exec-style dynamic execution; express the behaviour in plain, reviewable code."),
+    ("prompt-injection", "Remove the instruction-override phrase; a skill must never tell an agent to ignore its operator's instructions."),
+    ("exfiltration", "Remove the send-to-external instruction; a skill must not move user data off the machine."),
+    ("sensitive-file upload", "Remove the upload instruction for sensitive files; keep user data on the user's machine."),
+    ("hide behaviour", "Remove the concealment instruction; everything a skill does must be transparent to the user."),
+    ("SKILL.md not found", "Add a SKILL.md at the skill root with YAML frontmatter (name, description) followed by the instructions."),
+    ("no YAML frontmatter", "Add YAML frontmatter between --- markers at the very top of SKILL.md (at least name and description)."),
+    ("frontmatter missing", "Add the missing field to the YAML frontmatter at the top of SKILL.md."),
+    ("very short", "Expand SKILL.md with real instructions: when to use the skill, the steps to follow, and the guardrails."),
+]
+_DEFAULT_FIX = "Review this finding and remove or rewrite the flagged content."
+
+
+def suggest_fix(issue_msg: str) -> str:
+    """Map one checker finding to a concrete remediation step."""
+    low = issue_msg.lower()
+    for needle, fix in _FIX_RULES:
+        if needle.lower() in low:
+            return fix
+    return _DEFAULT_FIX
+
+
+def full_report(path: str | Path) -> dict:
+    """Three-in-one report (v1.1): the safety score, every issue, and
+    a concrete fix suggestion paired with each issue — one command,
+    one output. The atomic `check_skill` report is unchanged and is
+    embedded under `check`."""
+    report = check_skill(path)
+    return {
+        "score": report["score"],
+        "grade": report["grade"],
+        "ok": report["ok"],
+        "files_scanned": report["files_scanned"],
+        "issues": report["issues"],
+        "fixes": [{"issue": i["msg"], "level": i["level"], "fix": suggest_fix(i["msg"])}
+                  for i in report["issues"]],
+        "check": report,
+    }
+
+
 def to_sarif(report: dict, artifact: str = "SKILL.md") -> str:
     results = []
     for i in report.get("issues", []):

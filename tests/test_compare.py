@@ -7,7 +7,7 @@ def test_compare_structure():
     r = compare_idea("a lone swordsman in the rain at night")
     labels = [row[0] for row in r["rows"]]
     assert "Cinematic lint" in labels
-    assert r["cine_lint"]["score"] == 10
+    assert r["cine_lint"]["score"] == 15
     assert r["board_lint"]["score"] < r["cine_lint"]["score"]
 
 

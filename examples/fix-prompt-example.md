@@ -1,21 +1,19 @@
-# fix-prompt example
+# fix-prompt example — a naive prompt, rebuilt
 
-Input (a naive prompt):
+- Model: any text-to-video model · Aspect: 16:9 · Lint: 0/15 → 15/15
+
+## Input （原稿）
 
 ```text
 epic cinematic 4K video of a swordsman, stunning, amazing quality
 ```
 
-Command:
+Command: `promptforge fix-prompt "epic cinematic 4K video of a swordsman, stunning, amazing quality"`
 
-```bash
-promptforge fix-prompt "epic cinematic 4K video of a swordsman, stunning, amazing quality"
-```
-
-Real output:
+## Output （成品）
 
 ```text
-fix-prompt: 0/10 -> 10/10 (genre: epic, aspect: 16:9, camera: imax)
+fix-prompt: 0/15 -> 15/15 (genre: epic, aspect: 16:9, camera: imax)
 
 Before — missing:
   [ ] real camera body named
@@ -28,6 +26,11 @@ Before — missing:
   [ ] audio rule
   [ ] no-readable-text guardrail
   [ ] aspect ratio declared
+  [ ] camera imperfections kept (focus/exposure/grain)
+  [ ] style exclusions listed
+  [ ] explicit end state
+  [ ] action cut points stated (non-final beats)
+  [ ] negatives named as elements, not instructions
 
 After — still missing:
   (nothing missing)
@@ -37,11 +40,22 @@ Widescreen 16:9 cinematic.
 Core theme: gritty epic realism | battle-worn world | mythic scale.
 Character & scene: the character described in the idea, with natural skin texture, visible pores, and lived-in clothing. Imperfections kept, not airbrushed: mud on the boots, a torn cloak hem, scratches and old scars on the skin. The environment is specific and physical — surfaces, weather and light behave realistically.
 Atmosphere & quality: simulated IMAX film camera + Panavision C-series lens (35mm focal, f/4 aperture). Low-saturation cinematic grade, fine film grain, motivated practical lighting.
-Camera rules: one single continuous shot, handheld — extremely subtle, breath-like camera float throughout; one slow move only, no fast pans.
+Colour palette: low-saturation palette, warm highlights and cool shadows, skin tones kept natural, one accent colour only.
+Camera rules: one single continuous shot, handheld — extremely subtle, breath-like camera float throughout; one slow move only, no fast pans. Camera imperfections kept in, not polished out: gentle focus breathing, slight exposure drift, soft highlight roll-off.
 Storyboard:
-  0-3s: epic cinematic 4K video of a swordsman, stunning, amazing quality — establish the scene and the character in one clear image; small true details visible: mud on the boots, a torn cloak hem, scratches and old scars on the skin.
-  3-7s: the character pushes forward against wind and debris, fabric snapping; the physical world reacts (fabric, water, dust, light) in believable ways.
-  7-10s: the action resolves and settles. Ending: no dialogue, no explosion, no light burst — just the figure standing small against the vast landscape, cloak settling.
+  0-3s: epic cinematic 4K video of a swordsman, stunning, amazing quality — establish the scene and the character in one clear image; small true details visible: mud on the boots, a torn cloak hem, scratches and old scars on the skin. Cut point: the establishing action is cut at 50%, mid-movement — the next beat opens from a different viewpoint and completes the action.
+  3-7s: the character pushes forward against wind and debris, fabric snapping; the physical world reacts (fabric, water, dust, light) in believable ways. Cut point: the action is cut at 50%, mid-gesture — the next beat opens from the answering viewpoint and completes it.
+  7-10s: the action resolves and settles into its end state. Ending: no dialogue, no explosion, no light burst — just the figure standing small against the vast landscape, cloak settling; the camera holds on the final frame.
 Audio: production audio only — the real sounds of the scene. No score, no dialogue unless scripted.
+Subtitles & language: no burned-in subtitles, no on-screen text; spoken lines, if any, in the scene's natural language.
+Style exclusions: not video-game cutscene, not fantasy book illustration, not plastic CGI render.
+Quality: high-resolution capture, 24 fps motion cadence, fine film grain, clean highlight roll-off, no plastic CGI sheen.
+Constraints: one single generation, 10 seconds, 16:9 frame; no cuts inside a beat.
 Guardrails: original characters only, no logos, no readable text anywhere (signs and screens stay blurred shapes of color).
 ```
+
+## Why it works （拆解）
+
+- **Nothing is patched, everything is rebuilt** — the naive line has no camera, no beats and no rules to repair, so fix-prompt re-runs it through the same five-stage machinery as `cinematic` and scores both sides with the same lint; the lift (0 → 15) is measured, not promised.
+- **Genre is detected, not assumed** — "swordsman" lands in the epic pack (its flaws bank and quiet ending come from the pack data file).
+- **The fixed prompt carries the v1.1 structure** — named-element negatives, camera imperfections, a style-exclusion list, an explicit end state, and 50% action cut points on the non-final beats.

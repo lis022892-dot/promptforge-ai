@@ -36,11 +36,17 @@ def main(argv: list[str] | None = None) -> int:
     ch.add_argument("outfit")
     ch.add_argument("--palette", default="warm pastel")
     ch.add_argument("--personality", default="gentle and curious")
+    ch.add_argument("--dominant-side", choices=["right", "left"], default=None,
+                    help="action signature: which side leads the character's movements (default: right)")
+    ch.add_argument("--tempo", default=None,
+                    help="action signature: override the speed-curve line (e.g. 'everything slow and heavy, no quick moves')")
     ch.add_argument("--format", choices=["md", "json"], default="md")
 
     c = sub.add_parser("check-skill", help="validate an Agent Skill folder (read-only)")
     c.add_argument("path")
     c.add_argument("--format", choices=["json", "text", "sarif"], default="json")
+    c.add_argument("--full", action="store_true",
+                   help="three-in-one report: score + issues + a concrete fix suggestion per issue, in one output")
 
     ci = sub.add_parser("cinematic", help="build a cinematic 5-stage video prompt")
     ci.add_argument("idea")
@@ -48,13 +54,17 @@ def main(argv: list[str] | None = None) -> int:
     ci.add_argument("--duration", type=int, default=10)
     ci.add_argument("--aspect", choices=["16:9", "9:16"], default="16:9")
     ci.add_argument("--camera", choices=["imax", "alexa", "anamorphic", "16mm"], default="imax")
-    ci.add_argument("--character", default=None, help="character description to lock across shots")
-    ci.add_argument("--self-check", action="store_true", help="append the 10-item lint score")
+    ci.add_argument("--character", default=None, help="character description to lock across shots (rendered as the @C01 identity lock)")
+    ci.add_argument("--format", choices=["text", "json"], default="text",
+                    help="text (default): the five-stage prompt as prose; json: structured keys (shot/subject/scene/cinematography/audio/dialogue, subtitles as an explicit boolean) for Veo-style JSON workflows")
+    ci.add_argument("--shot", type=int, default=None,
+                    help="output only shot N (1-based) as a standalone single-shot prompt, with the full stage context")
+    ci.add_argument("--self-check", action="store_true", help="append the 15-item lint score")
     ci.add_argument("--model-target", choices=MODEL_TARGETS, default="none",
                     help="validate the prompt against a video model's documented limits (dialect layer: seedance / kling / veo / sora); warnings go to stderr, the prompt is never silently rewritten")
 
-    lp = sub.add_parser("lint-prompt", help="score any video prompt against the 10-item cinematic checklist")
-    lp.add_argument("path", help="text file containing the prompt")
+    lp = sub.add_parser("lint-prompt", help="score any video prompt against the 15-item cinematic checklist (camera/lens/focal anchors, imperfections, beats, movement, quiet ending, audio rule, text guardrail, aspect — plus v1.1: named-element negatives, camera imperfections, style exclusions, explicit end state + chained start state, action cut points). Accepts a JSON prompt file too.")
+    lp.add_argument("path", help="text file containing the prompt (plain text or JSON)")
 
     fp = sub.add_parser("fix-prompt", help="rebuild a naive video prompt as a five-stage cinematic prompt, with before/after lint scores")
     fp.add_argument("prompt", nargs="?", help="the naive prompt text (or use --file)")
@@ -104,14 +114,28 @@ def main(argv: list[str] | None = None) -> int:
 
     args = p.parse_args(argv)
     if args.cmd == "cinematic":
-        from .cinematic import build_cinematic_prompt, lint_prompt
-        out = build_cinematic_prompt(args.idea, genre=args.genre,
-                                     duration=args.duration, aspect=args.aspect,
-                                     camera=args.camera, character=args.character)
-        print(out)
-        if args.self_check:
-            r = lint_prompt(out)
-            print(f"\n[self-check] {r['score']}/{r['max']} passed; missing: {r['missing'] or 'none'}")
+        from .cinematic import build_cinematic_json, build_cinematic_prompt, lint_prompt
+        try:
+            out = build_cinematic_prompt(args.idea, genre=args.genre,
+                                         duration=args.duration, aspect=args.aspect,
+                                         camera=args.camera, character=args.character,
+                                         shot=args.shot)
+        except ValueError as exc:
+            print(f"promptforge: {exc}", file=sys.stderr)
+            return 2
+        if args.format == "json":
+            obj = build_cinematic_json(args.idea, genre=args.genre,
+                                       duration=args.duration, aspect=args.aspect,
+                                       camera=args.camera, character=args.character,
+                                       shot=args.shot)
+            if args.self_check:
+                obj["lint"] = lint_prompt(out)
+            print(json.dumps(obj, ensure_ascii=False, indent=2))
+        else:
+            print(out)
+            if args.self_check:
+                r = lint_prompt(out)
+                print(f"\n[self-check] {r['score']}/{r['max']} passed; missing: {r['missing'] or 'none'}")
         if args.model_target != "none":
             from .dialects import format_warnings, validate_prompt_text
 
@@ -141,7 +165,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  [x] {name}")
         for name in r["missing"]:
             print(f"  [ ] {name}")
-        return 0 if r["score"] >= 8 else 1
+        return 0 if r["score"] >= 12 else 1
     if args.cmd == "fix-prompt":
         from .fixprompt import fix_prompt, format_fix_report
 
@@ -205,10 +229,40 @@ def main(argv: list[str] | None = None) -> int:
             print(to_markdown(board))
         return 0
     if args.cmd == "character":
-        sheet = make_character_sheet(args.name, args.appearance, args.outfit, args.palette, args.personality)
+        overrides: dict = {}
+        if args.dominant_side == "left":
+            overrides["dominant_side"] = "left side leads; right side checks and balances"
+        elif args.dominant_side == "right":
+            overrides["dominant_side"] = "right side leads; left side checks and balances"
+        if args.tempo:
+            overrides["speed_curve"] = args.tempo
+        sheet = make_character_sheet(args.name, args.appearance, args.outfit, args.palette,
+                                     args.personality,
+                                     action_signature=overrides or None)
         print(json.dumps(sheet, ensure_ascii=False, indent=2) if args.format == "json" else character_to_markdown(sheet))
         return 0
     if args.cmd == "check-skill":
+        if args.full:
+            from .skillcheck import full_report
+
+            report = full_report(args.path)
+            if args.format == "sarif":
+                print(to_sarif(report["check"], args.path))
+            elif args.format == "text":
+                print(f"Score: {report['score']}/100 (grade {report['grade']}) — {'OK' if report['ok'] else 'ISSUES FOUND'}")
+                print("\nIssues:")
+                for i in report["issues"]:
+                    print(f"[{i['level']}] {i['msg']}")
+                if not report["issues"]:
+                    print("  (none)")
+                print("\nFixes:")
+                for n, f in enumerate(report["fixes"], 1):
+                    print(f"  {n}. {f['issue']} -> {f['fix']}")
+                if not report["fixes"]:
+                    print("  (nothing to fix)")
+            else:
+                print(json.dumps(report, ensure_ascii=False, indent=2))
+            return 0 if report["ok"] else 1
         report = check_skill(args.path)
         if args.format == "sarif":
             print(to_sarif(report, args.path))

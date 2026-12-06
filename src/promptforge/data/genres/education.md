@@ -9,3 +9,4 @@ tags: clear explainer realism | bright workspace | trustworthy tone
 flaws: a notebook full of crossings-out, a pen running dry mid-word, sticky notes slightly curled
 mid: the character points at the one line that matters and underlines it twice
 ending: just the finished page on the desk, the character already reaching for the next problem
+style_exclusions: not cartoon explainer still, not corporate training video frame, not slideshow screenshot

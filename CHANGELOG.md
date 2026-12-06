@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.1.0 — 2026-12-06
+
+The continuity release, built from the round-2 competitive study
+(`promptforge-research/round2-learning.md`: 12 more projects opened,
+including the Seedance storyboard skill, awesome-seedance's 1,100+
+case library and the Veo JSON prompt collections) plus two production
+rules the maintainer brought from real editing work. Theme: a video
+longer than one generation only works if the *motion* is continuous —
+so characters now lock how they move, shots hand their exact end
+state to the next shot, and cuts land mid-action.
+
+- **Character identity lock, three-part** (`character.py`) — the lock prompt is now a structured identity lock: a stable token (`@C01`, the same C01 the storyboard asset list uses), an *inherit* list enumerated item by item (identity, each appearance fragment, outfit, palette, personality), a *do-not-inherit* list (the reference image's background, pose, composition, lighting, text — plus no cloning/duplicates/feature averaging), and a cross-shot clause for head turns, looking down, speaking and hands near the face. The sheet JSON carries the same structure under `identity_lock`, and `cinematic --character` renders its description as this @C01 lock.
+- **Action signature** (`character.py`, new) — identity is not only a face: each sheet now locks the character's unique *way of moving* — centre of gravity, force sequence (ground → hips → torso → limbs), speed curve, dominant side, breath pattern, settle habit — rendered into the lock prompt so every shot generates the same movement, not just the same face. Fields can be overridden per character (`action_signature={...}` in code; `--dominant-side` / `--tempo` on the CLI); unknown fields are rejected.
+- **Storyboard asset numbering + tail frame** (`core.py`) — every board numbers its assets once (`C01` character / `S01` scene / `P01` prop, the C/S/P scheme) and each shot lists its `asset_refs`. The board's `tail_frame` is no longer a static poster frame: it is the last shot's **action cut point** (see below).
+- **Action cut points** (`core.py`, `cinematic.py`) — from real production practice: a cut lands *mid-action*, at 50% progress, and the next shot opens from a different viewpoint and completes the same action (a punch thrown in one shot is caught from the receiver's viewpoint in the next). Every storyboard shot carries `cut_point {action, progress_pct, next_viewpoint, resume_point}`; cinematic beats state the same rule in prose, and only the final beat resolves and freezes.
+- **Start/end state chain** (`core.py`, `batch.py`) — every shot records a full `end_state` at its cut point — posture, motion direction/speed, gaze point, breath & fabric dynamics — and the next shot's `start_state` is that end state, verbatim; only the viewpoint changes. Shot 1 opens on a breathing character, never a frozen pose. `validate_state_chain()` enforces the chain; `batch` passes the final end state across segments (second 31 continues second 30's movement) and auto-repairs broken links, recording the repair instead of failing the item.
+- **`cinematic --format json`** — the same prompt as structured JSON: `shot / subject / scene / visual_details / cinematography` split into named keys, `audio` split into mode/ambient/score/`tempo`/`vocal_style`, `dialogue.subtitles` as an explicit boolean `false`, plus `style_exclusions`, `quality`, `constraints` and `guardrails` — the shape Veo-style JSON workflows consume. Text and JSON are rendered from one shared parts builder, so they cannot drift. `lint-prompt` accepts JSON prompts too.
+- **`cinematic --shot N`** (ROADMAP v1.1 item) — output only shot N (1-based) as a standalone single-shot prompt with the full stage context; out-of-range values exit 2. Works in both text and JSON formats.
+- **lint-prompt 10 → 15 items** — the original ten plus five structure checks: negatives must be *named elements*, not instruction sentences (`don't show…` is flagged); camera-side imperfections must be present (focus breathing, exposure drift, highlight roll-off — not only subject flaws); a style-exclusion list must exist (genre packs gained a `style_exclusions` field: the adjacent styles each pack must not drift into); an explicit end state *chained* to a start state; and action cut points on the non-final beats. The pass threshold scales with the list (exit 1 below 12/15). `fix-prompt` rebuilds with the same builder, so it now repairs the new items too (bundled example: 0/15 → 15/15).
+- **check-skill three-in-one** (ROADMAP v1.1 item) — `check-skill --full` merges the safety score, the full issue list and a concrete remediation for each issue into one output (JSON or text; SARIF still available). The atomic report is unchanged and remains the default.
+- **Examples, rebuilt as teaching material** — every example now follows input （原稿） → output （成品） → breakdown （为什么： why it works, swappable slots, common pitfalls), and `examples/index.json` indexes them machine-readably. All outputs regenerated from real runs.
+- **Docs** — Cookbook grows to ten recipes: #9 *the half-action cut* and #10 *action signature + the state chain* (both credited as real production practice, not project inventions); USAGE documents the new fields and flags; the failure→fix library was regenerated against the 15-item lint (its quoted scores are still recomputed by tests: naive 0/15, missing-aspect 10/15, no-camera-anchor 8/15, missing-guardrail 10/15, every fix 15/15).
+- **Evals 31 → 34 cases** — new lint cases for imperative negatives and missing cut points, a storyboard case pinning the rendered asset/cut-point sections; cinematic and batch lint minimums now pin the full 15.
+- **Tests**: 131 → 166, including the identity-lock structure, action-signature defaults/overrides/validation, JSON format shape and text/JSON beat agreement, `--shot` range handling, the five new lint items firing and not firing, the state chain holding by construction and being detected when broken, and batch cross-segment cut-point + end-state hand-off.
+
 ## 1.0.0 — 2026-12-06
 
 The 1.0 milestone: the same local-first, zero-dependency toolkit,

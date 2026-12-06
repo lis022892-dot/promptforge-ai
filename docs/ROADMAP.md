@@ -26,7 +26,7 @@ Built from the round-1 competitive study (11 similar projects: MCP official serv
 - [x] **Eval suite 22 → 31** — new-pack cinematic cases, food/sports detection cases, and a `batch` eval kind.
 - Carried over, still open: per-shot split plan (dialect warn + concrete plan), check-skill three-in-one (spec conformance), real provider output gallery (needs maintainer keys + spend approval).
 
-## v1.0 criteria (next)
+## v1.0 criteria (shipped as v1.0.0)
 
 v1.0 is a *release-quality* milestone, not a feature dump. It ships when all of the following are true:
 
@@ -40,10 +40,19 @@ v1.0 is a *release-quality* milestone, not a feature dump. It ships when all of 
 5. Shot recipe cards and check-skill three-in-one — *decided in the prep round*: the camera anchor cards **landed** as data files (`src/promptforge/data/cameras/`, the last hard-coded content table in `cinematic.py`); `cinematic --shot <name>` named-move cards and the check-skill three-in-one (grouped scoring) are **explicitly deferred to v1.1** — the first is a new CLI surface and v1.0 is a release-quality milestone, the second changes scoring semantics mid-freeze. Full reasoning in the checklist.
 6. README (EN + 中文版) and docs audited against the shipped CLI — ✅ *done 2026-12-06*: EN README gained PyPI badges, `pip install promptforge-video` and the registry marker; README.zh.md added as the full Chinese version; docs/MCP.md and docs/RELEASING.md status lines updated; every `--help` command documented and smoke-verified.
 
-## v1.1 (deferred from v1.0, with reasons in the checklist)
+## v1.1.0 (shipped)
 
-- **check-skill three-in-one** — add spec-conformance checks (frontmatter whitelist, name/directory match, description length, body-size discipline) next to the existing safety scan, with grouped scoring and its own eval cases.
-- **Shot recipe cards** — a small pilot set of named camera-move cards (data files, like the genre packs and camera cards) that `cinematic --shot <name>` can reference.
+Built from the round-2 competitive study (12 more projects: the Seedance storyboard skill, awesome-seedance, Veo JSON prompt collections, fastmcp, langfuse, …) plus two production rules from the maintainer's own editing work (the half-action cut; the start/end state chain against the "reset" feel). Details in [CHANGELOG.md](../CHANGELOG.md).
+
+- [x] **check-skill three-in-one** — shipped as `check-skill --full`: score + issues + a concrete fix per issue in one output (the spec-conformance variant considered in the checklist was *not* taken; the safety scan's semantics stay unchanged, and the merge the maintainer asked for is score/issues/fix).
+- [x] **`cinematic --shot N`** — shipped as *shot-number* selection (the deferred item's named-move-card variant stays a candidate below): one beat as a standalone single-shot prompt, in text and JSON.
+- [x] **Character identity lock, three-part + action signature** — token / inherit / do-not-inherit / cross-shot clause, plus the movement fingerprint (centre of gravity, force sequence, speed curve, dominant side, breath pattern, settle habit).
+- [x] **`cinematic --format json`** — structured keys with split audio sub-keys and an explicit `dialogue.subtitles` boolean; lint accepts JSON input.
+- [x] **Storyboard asset numbering (C/S/P) + action cut points + tail frame** — and the **start/end state chain** across shots and across batch segments, enforced by `validate_state_chain()`.
+- [x] **lint-prompt 10 → 15 items** — named-element negatives, camera imperfections, style exclusions (new genre-pack field), end state + chained start state, action cut points; fix-prompt repairs the new items too.
+- [x] **Examples in input → output → breakdown format + `examples/index.json`.**
+
+Still open from the round-2 list (candidates, not scheduled): `docs` as `llms.txt`; version/checked metadata headers on dialect + genre data files; a shared `data/guardrails.md`; two defect-style camera cards (consumer DV, phone UGC); a cross-model prompt-translation command (needs a comparison set first); named shot-recipe cards for `cinematic --shot`.
 
 ## Long term (exploratory, not scheduled)
 

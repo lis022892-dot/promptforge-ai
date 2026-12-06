@@ -148,6 +148,76 @@ class Shot:
     camera: str
     voiceover_en: str
     note: str
+    asset_refs: list[str]
+    start_state: dict
+    end_state: dict
+    cut_point: dict
+
+
+STATE_KEYS = ("posture", "motion", "gaze", "breath_fabric", "cut_progress_pct")
+
+_DIRECTIONS = ["toward camera-left", "across the frame", "toward the camera",
+               "away from the camera", "in a slow arc"]
+_SPEEDS = ["a gathering walk, still speeding up", "a quickening stride",
+           "full committed speed", "a decelerating glide",
+           "a held, trembling near-stillness"]
+
+
+def _opening_state() -> dict:
+    """Shot 1 does not start from a statue: the character is alive and
+    already breathing when the segment opens — a frozen neutral pose
+    at the head of every clip is what makes stitched video feel
+    lifeless (the 'reset' feel)."""
+    return {
+        "posture": "alive at rest — weight shifting softly from foot to foot, chest rising, nothing posed",
+        "motion": "the first movement is already beginning; there is no still frame and no neutral pose",
+        "gaze": "gaze settles onto the action's target as the movement starts",
+        "breath_fabric": "a fresh inhale; hair and loose fabric still, then stirring as the body commits",
+        "cut_progress_pct": 0,
+    }
+
+
+def _end_state(beat: str, index: int) -> dict:
+    """The state a shot hands to the next one, at the action cut
+    point: posture, motion (direction + speed), gaze, and the
+    breath/fabric dynamics — all four, or the next shot has nothing
+    to continue from."""
+    return {
+        "posture": (f"caught mid-{beat.lower()} — weight shifted onto the leading foot, "
+                    "torso turned three-quarter, limbs between positions, nothing at rest"),
+        "motion": (f"travelling {_DIRECTIONS[index % len(_DIRECTIONS)]} at "
+                   f"{_SPEEDS[index % len(_SPEEDS)]} — momentum unfinished at the cut"),
+        "gaze": "gaze locked on where the action is heading, not on the camera; the eyes lead the body by a fraction of a second",
+        "breath_fabric": "mid-exhale at the cut; hair and loose fabric still swinging with the movement, not yet settled",
+        "cut_progress_pct": 50,
+    }
+
+
+def state_to_text(state: dict) -> str:
+    text = (f"posture: {state['posture']}; motion: {state['motion']}; "
+            f"gaze: {state['gaze']}; breath & fabric: {state['breath_fabric']}")
+    if state.get("cut_progress_pct"):
+        text += f"; cut at {state['cut_progress_pct']}%"
+    return text
+
+
+def validate_state_chain(board: dict) -> list[str]:
+    """The continuity contract: every shot's start_state must equal
+    the previous shot's end_state, verbatim — posture, motion, gaze
+    and breath/fabric alike. Only the viewpoint changes. Returns the
+    list of violations (empty = the chain is watertight)."""
+    problems: list[str] = []
+    shots = board.get("shots", [])
+    for i, s in enumerate(shots):
+        for label in ("start_state", "end_state"):
+            state = s.get(label)
+            if not isinstance(state, dict) or any(k not in state for k in STATE_KEYS):
+                problems.append(f"shot {i + 1}: {label} missing or incomplete "
+                                f"(needs {', '.join(STATE_KEYS)})")
+        if i and s.get("start_state") != shots[i - 1].get("end_state"):
+            problems.append(f"shot {i + 1}: start_state does not equal "
+                            f"shot {i} end_state — the motion chain is broken")
+    return problems
 
 
 def _key_matches(key: str, low: str) -> bool:
@@ -182,12 +252,51 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
     subject = split_subject(idea)
     plat = PLATFORMS[platform]
     per = round(total_seconds / shots, 1)
+    # Asset numbering (v1.1, the C/S/P scheme the storyboard tools use):
+    # one character, one scene, one signature prop per board, numbered
+    # once and referenced by every shot, so a multi-segment project
+    # talks about the same assets in every file. C01 is the same id the
+    # character sheet locks (character.py, token @C01).
+    assets = [
+        {"id": "C01", "type": "character", "label": subject},
+        {"id": "S01", "type": "scene", "label": f"{genre_name} setting — {g['style']}"},
+        {"id": "P01", "type": "prop", "label": f"signature prop introduced in the hook beat, tied to: {subject[:60]}"},
+    ]
     out: list[Shot] = []
     cursor = 0.0
+    prev_end_state: dict = {}
     for i in range(shots):
         beat, note = BEATS[i % len(BEATS)]
         camera = g["camera"][i % len(g["camera"])]
         end = round(total_seconds if i == shots - 1 else cursor + per, 1)
+        refs = ["C01", "S01"] + (["P01"] if beat in ("Hook", "Detail", "Payoff") else [])
+        # Action cut point (v1.1, from real production practice): a cut
+        # lands mid-action — at 50% — and the next shot opens from a
+        # different viewpoint and completes the same action. A punch
+        # thrown in shot N is caught from the receiver's viewpoint in
+        # shot N+1; the join disappears because the motion, not the
+        # frame, carries the eye across.
+        action = f"the {beat.lower()} action"
+        if i < shots - 1:
+            next_camera = g["camera"][(i + 1) % len(g["camera"])]
+            cut_point = {
+                "action": action,
+                "progress_pct": 50,
+                "next_viewpoint": f"{next_camera} — the answering viewpoint",
+                "resume_point": f"{action} resumes at 50% from the new viewpoint and completes there",
+            }
+        else:
+            cut_point = {
+                "action": action,
+                "progress_pct": 50,
+                "next_viewpoint": "the opening viewpoint of the next segment — a different angle on the same action",
+                "resume_point": f"the next segment opens mid-action and completes {action} from its opening viewpoint",
+            }
+        # State chain: this shot's end_state (recorded at the cut
+        # point) becomes the next shot's start_state, verbatim — only
+        # the viewpoint changes. validate_state_chain() enforces it.
+        end_state = _end_state(beat, i)
+        start_state = _opening_state() if i == 0 else dict(prev_end_state)
         out.append(
             Shot(
                 index=i + 1,
@@ -200,9 +309,29 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
                 camera=camera,
                 voiceover_en=f"[{beat}] Narration for: {subject[:60]}",
                 note=note,
+                asset_refs=refs,
+                start_state=start_state,
+                end_state=end_state,
+                cut_point=cut_point,
             )
         )
+        prev_end_state = end_state
         cursor = end
+    last_cut = out[-1].cut_point
+    tail_frame = {
+        "after_shot": shots,
+        "action": last_cut["action"],
+        "progress_pct": last_cut["progress_pct"],
+        "next_viewpoint": last_cut["next_viewpoint"],
+        "resume_point": last_cut["resume_point"],
+        "description": (
+            f"Tail frame (action cut point): the final frame of shot {shots} cuts "
+            f"{last_cut['action']} at {last_cut['progress_pct']}% — {subject} mid-action in the "
+            f"{genre_name} setting ({g['style']}); pose frozen mid-movement, light steady. "
+            f"Next segment: open from {last_cut['next_viewpoint']}; {last_cut['resume_point']}. "
+            "Extend from this frame, do not restart the scene."
+        ),
+    }
     return {
         "title": subject[:60],
         "genre": genre_name,
@@ -211,7 +340,9 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
         "aspect_ratio": plat["aspect_ratio"],
         "platform_note": plat["note"],
         "music_direction": g["music"],
-        "consistency_lock": "Lock character, outfit, palette and lighting in shot 1 and reuse them verbatim in every later prompt.",
+        "consistency_lock": "Lock @C01 (character), @S01 (scene) and @P01 (prop) in shot 1 and reuse the same asset ids verbatim in every later prompt.",
+        "assets": assets,
+        "tail_frame": tail_frame,
         "shots": [asdict(s) for s in out],
     }
 
@@ -224,6 +355,12 @@ def to_markdown(board: dict) -> str:
         f"- Platform note: {board['platform_note']}",
         f"- Music: {board['music_direction']}",
         f"- Consistency lock: {board['consistency_lock']}",
+    ]
+    if board.get("continuity", {}).get("from_tail_frame"):
+        lines.append(f"- Continued from previous tail frame: {board['continuity']['from_tail_frame']}")
+    lines += ["", "## Assets", ""]
+    lines += [f"- {a['id']} ({a['type']}): {a['label']}" for a in board.get("assets", [])]
+    lines += [
         "",
         "| # | Beat | Time | Camera |",
         "|---|------|------|--------|",
@@ -235,10 +372,26 @@ def to_markdown(board: dict) -> str:
         lines += [
             f"## Shot {s['index']} — {s['beat']} ({s['seconds']}s)",
             f"- Camera: {s['camera']}",
+            f"- Assets: {', '.join(s.get('asset_refs', []))}",
             f"- Prompt: `{s['visual_prompt']}`",
             f"- Negative: `{s['negative_prompt']}`",
             f"- Voiceover (EN): {s['voiceover_en']}",
             f"- Note: {s['note']}",
-            "",
+            f"- Start state: {state_to_text(s['start_state'])}" if isinstance(s.get('start_state'), dict) else f"- Start state: {s.get('start_state', '')}",
+            f"- End state: {state_to_text(s['end_state'])}" if isinstance(s.get('end_state'), dict) else f"- End state: {s.get('end_state', '')}",
         ]
+        if s.get("cut_point"):
+            cp = s["cut_point"]
+            lines.append(f"- Cut point: {cp['action']} — cut at {cp['progress_pct']}%; "
+                         f"next viewpoint: {cp['next_viewpoint']}; resume: {cp['resume_point']}")
+        lines.append("")
+    if board.get("tail_frame"):
+        tf = board["tail_frame"]
+        lines += ["## Tail frame (action cut point)", ""]
+        if tf.get("action"):
+            lines += [f"- Action: {tf['action']}",
+                      f"- Cut at: {tf['progress_pct']}%",
+                      f"- Next viewpoint: {tf['next_viewpoint']}",
+                      f"- Resume: {tf['resume_point']}", ""]
+        lines += [tf["description"], ""]
     return "\n".join(lines)

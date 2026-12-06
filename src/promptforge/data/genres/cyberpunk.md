@@ -9,3 +9,4 @@ tags: cyberpunk street story | neon-drenched night city | human versus machine
 flaws: a scratched visor, a cracked phone screen, fingerprint smears on the chrome counter
 mid: the courier pushes through steam and crowd as the signs stutter and catch up
 ending: just the alley emptying, neon buzzing over wet concrete, one drone passing far above
+style_exclusions: not anime, not video-game key art, not clean sci-fi concept art

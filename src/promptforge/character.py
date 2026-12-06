@@ -1,24 +1,119 @@
 """Character consistency sheet — the #1 pain in AI video is a character
 whose face / outfit drifts between shots. This builds a reusable 'lock
 sheet' you paste into every prompt.
+
+v1.1: the lock prompt is now a three-part identity lock (the structure
+validated across the big Seedance prompt collections): a stable asset
+token (@C01 — the same C01 the storyboard asset list uses), an explicit
+*inherit* list enumerated item by item, a separate *do-not-inherit*
+list for what the reference image must NOT donate (its background,
+pose, framing, lighting, text), and a cross-shot clause that restates
+the lock for the moments faces usually break — head turns, looking
+down, speaking, a hand passing near the face. The lock also carries an
+*action signature* — the character's unique way of moving (centre of
+gravity, force sequence, speed curve, dominant side, breath pattern,
+settle habit) — because a face that stays identical while the movement
+drifts still reads as a different, lifeless character.
 """
 from __future__ import annotations
+
+import re
 
 EXPRESSIONS = ["neutral smile", "joyful laugh", "surprised", "determined", "sleepy", "shy blush"]
 ANGLES = ["front view", "three-quarter view", "side profile", "back view", "full body", "close-up portrait"]
 
+ASSET_ID = "C01"
+TOKEN = "@C01"
 
-def make_character_sheet(name: str, appearance: str, outfit: str, palette: str = "warm pastel", personality: str = "gentle and curious") -> dict:
+DO_NOT_INHERIT = [
+    "the reference image's background and location",
+    "the reference image's pose and body position",
+    "the reference image's composition and framing",
+    "the reference image's lighting and colour grade",
+    "any text, logo or watermark visible in the reference",
+    "extra people, and duplicate copies of the character (no cloning, no duplicates, no feature averaging)",
+]
+
+CROSS_SHOT_CLAUSE = (
+    "Cross-shot clause: the same face must survive head turns, looking down, "
+    "speaking and a hand passing near the face. Restate @C01 at the start of "
+    "every shot prompt; anything not listed under Inherit is not inherited."
+)
+
+# Action signature (v1.1): a face can stay identical while the *way of
+# moving* drifts — and viewers read that drift as a different, lifeless
+# character. The signature pins the movement itself: where the weight
+# sits, where power starts, how speed curves, which side leads, how
+# breath couples to motion, and how every action settles. It is part
+# of the lock prompt, so it is pasted into every shot with the face.
+SIGNATURE_FIELDS = ("centre_of_gravity", "force_sequence", "speed_curve",
+                    "dominant_side", "breath_pattern", "settle_habit")
+
+DEFAULT_SIGNATURE = {
+    "centre_of_gravity": "low and grounded — weight carried in the hips, knees soft, never bolt-upright",
+    "force_sequence": "ground first: feet -> hips -> torso -> limbs; power never starts in the arms or the head",
+    "speed_curve": "gather slow, release fast, settle soft — speed always curves, never constant",
+    "dominant_side": "right side leads; left side checks and balances",
+    "breath_pattern": "breath drives the motion — inhale on the gather, exhale on the release, never held mid-action",
+    "settle_habit": "every action settles the same way: exhale, shoulders drop, weight sinks back to centre, gaze lifts last",
+}
+
+
+def make_action_signature(overrides: dict | None = None) -> dict:
+    """The character's movement fingerprint. `overrides` may replace
+    individual fields; unknown fields are rejected, not ignored."""
+    signature = dict(DEFAULT_SIGNATURE)
+    for key, value in (overrides or {}).items():
+        if key not in SIGNATURE_FIELDS:
+            raise ValueError(f"unknown action-signature field {key!r}; "
+                             f"use one of {list(SIGNATURE_FIELDS)}")
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"action-signature field {key!r} must be a non-empty string")
+        signature[key] = value.strip()
+    return signature
+
+
+def signature_to_text(signature: dict) -> str:
+    return "; ".join(f"{k.replace('_', ' ')}: {signature[k]}" for k in SIGNATURE_FIELDS)
+
+
+def _inherit_list(appearance: str, outfit: str, palette: str, personality: str) -> list[str]:
+    items = ["identity — the same character in every shot; never redesign the face, hairstyle or outfit"]
+    for part in (p.strip() for p in re.split(r"[,;]", appearance)):
+        if part:
+            items.append(f"appearance: {part}")
+    items.append(f"outfit, complete and unchanged: {outfit}")
+    items.append(f"colour palette: {palette}")
+    items.append(f"personality read: {personality}")
+    return items
+
+
+def make_character_sheet(name: str, appearance: str, outfit: str, palette: str = "warm pastel", personality: str = "gentle and curious", action_signature: dict | None = None) -> dict:
+    inherit = _inherit_list(appearance, outfit, palette, personality)
+    signature = make_action_signature(action_signature)
     lock = (
-        f"{name}: {appearance}; always wearing {outfit}; colour palette: {palette}; "
-        f"personality read: {personality}. Same face, same hairstyle, same outfit in every shot — never redesign."
+        f"{TOKEN} — identity lock for {name}.\n"
+        f"Inherit (copy exactly, every shot): {'; '.join(inherit)}.\n"
+        f"Do not inherit: {'; '.join(DO_NOT_INHERIT)}.\n"
+        f"{CROSS_SHOT_CLAUSE}\n"
+        f"Action signature (the same way of moving in every shot): {signature_to_text(signature)}."
     )
     return {
         "name": name,
+        "asset_id": ASSET_ID,
+        "token": TOKEN,
         "appearance": appearance,
         "outfit": outfit,
         "palette": palette,
         "personality": personality,
+        "action_signature": signature,
+        "identity_lock": {
+            "token": TOKEN,
+            "inherit": inherit,
+            "do_not_inherit": list(DO_NOT_INHERIT),
+            "cross_shot": CROSS_SHOT_CLAUSE,
+            "action_signature": signature,
+        },
         "consistency_lock_prompt": lock,
         "turnaround_prompts": [f"{lock} — {a}, character reference sheet, plain background" for a in ANGLES],
         "expression_prompts": [f"{lock} — expression: {e}, close-up portrait" for e in EXPRESSIONS],
@@ -36,7 +131,14 @@ def make_character_sheet(name: str, appearance: str, outfit: str, palette: str =
 
 
 def character_to_markdown(sheet: dict) -> str:
-    lines = [f"# Character Sheet: {sheet['name']}", "", f"- Appearance: {sheet['appearance']}", f"- Outfit: {sheet['outfit']}", f"- Palette: {sheet['palette']}", f"- Personality: {sheet['personality']}", "", "## Lock prompt (paste into every shot)", f"`{sheet['consistency_lock_prompt']}`", "", "## Turnaround prompts"]
+    lock = sheet["identity_lock"]
+    lines = [f"# Character Sheet: {sheet['name']}", "", f"- Asset: {sheet['asset_id']} (token {sheet['token']})", f"- Appearance: {sheet['appearance']}", f"- Outfit: {sheet['outfit']}", f"- Palette: {sheet['palette']}", f"- Personality: {sheet['personality']}", "", "## Identity lock (three-part)", "", "### Inherit — copy exactly, every shot"]
+    lines += [f"- {i}" for i in lock["inherit"]]
+    lines += ["", "### Do not inherit — the reference must not donate these"]
+    lines += [f"- {i}" for i in lock["do_not_inherit"]]
+    lines += ["", f"- {lock['cross_shot']}", "", "## Action signature — the same way of moving in every shot"]
+    lines += [f"- {k.replace('_', ' ')}: {v}" for k, v in sheet["action_signature"].items()]
+    lines += ["", "## Lock prompt (paste into every shot)", f"`{sheet['consistency_lock_prompt']}`", "", "## Turnaround prompts"]
     lines += [f"- {p}" for p in sheet["turnaround_prompts"]]
     lines += ["", "## Expression prompts"] + [f"- {p}" for p in sheet["expression_prompts"]]
     lines += ["", "## Do"] + [f"- {d}" for d in sheet["do"]] + ["", "## Don't"] + [f"- {d}" for d in sheet["dont"]]

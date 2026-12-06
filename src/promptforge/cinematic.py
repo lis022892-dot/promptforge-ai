@@ -4,8 +4,20 @@ Implements the five-stage structure used by top AI-short-film creators
 (core theme -> character & scene -> atmosphere & quality -> camera rules ->
 per-second storyboard), with real camera/lens anchoring, deliberate
 imperfections, an empty ending, production-audio rule and anti-garble
-guardrails. Plus a 10-item self-check (`lint_prompt`) that scores any
+guardrails. Plus a 15-item self-check (`lint_prompt`) that scores any
 video prompt against the same rules.
+
+v1.1: the builder also emits a structured JSON form (`--format json`,
+keys split shot / subject / scene / cinematography / audio / dialogue,
+in the style of the Veo JSON prompt collections), a single-shot mode
+(`--shot N`), and the genre packs carry a `style_exclusions` field
+(adjacent styles the picture must not drift into). The lint grew from
+10 to 14 items: negatives must be *named elements*, not instruction
+sentences; camera-side imperfections must be present; a style-exclusion
+list must exist; the prompt must state an explicit end state; and
+non-final beats must state an action cut point with its progress
+(cut the action at 50%, open the next beat from another viewpoint and
+complete it — the stitching rule from real production practice).
 
 Everything is local and deterministic: no network, no API key.
 """
@@ -42,17 +54,18 @@ CAMERAS: dict[str, str] = _load_cameras()
 
 # Genre packs are data files, not code (v0.8 template assetisation):
 # one Markdown file per pack in data/genres/<name>.md, listed in
-# data/genres/index.json. Each file carries four `key: value` lines —
+# data/genres/index.json. Each file carries five `key: value` lines —
 # tags (core-theme tags), flaws (imperfection bank), mid (mid-action
-# beat), ending (empty/quiet ending). Adding a pack = adding a file and
-# an index entry; no code change needed.
+# beat), ending (empty/quiet ending) and style_exclusions (adjacent
+# styles the picture must not drift into; v1.1). Adding a pack = adding
+# a file and an index entry; no code change needed.
 _GENRE_DIR = Path(__file__).parent / "data" / "genres"
-_PACK_KEYS = ("tags", "flaws", "mid", "ending")
+_PACK_KEYS = ("tags", "flaws", "mid", "ending", "style_exclusions")
 
 
-def _load_genre_packs() -> dict[str, tuple[str, str, str, str]]:
+def _load_genre_packs() -> dict[str, tuple[str, str, str, str, str]]:
     index = json.loads((_GENRE_DIR / "index.json").read_text(encoding="utf-8"))
-    packs: dict[str, tuple[str, str, str, str]] = {}
+    packs: dict[str, tuple[str, str, str, str, str]] = {}
     for entry in index["genres"]:
         fields: dict[str, str] = {}
         for line in (_GENRE_DIR / entry["file"]).read_text(encoding="utf-8").splitlines():
@@ -67,46 +80,201 @@ def _load_genre_packs() -> dict[str, tuple[str, str, str, str]]:
     return packs
 
 
-GENRE_PACKS: dict[str, tuple[str, str, str, str]] = _load_genre_packs()
+GENRE_PACKS: dict[str, tuple[str, str, str, str, str]] = _load_genre_packs()
 
 DEFAULT_PACK = GENRE_PACKS["epic"]
 
+_CAMERA_IMPERFECTIONS = ("gentle focus breathing, slight exposure drift, "
+                         "soft highlight roll-off")
+_COLOUR_PALETTE = ("low-saturation palette, warm highlights and cool shadows, "
+                   "skin tones kept natural, one accent colour only")
+_QUALITY_LINE = ("high-resolution capture, 24 fps motion cadence, fine film grain, "
+                 "clean highlight roll-off, no plastic CGI sheen")
+_GUARDRAILS = ("original characters only, no logos, no readable text anywhere "
+               "(signs and screens stay blurred shapes of color)")
 
-def _beats(duration: int, pack: tuple[str, str, str, str], idea: str) -> list[str]:
-    _, flaws, mid, ending = pack
+
+def _beat_ranges(duration: int) -> list[tuple[int, int]]:
     a = max(1, round(duration * 0.3))
     b = max(a + 1, round(duration * 0.7))
+    return [(0, a), (a, b), (b, duration)]
+
+
+def _beats(duration: int, pack: tuple[str, str, str, str, str], idea: str) -> list[str]:
+    _, flaws, mid, ending, _ = pack
+    (s0, e0), (s1, e1), (s2, e2) = _beat_ranges(duration)
+    # Non-final beats end on an action cut point (v1.1, from real
+    # production practice): the action is cut at 50%, mid-movement,
+    # and the next beat opens from a different viewpoint and completes
+    # it — the join reads as one continuous motion. Only the final
+    # beat resolves and freezes.
     return [
-        f"0-{a}s: {idea} — establish the scene and the character in one clear image; "
-        f"small true details visible: {flaws}.",
-        f"{a}-{b}s: {mid}; the physical world reacts (fabric, water, dust, light) in believable ways.",
-        f"{b}-{duration}s: the action resolves and settles. Ending: no dialogue, "
-        f"no explosion, no light burst — {ending}.",
+        f"{s0}-{e0}s: {idea} — establish the scene and the character in one clear image; "
+        f"small true details visible: {flaws}. "
+        "Cut point: the establishing action is cut at 50%, mid-movement — "
+        "the next beat opens from a different viewpoint and completes the action.",
+        f"{s1}-{e1}s: Start state: continuous — the establishing action resumes at 50% "
+        "from a closer viewpoint, same posture, same momentum, same breath. "
+        f"{mid}; the physical world reacts (fabric, water, dust, light) in believable ways. "
+        "Cut point: the action is cut at 50%, mid-gesture — "
+        "the next beat opens from the answering viewpoint and completes it.",
+        f"{s2}-{e2}s: Start state: the action completes from the answering viewpoint, "
+        "then resolves and settles into its end state. Ending: no dialogue, "
+        f"no explosion, no light burst — {ending}; the camera holds on the final frame.",
     ]
+
+
+def _parts(idea: str, genre: str, duration: int, aspect: str,
+           camera: str, character: str | None) -> dict:
+    """All the pieces of a cinematic prompt, shared by the text and
+    JSON renderings so the two formats can never drift apart."""
+    pack = GENRE_PACKS.get(genre, DEFAULT_PACK)
+    tags, flaws, _, _, exclusions = pack
+    if character:
+        who = (f"@C01 identity lock — {character}; the same face must survive head turns, "
+               "looking down, speaking and a hand passing near the face; "
+               "restate @C01 in every beat")
+    else:
+        who = ("the character described in the idea, with natural skin texture, "
+               "visible pores, and lived-in clothing")
+    return {
+        "idea": idea,
+        "genre": genre if genre in GENRE_PACKS else "epic",
+        "duration": duration,
+        "aspect": aspect,
+        "frame": "Widescreen 16:9" if aspect == "16:9" else "Vertical 9:16",
+        "tags": tags,
+        "who": who,
+        "flaws": flaws,
+        "scene": ("The environment is specific and physical — surfaces, weather "
+                  "and light behave realistically."),
+        "camera_anchor": CAMERAS.get(camera, CAMERAS["imax"]),
+        "camera_name": camera if camera in CAMERAS else "imax",
+        "grade": ("Low-saturation cinematic grade, fine film grain, "
+                  "motivated practical lighting."),
+        "colour_palette": _COLOUR_PALETTE,
+        "camera_motion": ("one single continuous shot, handheld — extremely subtle, "
+                          "breath-like camera float throughout; one slow move only, "
+                          "no fast pans"),
+        "camera_imperfections": _CAMERA_IMPERFECTIONS,
+        "beats": _beats(duration, pack, idea),
+        "beat_ranges": [f"{s}-{e}s" for s, e in _beat_ranges(duration)],
+        "audio": "production audio only — the real sounds of the scene",
+        "exclusions": [x.strip() for x in exclusions.split(",") if x.strip()],
+        "quality": _QUALITY_LINE,
+        "guardrails": _GUARDRAILS,
+    }
 
 
 def build_cinematic_prompt(idea: str, genre: str = "epic", duration: int = 10,
                            aspect: str = "16:9", camera: str = "imax",
-                           character: str | None = None) -> str:
-    pack = GENRE_PACKS.get(genre, DEFAULT_PACK)
-    tags, flaws, _, _ = pack
-    who = character or "the character described in the idea, with natural skin texture, visible pores, and lived-in clothing"
+                           character: str | None = None,
+                           shot: int | None = None) -> str:
+    p = _parts(idea, genre, duration, aspect, camera, character)
+    if shot is not None:
+        if not 1 <= shot <= len(p["beats"]):
+            raise ValueError(f"shot must be between 1 and {len(p['beats'])}, got {shot}")
+        lines = [
+            f"{p['frame']} cinematic — single shot {shot} of {len(p['beats'])}.",
+            f"Core theme: {p['tags']}.",
+            f"Character & scene: {p['who']}. Imperfections kept, not airbrushed: {p['flaws']}. "
+            f"{p['scene']}",
+            f"Atmosphere & quality: {p['camera_anchor']}. {p['grade']}",
+            f"Colour palette: {p['colour_palette']}.",
+            f"Camera rules: {p['camera_motion']}. "
+            f"Camera imperfections kept in, not polished out: {p['camera_imperfections']}.",
+            f"Shot {shot} ({p['beat_ranges'][shot - 1]}): {p['beats'][shot - 1].split(': ', 1)[1]}",
+            f"Audio: {p['audio']}. No score, no dialogue unless scripted.",
+            "Subtitles & language: no burned-in subtitles, no on-screen text; "
+            "spoken lines, if any, in the scene's natural language.",
+            f"Style exclusions: {', '.join(p['exclusions'])}.",
+            f"Quality: {p['quality']}.",
+            f"Constraints: one single generation, {duration} seconds, {aspect} frame; "
+            "no cuts inside the shot.",
+            f"Guardrails: {p['guardrails']}.",
+        ]
+        return "\n".join(lines)
     lines = [
-        f"{'Widescreen 16:9' if aspect == '16:9' else 'Vertical 9:16'} cinematic.",
-        f"Core theme: {tags}.",
-        f"Character & scene: {who}. Imperfections kept, not airbrushed: {flaws}. "
-        "The environment is specific and physical — surfaces, weather and light behave realistically.",
-        f"Atmosphere & quality: {CAMERAS.get(camera, CAMERAS['imax'])}. "
-        "Low-saturation cinematic grade, fine film grain, motivated practical lighting.",
-        "Camera rules: one single continuous shot, handheld — extremely subtle, "
-        "breath-like camera float throughout; one slow move only, no fast pans.",
+        f"{p['frame']} cinematic.",
+        f"Core theme: {p['tags']}.",
+        f"Character & scene: {p['who']}. Imperfections kept, not airbrushed: {p['flaws']}. "
+        f"{p['scene']}",
+        f"Atmosphere & quality: {p['camera_anchor']}. {p['grade']}",
+        f"Colour palette: {p['colour_palette']}.",
+        f"Camera rules: {p['camera_motion']}. "
+        f"Camera imperfections kept in, not polished out: {p['camera_imperfections']}.",
         "Storyboard:",
-        *[f"  {beat}" for beat in _beats(duration, pack, idea)],
-        "Audio: production audio only — the real sounds of the scene. No score, no dialogue unless scripted.",
-        "Guardrails: original characters only, no logos, no readable text anywhere "
-        "(signs and screens stay blurred shapes of color).",
+        *[f"  {beat}" for beat in p["beats"]],
+        f"Audio: {p['audio']}. No score, no dialogue unless scripted.",
+        "Subtitles & language: no burned-in subtitles, no on-screen text; "
+        "spoken lines, if any, in the scene's natural language.",
+        f"Style exclusions: {', '.join(p['exclusions'])}.",
+        f"Quality: {p['quality']}.",
+        f"Constraints: one single generation, {duration} seconds, {aspect} frame; "
+        "no cuts inside a beat.",
+        f"Guardrails: {p['guardrails']}.",
     ]
     return "\n".join(lines)
+
+
+def build_cinematic_json(idea: str, genre: str = "epic", duration: int = 10,
+                         aspect: str = "16:9", camera: str = "imax",
+                         character: str | None = None,
+                         shot: int | None = None) -> dict:
+    """The same prompt as structured JSON: shot / subject / scene /
+    cinematography split into named keys, audio split into ambient /
+    tempo / vocal_style sub-keys, and `dialogue.subtitles` as an
+    explicit boolean — the shape Veo-style JSON workflows consume."""
+    p = _parts(idea, genre, duration, aspect, camera, character)
+    if shot is not None and not 1 <= shot <= len(p["beats"]):
+        raise ValueError(f"shot must be between 1 and {len(p['beats'])}, got {shot}")
+    timeline = [{"range": rng, "beat": beat.split(": ", 1)[1]}
+                for rng, beat in zip(p["beat_ranges"], p["beats"])]
+    if shot is not None:
+        timeline = [timeline[shot - 1]]
+    return {
+        "format": "promptforge.cinematic/1",
+        "idea": p["idea"],
+        "genre": p["genre"],
+        "duration_seconds": duration,
+        "aspect_ratio": aspect,
+        "shot": {
+            "composition": f"{p['frame']} frame, one clear establishing image per beat",
+            "camera": p["camera_anchor"],
+            "camera_motion": p["camera_motion"],
+        },
+        "subject": p["who"],
+        "scene": p["scene"],
+        "visual_details": {
+            "imperfections": p["flaws"],
+            "atmosphere": p["grade"],
+        },
+        "cinematography": {
+            "camera_anchor": p["camera_anchor"],
+            "camera_imperfections": p["camera_imperfections"],
+            "colour_palette": p["colour_palette"],
+        },
+        "timeline": timeline,
+        "audio": {
+            "mode": "production audio only",
+            "ambient": "the real sounds of the scene",
+            "score": "none",
+            "tempo": "natural, unscored timing",
+            "vocal_style": {
+                "delivery": "natural, unscripted",
+                "note": "no dialogue unless scripted in the idea",
+            },
+        },
+        "dialogue": {"lines": [], "subtitles": False},
+        "style_exclusions": p["exclusions"],
+        "quality": p["quality"],
+        "constraints": {
+            "takes": "one single continuous shot",
+            "duration_seconds": duration,
+            "aspect_ratio": aspect,
+        },
+        "guardrails": p["guardrails"],
+    }
 
 
 _CHECKS: list[tuple[str, re.Pattern]] = [
@@ -120,11 +288,85 @@ _CHECKS: list[tuple[str, re.Pattern]] = [
     ("audio rule", re.compile(r"production audio|no score|sound only", re.I)),
     ("no-readable-text guardrail", re.compile(r"no readable text|no logos|blurred.*text|no text", re.I)),
     ("aspect ratio declared", re.compile(r"16:9|9:16|widescreen|vertical", re.I)),
+    # v1.1 additions — structure checks, not just keyword presence:
+    ("camera imperfections kept (focus/exposure/grain)",
+     re.compile(r"focus breathing|autofocus|exposure (drift|shift|jump)|handheld judder|highlight roll-off|chromatic aberration|rolling shutter|sensor noise", re.I)),
+    ("style exclusions listed",
+     re.compile(r"style exclusions|excluded styles|not anime|not cartoon|not a? ?(video-game|game) render", re.I)),
+    ("action cut points stated (non-final beats)",
+     re.compile(r"cut (?:point|mid-action)[^.\n]{0,60}\d+\s*%|cut at \d+\s*%", re.I)),
+]
+
+_END_STATE_RE = re.compile(r"end state|ends on|final frame|holds on", re.I)
+_START_STATE_RE = re.compile(
+    r"start state|opens mid-action|resumes at \d+\s*%|continuous —|continuous from", re.I)
+
+
+def _end_state_chain_ok(text: str) -> bool:
+    """An end state alone is not continuity: the prompt must also
+    chain it — a start state that resumes the previous beat's end
+    state (same posture/motion/breath, new viewpoint). A beat that
+    restarts from a still, neutral pose is the 'reset' that makes
+    stitched clips feel lifeless."""
+    return bool(_END_STATE_RE.search(text)) and bool(_START_STATE_RE.search(text))
+
+_IMPERATIVE_NEGATIVE = re.compile(
+    r"don'?t\b|do not\b|never\s+(show|add|use|include|render|put)\b", re.I)
+_NAMED_NEGATIVE = re.compile(
+    r"guardrails:|negative:|style exclusions|no logos|no readable text|no watermark|no text", re.I)
+
+
+def _named_negatives_ok(text: str) -> bool:
+    """Negatives must name the elements they exclude ('no logos,
+    watermark, text artifacts'), not bark instructions at the model
+    ('don't show walls') — named lists survive model translation,
+    imperative sentences mostly get ignored or inverted."""
+    if _IMPERATIVE_NEGATIVE.search(text):
+        return False
+    return bool(_NAMED_NEGATIVE.search(text)) or len(re.findall(r"\bno\s+[a-z]", text)) >= 2
+
+
+def _flatten_json_text(text: str) -> str:
+    """lint accepts a JSON prompt (e.g. `cinematic --format json`
+    output): flatten every string value and check the joined text."""
+    try:
+        data = json.loads(text)
+    except (ValueError, TypeError):
+        return text
+    parts: list[str] = []
+
+    def walk(node: object) -> None:
+        if isinstance(node, str):
+            parts.append(node)
+        elif isinstance(node, dict):
+            for k, v in node.items():
+                parts.append(str(k).replace("_", " "))
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+
+    walk(data)
+    return "\n".join(parts)
+
+
+_FUNCTIONAL_CHECKS = [
+    ("negatives named as elements, not instructions", _named_negatives_ok),
+    ("explicit end state + chained start state", _end_state_chain_ok),
 ]
 
 
 def lint_prompt(text: str) -> dict:
+    if text.lstrip().startswith("{"):
+        text = _flatten_json_text(text)
     passed = [name for name, pat in _CHECKS if pat.search(text)]
     missing = [name for name, pat in _CHECKS if not pat.search(text)]
-    return {"score": len(passed), "max": len(_CHECKS),
+    for name, fn in _FUNCTIONAL_CHECKS:
+        (passed if fn(text) else missing).append(name)
+    total = len(_CHECKS) + len(_FUNCTIONAL_CHECKS)
+    # keep the report in checklist order regardless of the extra checks
+    order = [name for name, _ in _CHECKS] + [name for name, _ in _FUNCTIONAL_CHECKS]
+    passed.sort(key=order.index)
+    missing.sort(key=order.index)
+    return {"score": len(passed), "max": total,
             "passed": passed, "missing": missing}

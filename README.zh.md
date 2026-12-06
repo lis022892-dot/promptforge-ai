@@ -71,15 +71,17 @@ promptforge batch project.json -o out/ --cinematic
   - **平台预设**：`short` / `douyin` / `tiktok`（9:16）、`youtube` / `bilibili`（16:9）、`square`（1:1），各带制作说明
   - **10 个故事节拍**：Hook → Setup → Build → Turn → Escalation → Detail → Reaction → Payoff → Callback → Button
   - **导出**：Markdown、JSON、**SRT 字幕**、**CSV 分镜表**
-- 🧍 **角色定妆表** —— AI 视频最大的痛点是角色跨镜头串样。生成一次锁定提示词，外加 6 张转面图和 6 张表情图提示词，贴进每个镜头。
-- 🛡️ **Agent Skill 体检** —— 校验 `SKILL.md` 结构，扫描硬编码密钥（OpenAI / GitHub / AWS / Google / Slack / JWT / 私钥）、危险命令、管道执行远程脚本、动态代码执行和提示词注入话术。输出 **0–100 安全分 + A–F 评级**，以及供 GitHub 代码扫描用的 **SARIF** 格式。**只读，绝不执行被检的技能。**
-- 🎥 **五段式电影感提示词** —— `promptforge cinematic "想法"` 按一线 AI 短片创作者的五段结构写可直接投喂模型（Sora / Veo / Kling / Seedance / Runway）的提示词：核心主题标签 → 带刻意瑕疵的人物与场景 → 真实相机/镜头锚定 → 呼吸感手持规则 → 逐秒分镜与留白结尾。15 个题材包和 4 张相机锚定卡都是数据文件（`src/promptforge/data/genres/`、`src/promptforge/data/cameras/`）。**`promptforge lint-prompt`** 按同一张 10 项清单给任意提示词打分——朴素提示词通常 0–3/10，生成的提示词自检 10/10。
-- 🔧 **提示词自动修复** —— `promptforge fix-prompt` 用同一套五段式机器重写朴素提示词，并打印修复前后的真实分数（自带示例：**0/10 → 10/10**）。
+  - **素材编号（v1.1）**：每块分镜统一编号——`C01` 角色、`S01` 场景、`P01` 道具——每拍标注它用到的编号
+  - **动作连续性（v1.1）**：每拍带**动作切点**（动作名、50% 进度、下一拍视角、续接点）和**首尾状态链**——第 n+1 拍的 `start_state` 与第 n 拍的 `end_state` 逐字相同（姿态、运动方向/速度、视线、呼吸/衣物动态），30 秒处接的是第 29 秒的动作，而不是每段从静止雕像重新开始；`batch` 跨段自动传递
+- 🧍 **角色定妆表** —— AI 视频最大的痛点是角色跨镜头串样。生成一次锁定提示词，外加 6 张转面图和 6 张表情图提示词，贴进每个镜头。**v1.1**：锁定升级为三段式**身份锁**（@C01 令牌 + 逐项继承清单 + 禁继承清单 + 跨镜头条款），并带**动作签名**——这个角色独有的动法（重心高低、发力顺序、速度曲线、惯用侧、呼吸模式、收势习惯），锁的不只是脸，还有动作本身。
+- 🛡️ **Agent Skill 体检** —— 校验 `SKILL.md` 结构，扫描硬编码密钥（OpenAI / GitHub / AWS / Google / Slack / JWT / 私钥）、危险命令、管道执行远程脚本、动态代码执行和提示词注入话术。输出 **0–100 安全分 + A–F 评级**，以及供 GitHub 代码扫描用的 **SARIF** 格式。**只读，绝不执行被检的技能。** `--full`（v1.1）把分数 + 问题 + 每条问题的具体修法合并成一个三合一输出。
+- 🎥 **五段式电影感提示词** —— `promptforge cinematic "想法"` 按一线 AI 短片创作者的五段结构写可直接投喂模型（Sora / Veo / Kling / Seedance / Runway）的提示词：核心主题标签 → 带刻意瑕疵的人物与场景 → 真实相机/镜头锚定 → 呼吸感手持规则 → 逐秒分镜与留白结尾。15 个题材包和 4 张相机锚定卡都是数据文件（`src/promptforge/data/genres/`、`src/promptforge/data/cameras/`）。**v1.1**：`--format json` 输出结构化分键 JSON（镜头/主体/场景/摄影分键，音频拆 ambient/tempo/vocal_style，`dialogue.subtitles: false` 显式布尔位），`--shot N` 只生成单个镜头，题材包带**风格排除清单**，非结尾拍以 **50% 动作切点**收尾并链式衔接 start state。**`promptforge lint-prompt`** 按同一张 15 项清单给任意提示词（文本或 JSON）打分——朴素提示词通常 0–3/15，生成的提示词自检 15/15。
+- 🔧 **提示词自动修复** —— `promptforge fix-prompt` 用同一套五段式机器重写朴素提示词，并打印修复前后的真实分数（自带示例：**0/15 → 15/15**）。
 - 🌐 **HTML 分镜预览** —— `promptforge preview "想法" -o plan.html` 把分镜渲染成**一个自包含 HTML 页面**：只有内联 CSS、无任何外部资源，离线可开、单文件可分享。也能渲染已有的分镜 JSON（`--from-json`）。
 - 🔌 **MCP 服务器** —— 6 个工具（`make_storyboard`、`storyboard_srt`、`make_character_sheet`、`check_skill`、`preview_storyboard`、`fix_prompt`），stdio JSON-RPC，任何 MCP 客户端可用。仓库自带符合官方注册表 schema 的 [`server.json`](server.json) 和分宿主安装指南（[docs/MCP.md](docs/MCP.md)）。
 - 🎯 **模型方言校验** —— `storyboard` / `cinematic` 加 `--model-target seedance|kling|veo|sora`，按目标模型**官方文档记录的限制**校验产物（时长、画幅、参考图数量、负面词字段位置等）。不合规只打印精确警告，绝不偷偷改写输出。方言表在 `src/promptforge/data/dialects/`。
-- 🧪 **回归评测** —— `promptforge eval` 跑 [`evals/cases.json`](evals/cases.json) 里的声明式用例集（31 条），报告通过率；有用例失败时退出码非零，CI 每次推送都跑，生成器改动不会悄悄让提示词质量退步。
-- 🗂️ **批量 / 项目模式** —— `promptforge batch project.json -o out/ --cinematic` 把清单（JSON 或 Markdown 列表）变成一文件夹分镜：每条 Markdown + JSON，可选电影感提示词，外加 `index.html` 浏览页和 `index.json` 汇总。坏条目会被记录并跳过；文件本身写坏了则整轮停下。
+- 🧪 **回归评测** —— `promptforge eval` 跑 [`evals/cases.json`](evals/cases.json) 里的声明式用例集（34 条），报告通过率；有用例失败时退出码非零，CI 每次推送都跑，生成器改动不会悄悄让提示词质量退步。
+- 🗂️ **批量 / 项目模式** —— `promptforge batch project.json -o out/ --cinematic` 把清单（JSON 或 Markdown 列表）变成一文件夹分镜：每条 Markdown + JSON，可选电影感提示词，外加 `index.html` 浏览页和 `index.json` 汇总。坏条目会被记录并跳过；文件本身写坏了则整轮停下。**v1.1**：段与段自动衔接——下一段的开场由上一段的切点与最终 end state 生成，状态链断了会自动补齐并记录。
 - ⚖️ **对比** —— `promptforge compare "想法"` 把本地分镜和电影感提示词并排展示（体量、体检分数、各自携带什么、何时用哪个）。全程离线。
 - 🧩 **本身也是一个 Agent Skill** —— [`skills/promptforge/SKILL.md`](skills/promptforge/SKILL.md) 加 `.claude-plugin/` 清单，可装进 Claude Code 等宿主；这个技能用自家体检器验过，**100/100（A 级）**。
 - 🤖 **多家大模型增强（可选）** —— `--provider grok|openai|claude|gemini|deepseek|openrouter|custom|auto`。默认关闭；没有 key 时自动回退本地生成。
