@@ -819,6 +819,141 @@
           "Chatterbox"
         ]
       }
+    },
+    {
+      "id": "narrative-spine-passes",
+      "kind": "narrative",
+      "idea": "a lone swordsman duels at dawn on a cliff",
+      "genre": "epic",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "score_min": 90,
+        "blocked": false,
+        "shape": "spine"
+      }
+    },
+    {
+      "id": "narrative-kishotenketsu-healing",
+      "kind": "narrative",
+      "idea": "a boy rides a bicycle carrying a girl along the sea at sunset",
+      "genre": "healing",
+      "seconds": 20,
+      "shots": 3,
+      "expect": {
+        "score_min": 90,
+        "blocked": false,
+        "shape": "kishotenketsu"
+      }
+    },
+    {
+      "id": "narrative-seg1-gap-open",
+      "kind": "narrative",
+      "idea": "a lone swordsman duels at dawn on a cliff",
+      "genre": "epic",
+      "seconds": 15,
+      "shots": 3,
+      "segment": "seg1",
+      "expect": {
+        "score_min": 90,
+        "blocked": false
+      }
+    },
+    {
+      "id": "narrative-seaside-counterexample",
+      "kind": "narrative",
+      "board": {
+        "title": "seaside ride (counterexample: pictures without change)",
+        "genre": "healing",
+        "total_seconds": 20,
+        "narrative": {
+          "story_sentence": "a boy rides a bicycle carrying a girl along the sea",
+          "shape": "kishotenketsu",
+          "value_name": "closeness",
+          "value_start": "0",
+          "want": "a pleasant ride along the sea",
+          "need": "",
+          "obstacle": "",
+          "reframe": "",
+          "stakes": "the ride ends",
+          "turn": "",
+          "opening_image": "a boy rides a bicycle carrying a girl along the sea",
+          "final_image": "a boy rides a bicycle carrying a girl along the sea",
+          "hook": {
+            "type": "visual",
+            "open_loop": "",
+            "close_beat": 3,
+            "first_frame_mid_action": false
+          },
+          "segment": "full",
+          "turn_done": false,
+          "setups": []
+        },
+        "shots": [
+          {
+            "index": 1,
+            "start": 0.0,
+            "end": 10.0,
+            "seconds": 10.0,
+            "beat_role": "setup",
+            "value_name": "closeness",
+            "value_before": "0",
+            "value_after": "0",
+            "causal_link": "and_then",
+            "info_gap": 0.0,
+            "open_question": "",
+            "setup_ref": "",
+            "payoff_ref": "",
+            "micro_reward": "",
+            "micro_reward_times": [],
+            "obstacle_intro": false
+          },
+          {
+            "index": 2,
+            "start": 10.0,
+            "end": 15.0,
+            "seconds": 5.0,
+            "beat_role": "attempt",
+            "value_name": "closeness",
+            "value_before": "0",
+            "value_after": "0",
+            "causal_link": "and_then",
+            "info_gap": 0.0,
+            "open_question": "",
+            "setup_ref": "",
+            "payoff_ref": "",
+            "micro_reward": "",
+            "micro_reward_times": [],
+            "obstacle_intro": false
+          },
+          {
+            "index": 3,
+            "start": 15.0,
+            "end": 20.0,
+            "seconds": 5.0,
+            "beat_role": "attempt",
+            "value_name": "closeness",
+            "value_before": "0",
+            "value_after": "0",
+            "causal_link": "and_then",
+            "info_gap": 0.0,
+            "open_question": "",
+            "setup_ref": "",
+            "payoff_ref": "",
+            "micro_reward": "",
+            "micro_reward_times": [],
+            "obstacle_intro": false
+          }
+        ]
+      },
+      "expect": {
+        "blocked": true,
+        "score_max": 60,
+        "error_rules_contains": [
+          "N3",
+          "N4"
+        ]
+      }
     }
   ],
   "description": "PromptForge regression evals. Run: promptforge eval (or promptforge eval --file evals/cases.json). Each case asserts score ranges, required phrases or warning triggers against the real generators; CI runs the suite on every push.",

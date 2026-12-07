@@ -313,6 +313,26 @@ sentences do the work) and a post note: capture clean, add grain
 Reference prompts to adapt from are mapped in
 [PROMPT-SOURCES.md](PROMPT-SOURCES.md).
 
+## 4h. Narrative check (does anything change?)
+
+Every storyboard carries a narrative beat layer (v1.7): a story
+spine (story sentence, shape, want/need/obstacle/stakes/turn,
+opening/final mirror, hook contract) and per-shot beat roles with
+value charges and causal links. Five deterministic rules score it:
+
+```bash
+promptforge narrative-check board.json        # md report; exit 1 when blocked
+promptforge narrative-check pkg/ --format json  # an auto package directory works too
+```
+
+N1 spine completeness · N2 single turn at 40–75% with a value flip ·
+N3 dead shots + opening/final mirror · N4 hook gate (open loop
+closed by a payoff, first micro-reward ≤3s) · N5 causality &
+payoff discipline (therefore+but ≥60%, no unearned rescues).
+Atmosphere/healing films take the kishotenketsu shape (a reframe
+instead of an obstacle). Boards built before v1.7 return a
+`no_narrative` verdict with guidance instead of crashing.
+
 ## 5. HTML preview pages
 
 ```bash

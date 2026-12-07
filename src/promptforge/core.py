@@ -214,12 +214,31 @@ class Shot:
     prop_action: str = ""
     # Dance choreography (v1.5, dance genre only): bar/phrase/accent.
     choreography: dict = None
+    # Narrative beat layer (v1.7): the shot's story job — role, McKee
+    # value charge, causal link, information gap, setup/payoff refs
+    # and micro-reward times. Defaults keep hand-built boards valid;
+    # make_storyboard fills them from narrative.build_narrative.
+    beat_role: str = ""
+    value_name: str = ""
+    value_before: str = "0"
+    value_after: str = "0"
+    causal_link: str = "and_then"
+    info_gap: float = 0.0
+    open_question: str = ""
+    setup_ref: str = ""
+    payoff_ref: str = ""
+    micro_reward: str = ""
+    micro_reward_times: list = None
+    obstacle_intro: bool = False
+    want_progress: float = 0.0
 
     def __post_init__(self):
         if self.restrictions is None:
             self.restrictions = shot_restrictions(self.beat, self.camera)
         if self.transition_in is None:
             self.transition_in = {"type": "hard_cut", "audio_offset_s": 0.0}
+        if self.micro_reward_times is None:
+            self.micro_reward_times = []
         if self.move_spec is None:
             self.move_spec = {"move": self.camera_move, "start": "", "end": "",
                               "speed": "", "invariant": "subject stays on its screen side; axis unchanged"}
@@ -1336,6 +1355,11 @@ def make_continuation(prev_board: dict, idea: str, total_seconds: int = 15,
         "dance": ({"style": prev_dance.get("style"),
                    "tempo": prev_dance.get("tempo")} if prev_dance else None),
         "dance_bars": int(prev_dance.get("bars", 0)) if prev_dance else 0,
+        # v1.7: the story state crosses the seam with the body state —
+        # segment 2 inherits the spine and closes the Gap seg1 opened.
+        "narrative": (dict(prev_board["narrative"])
+                      if prev_board.get("narrative") else None),
+        "prev_seconds": float(prev_board.get("total_seconds") or 0),
     }
     board = make_storyboard(idea, total_seconds=total_seconds, shots=shots,
                             platform=platform or prev_board.get("platform", "short"),
@@ -1425,7 +1449,8 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
                     force_sequence_text: str = "",
                     dance_style: str | None = None,
                     tempo: str | None = None,
-                    genre: str | None = None) -> dict:
+                    genre: str | None = None,
+                    narrative_segment: str = "full") -> dict:
     if not (5 <= total_seconds <= 600):
         raise ValueError("total_seconds must be between 5 and 600")
     if not (1 <= shots <= 10):
@@ -1447,6 +1472,21 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
     plat = PLATFORMS[platform]
     plan = BEAT_PLANS[shots]
     durations = _allocate_durations(plan, float(total_seconds), platform)
+    # Narrative beat layer (v1.7): built backwards — final_image and
+    # turn first, beats derived — then carried per shot and in the
+    # SNAP state chain. A continuation inherits the film's narrative
+    # and plays segment 2 (turn + payoff + final_image).
+    from .narrative import build_narrative as _build_narrative
+    _starts, _cursor = [], 0.0
+    for _d in durations:
+        _starts.append(round(_cursor, 1))
+        _cursor += _d
+    narrative, _narr_fields = _build_narrative(
+        idea, genre_name, subject, _seam_action(idea, plan[0][0], 0),
+        [p[0] for p in plan], _starts, durations, float(total_seconds),
+        segment=("seg2" if cont else narrative_segment),
+        inherited=(dict(cont["narrative"]) if cont.get("narrative") else None),
+        prev_seconds=float(cont.get("prev_seconds") or 0.0))
     # Asset numbering (v1.1, the C/S/P scheme the storyboard tools use):
     # one character, one scene, one signature prop per board, numbered
     # once and referenced by every shot, so a multi-segment project
@@ -1611,6 +1651,21 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
             start_state = dict(cont["start_state"])
         else:
             start_state = _opening_state() if i == 0 else dict(prev_end_state)
+        # SNAP chain carries the narrative state (v1.7): the value
+        # charge, want progress and open loop travel with posture and
+        # motion, so the next shot (or segment) inherits the story
+        # state bit-identically, exactly like the body state.
+        _nf = _narr_fields[i]
+        if "value_charge" not in start_state:
+            start_state["value_charge"] = _nf["value_before"]
+            start_state["want_progress"] = (
+                _narr_fields[i - 1]["want_progress"] if i else 0.0)
+            start_state["open_loop"] = (
+                (narrative.get("hook") or {}).get("open_loop", "")
+                if i == 0 else _narr_fields[i - 1]["open_question"])
+        end_state["value_charge"] = _nf["value_after"]
+        end_state["want_progress"] = _nf["want_progress"]
+        end_state["open_loop"] = _nf["open_question"]
         is_beauty = i == peak_index
         is_insert = beat == "Detail"
         is_reaction = beat == "Reaction"
@@ -1720,6 +1775,19 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
                 end_prop_state=dict(prop_states[i]["end"]),
                 prop_action=prop_states[i]["action"],
                 choreography=choreography,
+                beat_role=_nf["beat_role"],
+                value_name=_nf["value_name"],
+                value_before=_nf["value_before"],
+                value_after=_nf["value_after"],
+                causal_link=_nf["causal_link"],
+                info_gap=_nf["info_gap"],
+                open_question=_nf["open_question"],
+                setup_ref=_nf["setup_ref"],
+                payoff_ref=_nf["payoff_ref"],
+                micro_reward=_nf["micro_reward"],
+                micro_reward_times=list(_nf["micro_reward_times"]),
+                obstacle_intro=_nf["obstacle_intro"],
+                want_progress=_nf["want_progress"],
             )
         # asset_refs derives from the same rule the validator uses,
         # so generation and validation cannot drift (v1.5).
@@ -1743,6 +1811,13 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
             f"Next segment: open from {last_cut['next_viewpoint']}; {last_cut['resume_point']}. "
             "Extend from this frame, do not restart the scene."
         ),
+        "narrative": {
+            "value_charge": _narr_fields[-1]["value_after"],
+            "want_progress": _narr_fields[-1]["want_progress"],
+            "open_loop": _narr_fields[-1]["open_question"],
+            "turn_done": bool(narrative.get("turn_done")),
+            "segment": narrative.get("segment", "full"),
+        },
     }
     board = {
         "title": short_subject,
@@ -1767,6 +1842,7 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
             "use": "seam insurance (grammar T7): place between two shots that refuse to match",
         },
         "tail_frame": tail_frame,
+        "narrative": narrative,
         "shots": [asdict(s) for s in out],
     }
     if dance:
@@ -1843,6 +1919,33 @@ def to_markdown(board: dict) -> str:
         dn = board["dance"]
         lines.append(f"- Dance: {dn['style_label']} · {dn['tempo_feel']} · "
                      f"{dn['bars']} bars of eight, cuts on accents")
+    if board.get("narrative"):
+        nv = board["narrative"]
+        from .narrative import narrative_check as _ncheck
+        _rep = _ncheck(board)
+        lines += ["", "## Narrative (v1.7 beat layer)", "",
+                  f"- Story: {nv.get('story_sentence', '')}",
+                  f"- Shape: {nv.get('shape', '')} | segment: {nv.get('segment', 'full')} | "
+                  f"value: {nv.get('value_name', '')} | narrative score: "
+                  f"{_rep['score']}/100 ({_rep['verdict']})"
+                  + (" — BLOCKED" if _rep.get("blocked") else ""),
+                  f"- Want: {nv.get('want', '')}",
+                  f"- Need: {nv.get('need', '')}"]
+        if nv.get("shape") == "kishotenketsu":
+            lines.append(f"- Reframe: {nv.get('reframe', '')}")
+        else:
+            lines.append(f"- Obstacle: {nv.get('obstacle', '')}")
+        lines += [f"- Stakes: {nv.get('stakes', '')}",
+                  f"- Turn: {nv.get('turn', '')}",
+                  f"- Opening image: {nv.get('opening_image', '')}",
+                  f"- Final image: {nv.get('final_image', '')}"]
+        _hook = nv.get("hook") or {}
+        if _hook:
+            lines.append(f"- Hook: {_hook.get('type', '')}; open loop: "
+                         f"{_hook.get('open_loop', '')} (closes at shot "
+                         f"{_hook.get('close_beat', '?')})")
+        for _f in _rep.get("findings", []):
+            lines.append(f"- [{_f['rule']} · {_f['severity']}] {_f['message']}")
     lines += [
         "",
         "| # | Beat | Time | Camera |",
@@ -1863,6 +1966,14 @@ def to_markdown(board: dict) -> str:
              f"{' (insert)' if s.get('is_insert') else ''}"
              f"{' (reaction)' if s.get('is_reaction') else ''}"),
             f"- Snapshots: {s.get('start_snapshot_id', '?')} -> {s.get('end_snapshot_id', '?')}",
+            (f"- Narrative: role={s.get('beat_role', '')}; "
+             f"{s.get('value_name', '')} {s.get('value_before', '')}->"
+             f"{s.get('value_after', '')}; link={s.get('causal_link', '')}; "
+             f"gap={s.get('info_gap', '')}"
+             + (f"; setup={s['setup_ref']}" if s.get("setup_ref") else "")
+             + (f"; payoff={s['payoff_ref']}" if s.get("payoff_ref") else "")
+             + (f"; reward: {s['micro_reward']}" if s.get("micro_reward") else ""))
+            if s.get("beat_role") else "- Narrative: (none)",
             f"- Assets: {', '.join(s.get('asset_refs', []))}",
             f"- Prompt: `{s['visual_prompt']}`",
             f"- Negative: `{s['negative_prompt']}`",

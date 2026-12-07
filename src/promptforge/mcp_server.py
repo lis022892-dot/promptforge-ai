@@ -241,6 +241,17 @@ TOOLS = [
         },
     },
     {
+        "name": "narrative_check",
+        "description": "Run the N1-N5 narrative beat rules over a storyboard: spine completeness (want/need/obstacle/stakes/turn, pairwise distinct), single turn at 40-75% with a McKee value flip, dead-shot + opening/final mirror check, hook gate (mid-action open, open loop closed by a payoff, first micro-reward <=3s), causality & payoff discipline (therefore+but >=60%, orphan setups, unearned payoffs, obstacle by 25%, reward gaps <=6s). Returns a 0-100 score across four dimensions, findings with severities, metrics, and the stranger-retell sentence. Error findings block delivery. Boards without a narrative block return a no_narrative verdict with guidance. Returns JSON.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "board_json": {"type": "string", "description": "Storyboard JSON text (promptforge storyboard --format json output)"},
+                "board": {"type": "object", "description": "Storyboard JSON object (alternative to board_json)"},
+            },
+        },
+    },
+    {
         "name": "share_card",
         "description": "Generate a storyboard and return it as a 1200x630 share-card HTML page (poster layout: title, stats, proportional shot timeline, longest-shot spotlight; one self-contained file, screenshot it and post it).",
         "inputSchema": {
@@ -380,6 +391,12 @@ def handle(req: dict) -> dict | None:
                 if rel.startswith("shots/"):
                     parts += [f"\n--- {rel} ---\n", result["files"][rel]]
             text = "\n".join(parts)
+        elif name == "narrative_check":
+            from .narrative import narrative_check
+
+            board = args.get("board") or json.loads(args["board_json"])
+            text = json.dumps(narrative_check(board),
+                              ensure_ascii=False, indent=2)
         elif name == "share_card":
             from .sharecard import share_card_html
 

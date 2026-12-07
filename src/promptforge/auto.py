@@ -15,10 +15,14 @@ machine-checked production package instead of one prompt:
    discipline (calm faces; "laughing" in a prompt becomes a
    full-frame grin), and Tier-0 aesthetic sentences (light direction,
    colour relation, eye-trace first landing point),
-4. a lint -> repair loop per shot: lint_prompt scores the 18-item
+4. a narrative beat layer (v1.7): the board carries a story spine
+   (want/need/obstacle/stakes/turn, opening/final mirror, hook
+   contract) and per-shot roles with value charges; N1-N5 rules
+   score it 0-100 and Error findings block delivery in the MANIFEST;
+5. a lint -> repair loop per shot: lint_prompt scores the 18-item
    checklist; missing items get a targeted repair sentence; at most
    three rounds, and anything still short is reported, not hidden,
-5. the edit contract as data (edit-decisions.json): cut 0.3-0.5s
+6. the edit contract as data (edit-decisions.json): cut 0.3-0.5s
    after the action climax with 0.3s of tail residue, seam tiers,
    J/L sound bridges, two-pass loudness to -14 LUFS / -1.5 dBTP,
    and a grade chosen by genre mood (fresh genres stay neutral
@@ -448,6 +452,9 @@ def _shot_prompt(idea: str, genre: str, aspect: str, shot: dict,
             f"Start state: continuous from {shot['start_snapshot_id']}. "
             f"End state: holds on the final frame. "
             f"Cut point: cut at {shot['cut_point']['progress_pct']}% of the movement.")
+        from .narrative import narrative_prompt_line as _nline
+        if _nline(shot):
+            lines.append(_nline(shot))
         if dance and shot.get("choreography"):
             ch = shot["choreography"]
             lines.append(
@@ -490,6 +497,9 @@ def _shot_prompt(idea: str, genre: str, aspect: str, shot: dict,
             f"{shot['cut_point']['next_viewpoint']}; "
             f"{shot['cut_point']['resume_point']}.",
         ]
+        from .narrative import narrative_prompt_line as _nline
+        if _nline(shot):
+            lines.append(_nline(shot))
         if shot_prop_line:
             lines.append(shot_prop_line)
         if dance and shot.get("choreography"):
@@ -581,6 +591,8 @@ def _negative_text(genre: str) -> str:
 
 
 def _edit_decisions(board: dict, genre: str) -> dict:
+    from .narrative import narrative_check as _ncheck
+    _nrep = _ncheck(board)
     shots = board["shots"]
     seams = []
     for prev, nxt in zip(shots, shots[1:]):
@@ -647,6 +659,17 @@ def _edit_decisions(board: dict, genre: str) -> dict:
                       "shot left it (position/holder/condition); state "
                       "changes only inside a shot, on camera"),
         "dance": board.get("dance"),
+        "narrative": {
+            "shape": (board.get("narrative") or {}).get("shape"),
+            "segment": (board.get("narrative") or {}).get("segment"),
+            "story_sentence": (board.get("narrative") or {}).get("story_sentence"),
+            "score": _nrep["score"],
+            "verdict": _nrep["verdict"],
+            "blocked": _nrep["blocked"],
+            "dimensions": _nrep["dimensions"],
+            "findings": _nrep["findings"],
+            "retell": _nrep["retell"],
+        },
         "verification": [
             "PySceneDetect re-detects actual cuts vs this table (deviation <= 2 frames)",
             "seam loudness jump <= 1 LU in 1s windows; no silent gaps at seams",
@@ -768,6 +791,15 @@ def _qc_checklist(board: dict, genre: str, shot_reports: list[dict]) -> str:
         "9. skin check on close-ups (beauty genres): acne/blemish/rough "
         "grain = reshoot that shot",
         "",
+        "## Gate N — narrative acceptance (N1-N5, checked at build time)",
+        "",
+        "The finished film must retell as the story sentence in the "
+        "MANIFEST. Check the cut against it: the turn lands where "
+        "planned, the value visibly flips, every setup is paid, the "
+        "final frame re-reads the opening with new meaning. A cut "
+        "that is only pictures — no change a stranger can retell — "
+        "fails this gate however clean the frames are.",
+        "",
         "## Per-shot frame checklist (from the storyboard contract)",
         "",
         "```",
@@ -790,7 +822,8 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
                        force_sequence: str = "ground",
                        force_sequence_text: str = "",
                        dance_style: str | None = None,
-                       tempo: str | None = None) -> dict:
+                       tempo: str | None = None,
+                       narrative_segment: str = "full") -> dict:
     """Build the full production package for one idea.
 
     Returns {"files": {relative_path: content}, "manifest": {...},
@@ -827,7 +860,8 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
                                 force_sequence=force_sequence,
                                 force_sequence_text=force_sequence_text,
                                 dance_style=dance_style, tempo=tempo,
-                                genre=genre)
+                                genre=genre,
+                                narrative_segment=narrative_segment)
     board["genre"] = genre
     board["aspect_ratio"] = aspect
 
@@ -954,6 +988,8 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
         from .dialects import capability_card
         capability = capability_card(model)
 
+    from .narrative import narrative_check as _narrative_check
+    _nrep = _narrative_check(board)
     manifest = {
         "idea": idea,
         "genre": genre,
@@ -973,6 +1009,17 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
         },
         "dance": board.get("dance"),
         "continuation": bool(from_board),
+        "narrative": {
+            "shape": (board.get("narrative") or {}).get("shape"),
+            "segment": (board.get("narrative") or {}).get("segment"),
+            "story_sentence": (board.get("narrative") or {}).get("story_sentence"),
+            "score": _nrep["score"],
+            "verdict": _nrep["verdict"],
+            "blocked": _nrep["blocked"],
+            "dimensions": _nrep["dimensions"],
+            "findings": _nrep["findings"],
+            "retell": _nrep["retell"],
+        },
         "shot_reports": [
             {"shot": r["shot"], "beat": r["beat"],
              "generation_seconds": r["generation_seconds"],
@@ -1020,6 +1067,9 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
         "Lint: " + ", ".join(
             f"shot {r['shot']} {r['lint']['score']}/{r['lint']['max']}"
             for r in shot_reports),
+        f"Narrative: {_nrep['score']}/100 ({_nrep['verdict']}, "
+        f"{manifest['narrative']['shape']}) — "
+        f"{manifest['narrative']['story_sentence']}",
         "Tier-0 aesthetic: " + ", ".join(
             f"shot {r['shot']} {r['aesthetic']['score']}/100"
             for r in shot_reports),
@@ -1036,6 +1086,11 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
         summary_lines.append(
             f"Dialect warnings for {model}: {len(dialect_warnings)} "
             "(listed in MANIFEST.md)")
+    if _nrep["blocked"]:
+        summary_lines.append(
+            "NARRATIVE BLOCKED — N1-N5 errors must be fixed before "
+            "generating (see MANIFEST.md Narrative section): "
+            + "; ".join(_nrep["top_fixes"]))
     summary_lines.append(
         "Next: generate each shots/shot-NN.txt, then run "
         "`promptforge qc storyboard.json` on the results.")
@@ -1167,6 +1222,19 @@ def _manifest_md(manifest: dict, files: dict[str, str]) -> str:
             f"| {r['vividness_score']}/{r['vividness_max']} |")
         if r["lint_missing"]:
             lines.append(f"| | still missing: {', '.join(r['lint_missing'])} | | | | |")
+    _nv = manifest.get("narrative") or {}
+    if _nv:
+        lines += ["", "## Narrative (N1-N5 beat layer)", "",
+                  f"- Story: {_nv.get('story_sentence')}",
+                  f"- Shape: {_nv.get('shape')} | segment: {_nv.get('segment')} | "
+                  f"score: **{_nv.get('score')}/100** ({_nv.get('verdict')})"
+                  + (" — **BLOCKED: fix the errors below before generating**"
+                     if _nv.get("blocked") else ""),
+                  "- Dimensions: " + ", ".join(
+                      f"{k} {v}/25" for k, v in (_nv.get("dimensions") or {}).items()),
+                  f"- Stranger retell: {_nv.get('retell')}"]
+        for _f in _nv.get("findings") or []:
+            lines.append(f"- [{_f['rule']} · {_f['severity']}] {_f['message']}")
     lines += [
         "",
         "## Smoothness contract",

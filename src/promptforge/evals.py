@@ -41,6 +41,10 @@ Kinds and their inputs:
 - ``auto``      — ``idea`` (+ model/seconds/aspect/genre); expect:
   genre, shots, lint_min_all (every shot at or above), grade_kelvin,
   files_min, contains/not_contains across the package text files.
+- ``narrative`` — ``idea`` (+ seconds/shots/genre/segment) builds a
+  board, or ``board`` (inline storyboard object) checks it directly;
+  expect: score_min/score_max, blocked, verdict, shape,
+  error_rules_contains (rules that must carry an Error finding).
 
 Everything runs locally and deterministically: no network, no API key.
 """
@@ -294,6 +298,34 @@ def _run_case(case: dict) -> list[str]:
         joined = "\n".join(result["files"][rel] for rel in sorted(result["files"])
                            if rel.endswith((".txt", ".md", ".json")))
         _check_text(failures, joined, expect)
+
+    elif kind == "narrative":
+        from .core import make_storyboard
+        from .narrative import narrative_check
+
+        if case.get("board") is not None:
+            board = case["board"]
+        else:
+            board = make_storyboard(
+                case["idea"], case.get("seconds", 25),
+                case.get("shots", 5), case.get("platform", "short"),
+                genre=case.get("genre"),
+                narrative_segment=case.get("segment", "full"))
+        r = narrative_check(board)
+        if "score_min" in expect and (r["score"] is None or r["score"] < expect["score_min"]):
+            failures.append(f"narrative score {r['score']} < expected min {expect['score_min']}")
+        if "score_max" in expect and (r["score"] is None or r["score"] > expect["score_max"]):
+            failures.append(f"narrative score {r['score']} > expected max {expect['score_max']}")
+        if "blocked" in expect and r["blocked"] != expect["blocked"]:
+            failures.append(f"narrative blocked {r['blocked']} != expected {expect['blocked']}")
+        if "verdict" in expect and r["verdict"] != expect["verdict"]:
+            failures.append(f"narrative verdict {r['verdict']!r} != expected {expect['verdict']!r}")
+        if "shape" in expect and r.get("shape") != expect["shape"]:
+            failures.append(f"narrative shape {r.get('shape')!r} != expected {expect['shape']!r}")
+        error_rules = {f["rule"] for f in r["findings"] if f["severity"] == "error"}
+        for rule in expect.get("error_rules_contains", []):
+            if rule not in error_rules:
+                failures.append(f"expected narrative rule {rule} to carry an Error, errors: {sorted(error_rules)}")
 
     else:
         failures.append(f"unknown case kind {kind!r}")

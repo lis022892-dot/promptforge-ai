@@ -1,5 +1,50 @@
 # Changelog
 
+## 1.7.0 — 2026-12-07
+
+Narrative beat layer (strengthening research round, direction 2 —
+the "only pictures, no change" root cause gets a tool):
+
+- Every storyboard carries a `narrative` block: one retellable
+  story sentence (≤60 units), a shape chosen by material and
+  duration (spine / story_circle / kishotenketsu for atmosphere &
+  healing films / single_reversal), want / need / obstacle (or
+  reframe) / stakes / turn, an opening/final image mirror pair,
+  and a hook contract (type, open loop, close beat, mid-action
+  first frame). Generation works backwards — final image and turn
+  are fixed first, beats derived from them.
+- Per-shot narrative fields: `beat_role` (hook/setup/want/attempt/
+  obstacle/turn/payoff/final_image), McKee value charge
+  (`value_name` + `value_before/after` in +|-|0), `causal_link`
+  (therefore/but/and_then), `info_gap` + `open_question`,
+  `setup_ref`/`payoff_ref`, `micro_reward` + reward times. Shot
+  prompts carry one narrative line so the model shoots the beat,
+  not just the picture.
+- Five deterministic rules, scored 0–100 over four dimensions next
+  to the 18-item prompt lint: **N1** spine completeness (fields
+  non-empty, pairwise similarity <0.8), **N2** single turn at
+  40–75% with a value flip, **N3** dead-shot check (≥2 blocks;
+  opening/final mirror must share a subject word and flip),
+  **N4** hook gate (open loop closed by a payoff, first
+  micro-reward ≤3s), **N5** causality & payoff discipline
+  (therefore+but ≥60%, orphan setups warn, unearned payoffs block,
+  obstacle by 25%, reward gaps ≤6s). Error findings block auto
+  delivery (MANIFEST + summary flag them; the package still
+  writes so the plan can be fixed, not lost).
+- Two-segment 15 s standard split at the Gap: seg1 =
+  setup+want+obstacle+attempt ending on the expectation failing,
+  seg2 = turn+payoff+final_image. Continuations inherit the spine
+  and the planted setups, so segment 2's payoff is earned.
+- The SNAP state chain carries `value_charge`, `want_progress`
+  and `open_loop` alongside posture/motion — the story state
+  crosses seams bit-identically with the body state.
+- New surfaces: CLI `promptforge narrative-check <board.json|pkg/>`
+  (exit 1 when blocked), MCP `narrative_check`, eval kind
+  `narrative` (4 cases incl. the seaside "pictures without change"
+  counterexample, caught by N3/N4). Pre-v1.7 boards return a
+  `no_narrative` verdict with guidance instead of crashing.
+- 390 tests, eval 58/58.
+
 ## 1.6.3 — 2026-12-07
 
 zahT3《China》learning round (studied the open-source replication of a

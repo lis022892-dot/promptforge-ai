@@ -124,6 +124,7 @@ mcp-publisher publish        # reads ./server.json
 | `preview_storyboard` | `idea`, optional `total_seconds`, `shots`, `platform`, `provider`, `model` | The storyboard as one self-contained HTML preview page (v0.6) |
 | `fix_prompt` | `prompt`, optional `genre`, `duration`, `aspect`, `camera` | Before/after lint scores plus the rebuilt five-stage cinematic prompt (v0.6) |
 | `qc_storyboard` | `board_json`, optional `observations_json` | Per-shot snapshot frame-QC checklist, or the scored four-level verdict (ready / post_fix / regenerate_segment / reject) when observations are given (v1.3) |
+| `narrative_check` | `board_json` or `board` | N1–N5 narrative beat rules over a storyboard: spine completeness, single turn at 40–75% with a value flip, dead-shot + opening/final mirror check, hook gate, causality & payoff discipline — 0–100 score over four dimensions, findings with severities, metrics, stranger-retell sentence (v1.7) |
 | `make_subtitles` | `transcript_json`, optional `format` (`srt`/`json`), `max_chars`, `max_seconds`, `speaker_labels` | Regrouped subtitle cues from WhisperX/Whisper word timings (v1.3) |
 | `make_shot_card` | `idea`, optional `genre`, `character`, `defects` (2–3 of light/lens/medium/focus/air), `action`, `dialogue`, `aspect`, `format` (`text`/`json`) | Compositor shot-card prompt: character lock → light list → imperfection list → blocking (v1.3) |
 | `share_card` | `idea`, optional `total_seconds`, `shots`, `platform`, `provider`, `model` | The storyboard as a 1200×630 share-card HTML page (v1.3) |

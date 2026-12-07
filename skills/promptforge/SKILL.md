@@ -3,7 +3,7 @@ name: promptforge
 description: Builds AI short-video storyboards, five-stage cinematic prompts, compositor shot-card prompts, character consistency sheets and HTML preview/share-card pages from one-line ideas, validates prompts against Seedance/Kling model limits, and safety-checks other Agent Skills before installation. Use when the user wants a video storyboard or shot list, a film-grade video prompt, a shot that must look photographed not rendered, a prompt scored or fixed, a character sheet, or a safety report on a skill folder.
 license: MIT
 metadata:
-  version: 1.6.3
+  version: 1.7.0
   homepage: https://github.com/lis022892-dot/promptforge-ai
 ---
 
@@ -26,6 +26,7 @@ from a checkout of the repository.
 | One polished prompt to paste into a video model | `promptforge cinematic "<idea>" --genre epic --camera imax --self-check` (add `--variant pov|talking-head`, `--dialogue "line"`, `--character "..."` as needed) |
 | A structured JSON prompt (Veo-style workflows) | `promptforge cinematic "<idea>" --format json` (add `--shot N` for a single shot only) |
 | A prompt checked / rescued | `promptforge lint-prompt <file>` / `promptforge fix-prompt "<naive prompt>"` |
+| A story checked before generating (does anything change?) | `promptforge narrative-check <board.json or package dir>` — N1–N5 narrative rules (spine, single turn + value flip, dead shots, hook gate, causality), 0–100 score; boards from `storyboard`/`auto` carry the narrative layer automatically, Error findings block delivery |
 | Storyboard vs cinematic, side by side | `promptforge compare "<idea>"` |
 | A character that must not drift between shots | `promptforge character "<name>" "<appearance>" "<outfit>"` |
 | A shareable storyboard page | `promptforge preview "<idea>" -o board.html` (add `--share-card` for the 1200×630 poster version) |

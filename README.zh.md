@@ -5,7 +5,7 @@
 **本地优先的 AI 视频工具箱：分镜生成器、角色定妆表、Agent Skill 安全体检、MCP 服务器——外加可选的多家大模型增强（Grok、OpenAI、Claude、Gemini、DeepSeek、OpenRouter，或任意 OpenAI 兼容接口）。**
 没有 API key 也能全程离线工作；填上任意一家厂商的 key，同一套分镜会被该厂商的模型增强。纯 Python 标准库，零依赖，两种模式都是。
 
-把一句话想法，变成能直接喂给 AI 视频工具的分镜表；把角色定妆锁死不串样；顺手还能给 Agent Skill 做带评分的安全体检。
+把一句话想法，变成能直接喂给 AI 视频工具的分镜表；把角色定妆锁死不串样；顺手还能给 Agent Skill 做带评分的安全体检。v1.7 起分镜自带叙事节拍层（故事脊柱+每镜节拍角色与价值翻转+N1–N5 五条规则 0–100 分），「只有画面没有变化」的片子在生成前就会被拦下。
 
 ![CI](https://github.com/lis022892-dot/promptforge-ai/actions/workflows/ci.yml/badge.svg)
 [![PyPI](https://img.shields.io/pypi/v/promptforge-video)](https://pypi.org/project/promptforge-video/)
@@ -51,10 +51,13 @@ promptforge character "Mooncurl" "cream-yellow lamb, two moon curls on head" "mi
 # 3) 给 Agent Skill 做安全体检（安装别人分享的技能之前先扫一遍）
 promptforge check-skill examples/demo-skill
 
-# 4) 以 MCP 服务器方式运行
+# 4) 叙事检查：五条确定性规则（N1–N5）给故事脊柱打分——转折位置、价值翻转、死镜、钩子门、因果回收
+promptforge narrative-check board.json
+
+# 5) 以 MCP 服务器方式运行
 promptforge mcp
 
-# 5) 可选：用大模型增强（需要对应厂商的 key，见下文）
+# 6) 可选：用大模型增强（需要对应厂商的 key，见下文）
 promptforge storyboard "a funny cat chef" --provider grok     # 或 openai / claude / gemini / …
 promptforge storyboard "a funny cat chef" --provider auto     # 用找到的第一个 key
 

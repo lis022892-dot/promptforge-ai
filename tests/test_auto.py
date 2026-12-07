@@ -251,7 +251,8 @@ def test_mcp_auto_package_tool():
     listed = handle({"method": "tools/list", "id": 1})
     names = [t["name"] for t in listed["result"]["tools"]]
     assert "auto_package" in names
-    assert len(names) == 15
+    assert "narrative_check" in names
+    assert len(names) == 16
     assert "direct_voice" in names
     assert "continue_storyboard" in names
     resp = handle({"method": "tools/call", "id": 2, "params": {

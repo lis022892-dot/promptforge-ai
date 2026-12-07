@@ -23,6 +23,8 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--seconds", type=int, default=25)
     s.add_argument("--shots", type=int, default=5)
     s.add_argument("--platform", choices=sorted(PLATFORMS), default="short")
+    s.add_argument("--segment", choices=["full", "seg1"], default="full",
+                   help="narrative segment role: full (complete arc) or seg1 (first half of a two-segment film — opens the Gap, turn/payoff deferred to the continuation)")
     s.add_argument("--format", choices=["md", "json", "srt", "csv"], default="md")
     s.add_argument("--provider", choices=["local", "grok", "openai", "claude", "gemini", "deepseek", "openrouter", "custom", "auto"], default="local",
                    help="local (default, offline), a provider name (grok/openai/claude/gemini/deepseek/openrouter/custom — enhance via that API, needs its *_API_KEY env var, falls back to local without one), or auto (first key found, priority grok > openai > claude > gemini > deepseek > openrouter > custom)")
@@ -150,6 +152,10 @@ def main(argv: list[str] | None = None) -> int:
     qc.add_argument("--case-card", default=None,
                     help="also write a dated experiment case card (prompt points, deviations, lessons slot) to this Markdown path")
 
+    nc = sub.add_parser("narrative-check", help="run the N1-N5 narrative beat rules over a storyboard JSON or an auto package directory: spine completeness, single turn at 40-75% with a value flip, dead shots + opening/final mirror, hook gate, causality & payoff discipline — scored 0-100 next to the 18-item prompt lint; exit 1 when blocked")
+    nc.add_argument("path", help="storyboard JSON file (promptforge storyboard ... --format json) or an auto package directory containing storyboard.json")
+    nc.add_argument("--format", choices=["md", "json"], default="md")
+
     st = sub.add_parser("subtitles", help="WhisperX / Whisper word-level JSON -> production subtitle cues (SRT or JSON), regrouped on speaker/sentence/silence breaks with reading-speed limits")
     st.add_argument("input", help="transcript JSON file (WhisperX output, Whisper word JSON, or segment JSON)")
     st.add_argument("--format", choices=["srt", "json"], default="srt")
@@ -172,6 +178,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="live (default): photoreal people, beauty from light and skin translucency; anime: cel shading, clean line art, two-tone hard shadows, anime eye highlights, flowing hair locks")
     au.add_argument("--out", default=None, help="output directory (default: ./promptforge-package)")
     au.add_argument("--from-board", default=None, help="continue from a previous segment's storyboard JSON (inherits state/SNAP/axis/assets)")
+    au.add_argument("--segment", choices=["full", "seg1"], default="full",
+                    help="narrative segment role: seg1 builds the first half of a two-segment film (Gap open at the tail); continue it later with --from-board")
     au.add_argument("--time-skip", action="store_true", help="with --from-board: time has passed between segments")
     au.add_argument("--character", default=None, help="character lock text for @C01 (default: the idea itself; continuations inherit the previous lock)")
     au.add_argument("--prop", default=None, help="signature prop label for @P01 (e.g. 'the red mug'); the prop gets a state chain: rest -> pick-up -> put-back")
@@ -355,7 +363,8 @@ def main(argv: list[str] | None = None) -> int:
                                         force_sequence=args.force_sequence,
                                         force_sequence_text=args.force_sequence_text,
                                         dance_style=args.dance_style,
-                                        tempo=args.tempo)
+                                        tempo=args.tempo,
+                                        narrative_segment=args.segment)
         except ValueError as exc:
             print(f"promptforge: {exc}", file=sys.stderr)
             return 2
@@ -524,7 +533,8 @@ def main(argv: list[str] | None = None) -> int:
             for notice in notices:  # stderr, so md/json/srt/csv on stdout stays clean
                 print(f"promptforge: {notice}", file=sys.stderr)
         else:
-            board = make_storyboard(args.idea, args.seconds, args.shots, args.platform)
+            board = make_storyboard(args.idea, args.seconds, args.shots, args.platform,
+                                        narrative_segment=args.segment)
         if args.model_target != "none":
             from .dialects import format_warnings, validate_board
 
@@ -649,6 +659,25 @@ def main(argv: list[str] | None = None) -> int:
             # ready and post_fix (fixable without regenerating) exit 0.
             return 0 if summary["verdict"] in ("ready", "post_fix") else 1
         return 1 if report["structural_problems"] else 0
+    if args.cmd == "narrative-check":
+        from .narrative import format_narrative_report, narrative_check
+        from .preview import load_board_json
+
+        target = Path(args.path)
+        if target.is_dir():
+            target = target / "storyboard.json"
+        try:
+            board = load_board_json(str(target))
+        except (OSError, ValueError, KeyError) as exc:
+            print(f"promptforge: cannot load storyboard from {target}: {exc}",
+                  file=sys.stderr)
+            return 2
+        report = narrative_check(board)
+        if args.format == "json":
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        else:
+            print(format_narrative_report(report), end="")
+        return 1 if report["verdict"] in ("blocked", "no_narrative") else 0
     if args.cmd == "subtitles":
         from .transcript import (cues_to_dict, cues_to_srt, parse_transcript_json,
                                  regroup_cues)
