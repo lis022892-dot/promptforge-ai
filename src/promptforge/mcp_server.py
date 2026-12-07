@@ -173,13 +173,20 @@ TOOLS = [
                 "aspect": {"type": "string", "default": "16:9", "enum": ["16:9", "9:16", "1:1", "2.39:1"]},
                 "genre": {"type": "string", "description": "Genre pack (default: auto-detected from the idea)"},
                 "style": {"type": "string", "default": "live", "enum": ["live", "anime"], "description": "live: photoreal people; anime: cel shading, clean line art, anime eye highlights"},
+                "character": {"type": "string", "description": "Character lock text for @C01 (default: the idea itself)"},
+                "prop": {"type": "string", "description": "Signature prop label for @P01; gets a state chain (rest -> pick-up -> put-back)"},
+                "prop_fixed": {"type": "boolean", "default": False, "description": "The prop never moves (one state for the whole film)"},
+                "force_sequence": {"type": "string", "default": "ground", "enum": ["ground", "wrist", "breath", "hips", "custom"], "description": "Where the character's power starts (wrist=swordsman, hips=dancer)"},
+                "force_sequence_text": {"type": "string", "description": "Custom force-sequence sentence (with force_sequence=custom)"},
+                "dance_style": {"type": "string", "enum": ["ballet", "classical", "kpop", "latin"], "description": "Dance genre style; choreography in bars of eight, cuts on musical accents"},
+                "tempo": {"type": "string", "enum": ["slow", "mid", "fast"], "description": "Dance tempo feel"},
             },
             "required": ["idea"],
         },
     },
     {
         "name": "continue_storyboard",
-        "description": "Continue a film from a previous storyboard (pass the board JSON from make_storyboard or a prior continuation): the next segment inherits the end state verbatim, continues SNAP numbering, keeps the axis/asset locks, and resumes the tail cut action from a new viewpoint. Returns the continuation board as markdown plus JSON, with cross-segment contract validation. Omit idea to get three continuation suggestions instead.",
+        "description": "Continue a film from a previous storyboard (pass the board JSON from make_storyboard or a prior continuation): the next segment inherits the end state verbatim, continues SNAP numbering, keeps the axis/asset locks, the character lock, the light list, the prop state chain, the action signature and (for dance) style/tempo/bar count, and resumes the tail cut action from a new viewpoint with the previous final frame as reference image. Returns the continuation board as markdown plus JSON, with cross-segment contract validation. Omit idea to get three continuation suggestions instead.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -299,7 +306,14 @@ def handle(req: dict) -> dict | None:
                 seconds=args.get("seconds", 30),
                 aspect=args.get("aspect", "16:9"),
                 genre=args.get("genre"),
-                style=args.get("style", "live"), write=False)
+                style=args.get("style", "live"), write=False,
+                character=args.get("character"),
+                prop=args.get("prop"),
+                prop_fixed=bool(args.get("prop_fixed", False)),
+                force_sequence=args.get("force_sequence", "ground"),
+                force_sequence_text=args.get("force_sequence_text", ""),
+                dance_style=args.get("dance_style"),
+                tempo=args.get("tempo"))
             parts = [result["summary"], "", result["files"]["MANIFEST.md"]]
             for rel in sorted(result["files"]):
                 if rel.startswith("shots/"):

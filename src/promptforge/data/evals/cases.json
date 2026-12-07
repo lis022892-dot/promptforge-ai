@@ -683,6 +683,119 @@
           "not anime,"
         ]
       }
+    },
+    {
+      "id": "storyboard-dance-accents",
+      "kind": "storyboard",
+      "idea": "a young woman in a flowing white skirt dances ballet-modern in soft window light",
+      "seconds": 30,
+      "shots": 3,
+      "platform": "youtube",
+      "expect": {
+        "genre": "dance",
+        "grammar_clean": true,
+        "contains": [
+          "Musical accent",
+          "Choreography: bar 1",
+          "Prop @P01"
+        ]
+      }
+    },
+    {
+      "id": "storyboard-fixed-mug",
+      "kind": "storyboard",
+      "idea": "two people talk at a table with a red mug between them",
+      "seconds": 15,
+      "shots": 3,
+      "platform": "youtube",
+      "prop": "the red mug",
+      "prop_fixed": true,
+      "expect": {
+        "grammar_clean": true,
+        "contains": [
+          "Prop lock @P01: the red mug",
+          "fixed"
+        ]
+      }
+    },
+    {
+      "id": "cinematic-dance-classical",
+      "kind": "cinematic",
+      "idea": "a dancer in a red silk costume performs with water sleeves",
+      "genre": "dance",
+      "dance_style": "classical",
+      "expect": {
+        "lint_min": 16,
+        "contains": [
+          "Classical Chinese dance",
+          "water sleeves",
+          "musical accent",
+          "no reversed feet",
+          "no acne"
+        ]
+      }
+    },
+    {
+      "id": "cinematic-wrist-force",
+      "kind": "cinematic",
+      "idea": "a swordsman draws his blade in the rain",
+      "genre": "epic",
+      "force_sequence": "wrist",
+      "expect": {
+        "lint_min": 16,
+        "contains": [
+          "wrist first"
+        ],
+        "not_contains": [
+          "ground first"
+        ]
+      }
+    },
+    {
+      "id": "auto-dance-kpop-kling",
+      "kind": "auto",
+      "idea": "a K-pop stage dance in a neon-lit studio, sharp isolations on every accent",
+      "model": "kling",
+      "expect": {
+        "genre": "dance",
+        "lint_min_all": 16,
+        "contains": [
+          "K-pop stage",
+          "musical accent",
+          "no reversed feet"
+        ]
+      }
+    },
+    {
+      "id": "auto-fixed-prop",
+      "kind": "auto",
+      "idea": "two people at a table, a red mug between them, eyelines carry the scene",
+      "prop": "the red mug",
+      "prop_fixed": true,
+      "expect": {
+        "lint_min_all": 16,
+        "vividness_min_all": 80,
+        "contains": [
+          "Prop lock @P01: the red mug",
+          "fixed at its anchor in every shot"
+        ]
+      }
+    },
+    {
+      "id": "auto-dance-latin",
+      "kind": "auto",
+      "idea": "a latin dancer spins in a ruffled skirt under warm stage light",
+      "dance_style": "latin",
+      "expect": {
+        "genre": "dance",
+        "lint_min_all": 16,
+        "vividness_min_all": 80,
+        "contains": [
+          "Latin",
+          "figure-eight",
+          "musical accent"
+        ]
+      }
     }
   ],
   "description": "PromptForge regression evals. Run: promptforge eval (or promptforge eval --file evals/cases.json). Each case asserts score ranges, required phrases or warning triggers against the real generators; CI runs the suite on every push.",

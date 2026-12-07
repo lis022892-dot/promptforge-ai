@@ -2,6 +2,7 @@
   "aspect_ratio": "16:9",
   "closeup_rule": "beauty close-up generated at close framing (85mm f/1.4), never a post crop",
   "closeup_shot": 2,
+  "dance": null,
   "format": "promptforge.edit-decisions/1",
   "genre": "travel",
   "grade": {
@@ -22,6 +23,12 @@
     "target_lufs": -14,
     "true_peak_dbtp": -1.5
   },
+  "prop_lock": {
+    "fixed": false,
+    "label": "the signature prop",
+    "prop": "P01"
+  },
+  "prop_rule": "the prop opens every shot exactly where the previous shot left it (position/holder/condition); state changes only inside a shot, on camera",
   "retakes": {
     "max_retries_per_segment": 3,
     "policy": "regenerate only failing segments",
@@ -30,50 +37,86 @@
   "seams": [
     {
       "action_cut_point": {
-        "action": "the hook action",
-        "next_viewpoint": "medium shot — the answering viewpoint",
-        "progress_pct": 50,
-        "resume_point": "the hook action resumes at 50% from the new viewpoint and completes there"
+        "action": "the pedalling motion, wheels turning",
+        "action_overlap_pct": 70,
+        "cut_before_velocity_peak_frames": 2,
+        "next_viewpoint": "medium close-up from -50 degrees — the answering viewpoint, same side of the axis",
+        "overlap_frames": 3,
+        "overlap_rule": "both segments contain the full action (60-80% shared phase); the cut takes the shared phase, no frame repeated or skipped",
+        "progress_pct": 40,
+        "prop_state": {
+          "condition": "untouched, exactly as placed",
+          "holder": "none — resting untouched",
+          "position": "its anchor spot in the scene, exactly where the hook beat placed it",
+          "prop": "P01"
+        },
+        "resume_point": "the pedalling motion, wheels turning resumes at 40% from the new viewpoint and completes there",
+        "size_jump": "impact"
       },
       "after_shot": 1,
-      "at_seconds": 10.0,
+      "at_seconds": 7.8,
       "before_shot": 2,
       "cut_rule": "cut 0.3-0.5s after the action climax; keep 0.3s of tail residue; asymmetric margins (out +0.5s, in +0.2s)",
       "motion_rule": "adjacent motion direction within 30 degrees; no reverse hard cuts",
       "seam": {
-        "default": "hard_cut",
-        "fallback": "dissolve 0.2-0.4s (max 0.5s) only to hide pose/light mismatch",
+        "cut_reason": "action_phase",
+        "fallback": "dissolve 0.2-0.4s (max 0.5s) only to hide pose/light mismatch, or insert the spare insert",
+        "planned": {
+          "audio_offset_s": 0.5,
+          "note": "next shot's sound arrives 0.5s before its picture; the unbroken audio bed hides the seam",
+          "type": "j_cut"
+        },
         "time_jump": "flash white/black 0.15-0.25s",
         "verify": "extract the transition midpoint frame"
       },
       "sound_bridge": {
-        "j_cut_seconds": "0.2-0.5 (next sound early; ambience prefers J)",
-        "l_cut_seconds": "0.3-1.0 (previous sound late; dialogue prefers L)",
-        "micro_fade_seconds": "0.05-0.1 on hard cuts"
+        "bed_rule": "the audio bed never cuts on the same frame as the picture",
+        "j_cut_seconds": "0.25-0.75 (next sound early; ambience prefers J)",
+        "l_cut_seconds": "0.5-3.0 (previous sound late; reactions and dialogue prefer L)",
+        "micro_fade_seconds": "0.05-0.1 on hard cuts",
+        "planned_offset_seconds": 0.5
       }
     },
     {
       "action_cut_point": {
-        "action": "the setup action",
-        "next_viewpoint": "close-up — the answering viewpoint",
-        "progress_pct": 50,
-        "resume_point": "the setup action resumes at 50% from the new viewpoint and completes there"
+        "action": "the pedalling motion, wheels turning",
+        "action_overlap_pct": 70,
+        "cut_before_velocity_peak_frames": 2,
+        "next_viewpoint": "close-up from +0 degrees — the answering viewpoint, same side of the axis",
+        "overlap_frames": 3,
+        "overlap_rule": "both segments contain the full action (60-80% shared phase); the cut takes the shared phase, no frame repeated or skipped",
+        "progress_pct": 35,
+        "prop_state": {
+          "condition": "held steady, same grip and facing as when lifted",
+          "holder": "C01",
+          "position": "in C01's hand, raised clear of its anchor",
+          "prop": "P01"
+        },
+        "resume_point": "the pedalling motion, wheels turning resumes at 35% from the new viewpoint and completes there",
+        "size_jump": "default"
       },
       "after_shot": 2,
-      "at_seconds": 20.0,
+      "at_seconds": 16.1,
       "before_shot": 3,
       "cut_rule": "cut 0.3-0.5s after the action climax; keep 0.3s of tail residue; asymmetric margins (out +0.5s, in +0.2s)",
       "motion_rule": "adjacent motion direction within 30 degrees; no reverse hard cuts",
       "seam": {
-        "default": "hard_cut",
-        "fallback": "dissolve 0.2-0.4s (max 0.5s) only to hide pose/light mismatch",
+        "cut_reason": "thought_completion",
+        "fallback": "dissolve 0.2-0.4s (max 0.5s) only to hide pose/light mismatch, or insert the spare insert",
+        "planned": {
+          "audio_offset_s": 0.5,
+          "note": "next shot's sound arrives 0.5s before its picture; the unbroken audio bed hides the seam",
+          "type": "j_cut"
+        },
         "time_jump": "flash white/black 0.15-0.25s",
         "verify": "extract the transition midpoint frame"
       },
       "sound_bridge": {
-        "j_cut_seconds": "0.2-0.5 (next sound early; ambience prefers J)",
-        "l_cut_seconds": "0.3-1.0 (previous sound late; dialogue prefers L)",
-        "micro_fade_seconds": "0.05-0.1 on hard cuts"
+        "bed_rule": "the audio bed never cuts on the same frame as the picture",
+        "j_cut_seconds": "0.25-0.75 (next sound early; ambience prefers J)",
+        "l_cut_seconds": "0.5-3.0 (previous sound late; reactions and dialogue prefer L)",
+        "micro_fade_seconds": "0.05-0.1 on hard cuts",
+        "planned_offset_seconds": 0.5
       }
     }
   ],
@@ -92,6 +135,7 @@
     "seam loudness jump <= 1 LU in 1s windows; no silent gaps at seams",
     "no black or frozen frames outside designed fades",
     "transition midpoint frames extracted and inspected",
-    "subtitles never split across a seam; re-time after any re-cut"
+    "subtitles never split across a seam; re-time after any re-cut",
+    "prop state matches across every seam (position/holder/condition); a fixed prop never moves"
   ]
 }

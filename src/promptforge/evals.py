@@ -109,7 +109,11 @@ def _run_case(case: dict) -> list[str]:
         out = build_cinematic_prompt(
             case["idea"], genre=case.get("genre", "epic"),
             duration=case.get("duration", 10), aspect=case.get("aspect", "16:9"),
-            camera=case.get("camera", "imax"), character=case.get("character"))
+            camera=case.get("camera", "imax"), character=case.get("character"),
+            prop=case.get("prop"), prop_fixed=case.get("prop_fixed", False),
+            force_sequence=case.get("force_sequence", "ground"),
+            force_sequence_text=case.get("force_sequence_text", ""),
+            dance_style=case.get("dance_style"), tempo=case.get("tempo"))
         r = lint_prompt(out)
         if "lint_min" in expect and r["score"] < expect["lint_min"]:
             failures.append(f"cinematic lint {r['score']} < expected min {expect['lint_min']}")
@@ -122,7 +126,16 @@ def _run_case(case: dict) -> list[str]:
         from .exporters import to_csv, to_srt
 
         board = make_storyboard(case["idea"], case.get("seconds", 25),
-                                case.get("shots", 5), case.get("platform", "short"))
+                                case.get("shots", 5), case.get("platform", "short"),
+                                character=case.get("character"),
+                                prop=case.get("prop"),
+                                prop_fixed=case.get("prop_fixed", False),
+                                force_sequence=case.get("force_sequence", "ground"),
+                                force_sequence_text=case.get("force_sequence_text", ""),
+                                dance_style=case.get("dance_style"),
+                                tempo=case.get("tempo"))
+        if expect.get("grammar_clean") and board["grammar"]["problems"]:
+            failures.append(f"grammar problems: {board['grammar']['problems']}")
         fmt = case.get("format", "md")
         text = {"md": to_markdown(board), "srt": to_srt(board),
                 "csv": to_csv(board)}.get(fmt)
@@ -251,7 +264,11 @@ def _run_case(case: dict) -> list[str]:
             case["idea"], model=case.get("model", "generic"),
             seconds=case.get("seconds", 30), aspect=case.get("aspect", "16:9"),
             genre=case.get("genre"), style=case.get("style", "live"),
-            write=False)
+            write=False, character=case.get("character"),
+            prop=case.get("prop"), prop_fixed=case.get("prop_fixed", False),
+            force_sequence=case.get("force_sequence", "ground"),
+            force_sequence_text=case.get("force_sequence_text", ""),
+            dance_style=case.get("dance_style"), tempo=case.get("tempo"))
         manifest = result["manifest"]
         if "genre" in expect and manifest["genre"] != expect["genre"]:
             failures.append(f"auto genre {manifest['genre']!r} != expected {expect['genre']!r}")

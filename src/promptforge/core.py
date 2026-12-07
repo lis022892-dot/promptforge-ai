@@ -104,6 +104,16 @@ GENRES: dict[str, dict] = {
         "camera": ["tracking sideline shot", "slow-motion action replay", "crowd reaction shot"],
         "music": "driving drums and crowd energy",
     },
+    "dance": {
+        "keys": ["dance", "dancing", "dancer", "ballet", "k-pop", "kpop",
+                 "latin dance", "latin", "choreography",
+                 "舞蹈", "跳舞", "芭蕾", "古典舞", "拉丁舞"],
+        "style": "soft stage light, shallow depth of field, clean backdrop",
+        "camera": ["slow orbit around the dancer",
+                   "low tracking shot gliding with the traveling steps",
+                   "push-in to beauty close-up on the musical accent"],
+        "music": "lyrical piano and strings",
+    },
 }
 DEFAULT_GENRE = {
     "style": "clean composition, consistent characters, soft window light",
@@ -196,6 +206,14 @@ class Shot:
     is_beauty_closeup: bool = False
     is_insert: bool = False
     is_reaction: bool = False
+    # Prop state chain (v1.5): the signature prop carries structured
+    # state (position / holder / condition) shot to shot, exactly like
+    # the character start/end state chain.
+    start_prop_state: dict = None
+    end_prop_state: dict = None
+    prop_action: str = ""
+    # Dance choreography (v1.5, dance genre only): bar/phrase/accent.
+    choreography: dict = None
 
     def __post_init__(self):
         if self.restrictions is None:
@@ -270,6 +288,419 @@ def validate_state_chain(board: dict) -> list[str]:
         if i and s.get("start_state") != shots[i - 1].get("end_state"):
             problems.append(f"shot {i + 1}: start_state does not equal "
                             f"shot {i} end_state — the motion chain is broken")
+    return problems
+
+
+# ---------------------------------------------------------------------------
+# Prop state chain (v1.5). Props carry structured state (position /
+# holder / condition) from shot to shot exactly like the character
+# start_state/end_state chain: shot N+1 opens with the prop
+# bit-identical to where shot N left it. A prop state may change only
+# inside a shot, through a declared on-screen prop action — never
+# across a cut. A fixed prop (the fixed-mug proof: one mug, three
+# shots, zero moves) holds one state for the whole film. Movable
+# props follow an action arc: hook rest -> turn pick-up -> payoff
+# put-back, so the prop's journey is planned, not improvised.
+# ---------------------------------------------------------------------------
+
+PROP_ANCHOR = "its anchor spot in the scene, exactly where the hook beat placed it"
+PROP_STATE_KEYS = ("prop", "position", "holder", "condition")
+
+
+def _prop_resting() -> dict:
+    return {"prop": "P01", "position": PROP_ANCHOR,
+            "holder": "none — resting untouched",
+            "condition": "untouched, exactly as placed"}
+
+
+def _prop_held() -> dict:
+    return {"prop": "P01",
+            "position": "in C01's hand, raised clear of its anchor",
+            "holder": "C01",
+            "condition": "held steady, same grip and facing as when lifted"}
+
+
+def _prop_settled() -> dict:
+    return {"prop": "P01", "position": PROP_ANCHOR,
+            "holder": "none — resting untouched",
+            "condition": "settled back at its anchor, untouched again"}
+
+
+def prop_arc(beat_names: list[str], fixed: bool = False,
+             cont_state: dict | None = None) -> list[dict]:
+    """Per-shot prop states for a beat plan. Returns one
+    {start, end, action} dict per beat; the chain is continuous by
+    construction (each start equals the previous end)."""
+    states = []
+    cur = dict(cont_state) if cont_state else _prop_resting()
+    for i, name in enumerate(beat_names):
+        start = dict(cur)
+        held = not str(start.get("holder", "")).startswith("none")
+        if fixed:
+            action = ("none — the prop stays exactly where it rests; "
+                      "the camera and the eyelines do the moving")
+            end = dict(start)
+        elif name == "Hook":
+            action = ("introduced at its anchor and left resting"
+                      if i == 0 and not cont_state
+                      else "none — already resting at its anchor from the previous segment")
+            end = dict(start)
+        elif name in ("Detail", "Turn", "Escalation", "Build"):
+            if not held:
+                action = "C01's hand closes on the prop and lifts it clear of its anchor"
+                end = _prop_held()
+            else:
+                action = "C01 turns the prop in the hand, grip unchanged"
+                end = {"prop": "P01", "position": _prop_held()["position"],
+                       "holder": "C01",
+                       "condition": "turned in the hand, same grip, facing the light"}
+        elif name in ("Payoff", "Button", "Callback"):
+            if held:
+                action = "the prop is set back down at its anchor and released"
+                end = _prop_settled()
+            else:
+                action = "none — the prop rests at its anchor while the moment lands around it"
+                end = dict(start)
+        else:
+            action = "none — the prop holds its state while the beat plays"
+            end = dict(start)
+        states.append({"start": start, "end": end, "action": action})
+        cur = end
+    return states
+
+
+def prop_lock_line(label: str, fixed: bool, states: list[dict], i: int) -> str:
+    """The per-shot prop lock sentence written into shot prompts."""
+    st = states[i]["start"]
+    if fixed:
+        return (f"Prop lock @P01: {label} — fixed at its anchor in every "
+                "shot, same position, same facing, untouched; hands stay "
+                "clear of it.")
+    if str(st.get("holder", "")).startswith("none"):
+        return (f"Prop lock @P01: {label} rests at its anchor, untouched, "
+                + ("exactly as placed in the opening frame."
+                   if i == 0 else
+                   "same position and facing as the previous shot."))
+    return (f"Prop lock @P01: {label} stays in C01's hand, same grip and "
+            "facing as the previous shot.")
+
+
+def film_prop_lock_line(label: str, fixed: bool, states: list[dict]) -> str:
+    """The film-level prop lock sentence for whole-film prompts."""
+    if fixed:
+        return prop_lock_line(label, True, states, 0)
+    return (f"Prop lock @P01: {label} — one prop, one anchor; its position "
+            "changes only inside a shot, on camera, and every shot opens "
+            "with the prop exactly where the previous shot left it.")
+
+
+def _prop_state_diff(a: dict | None, b: dict | None) -> list[str]:
+    if not a or not b:
+        return ["state"]
+    return [k for k in ("position", "holder", "condition") if a.get(k) != b.get(k)]
+
+
+def validate_prop_chain(board: dict) -> list[str]:
+    """The prop continuity contract: state changes only inside a shot
+    through a declared on-screen action; the cut contract carries the
+    chained state; a fixed prop never moves; no teleporting across
+    seams."""
+    problems: list[str] = []
+    shots = board.get("shots", [])
+    fixed = bool((board.get("prop_lock") or {}).get("fixed"))
+    for i, s in enumerate(shots):
+        start, end = s.get("start_prop_state"), s.get("end_prop_state")
+        if not start or not end:
+            continue
+        in_diff = _prop_state_diff(start, end)
+        action = s.get("prop_action") or ""
+        if in_diff and (not action or action.startswith("none")):
+            problems.append(
+                f"shot {i + 1}: prop state changes ({'/'.join(in_diff)}) "
+                "with no on-screen prop action — the change must be shown, "
+                "not implied")
+        cp_state = (s.get("cut_point") or {}).get("prop_state")
+        if cp_state is not None and cp_state != end:
+            problems.append(
+                f"shot {i + 1}: cut_point.prop_state disagrees with "
+                "end_prop_state — the cut contract must carry the chained state")
+        if fixed and shots and start != shots[0].get("start_prop_state"):
+            problems.append(
+                f"shot {i + 1}: fixed prop moved — a locked prop holds one "
+                "state for the whole film")
+        if i and shots[i - 1].get("end_prop_state"):
+            seam_diff = _prop_state_diff(shots[i - 1]["end_prop_state"], start)
+            if seam_diff:
+                problems.append(
+                    f"seam {i}->{i + 1}: prop state changes across the cut "
+                    f"({'/'.join(seam_diff)}) — a prop cannot teleport or "
+                    "change hands without an on-screen action")
+    return problems
+
+
+# ---------------------------------------------------------------------------
+# Dance choreography (v1.5). Dance is counted in bars of eight: every
+# shot carries a choreography phrase, bars advance one per shot, and
+# every cut lands exactly on its musical accent (the accent time is
+# the shot's end time, so the cut and the downbeat are one event).
+# The dance action signature leads with the hips, arms lagging the
+# torso, turns pivoting on the ball of the foot; costume motion is
+# written per style because fabric carries the motion between shots.
+# ---------------------------------------------------------------------------
+
+DANCE_STYLES: dict[str, dict] = {
+    "ballet": {
+        "label_en": "Ballet-modern", "label_zh": "优雅芭蕾现代舞",
+        "default_tempo": "slow",
+        "music": "lyrical piano and strings in 3/4",
+        "costume": "a flowing layered skirt over a fitted bodice; the skirt lifts on each turn and settles a fraction after the body, the hem tracing the arc of the leg",
+        "signature": {
+            "centre_of_gravity": "weight rides low through the hips; every shift travels hip-first and the upper body answers",
+            "force_sequence": "hips first: hips -> torso -> arms -> fingertips; the arms arrive a fraction after the torso and that lag is the line",
+            "speed_curve": "long glides between quick accents; turns gather slowly and resolve in one clean arrival",
+            "dominant_side": "the right leg leads the traveling steps; the left arm carries the long line",
+            "breath_pattern": "breath marks the phrase ends: the inhale gathers the body, the exhale releases the line",
+            "settle_habit": "each phrase settles into a held line for one full count before the next begins",
+        },
+        "phrases": [
+            "opening phrase: weight settles through the hips, arms unfold from the sternum into a long line, first slow turn on the ball of the foot",
+            "build phrase: traveling steps carry her across the frame, the skirt catching air, arms lagging the torso by half a beat",
+            "accent phrase: the turn resolves into a held line exactly on the downbeat, chin lifted, gaze steady",
+        ],
+    },
+    "classical": {
+        "label_en": "Classical Chinese dance", "label_zh": "中国古典舞",
+        "default_tempo": "slow",
+        "music": "guqin and soft strings, unhurried and spacious",
+        "costume": "a silk costume with long water sleeves; the sleeves trail in arcs behind every arm movement and settle like slow water",
+        "signature": {
+            "centre_of_gravity": "weight sinks through the waist; the torso spirals from the waist and the limbs follow the spiral",
+            "force_sequence": "waist first: waist -> torso -> shoulders -> sleeves; the sleeve tips arrive last and draw the curve",
+            "speed_curve": "movement gathers and releases like breath; stillness inside the motion, accents soft and round",
+            "dominant_side": "the left hand leads the sleeve work; the gaze follows the leading hand",
+            "breath_pattern": "breath leads every phrase: the inhale lifts the chest, the exhale pours the sleeves out",
+            "settle_habit": "each phrase settles into a curved held shape, sleeves still drifting for one count after the body stops",
+        },
+        "phrases": [
+            "opening phrase: the waist turns first, one water sleeve pours out in a long arc, gaze following the fingertips",
+            "build phrase: small gliding steps under a turning torso, both sleeves circling, the body spiraling through the waist",
+            "accent phrase: the sleeves settle into a held curve on the downbeat, chin lowered, one hand at the brow",
+        ],
+    },
+    "kpop": {
+        "label_en": "K-pop stage", "label_zh": "K-pop 舞台舞",
+        "default_tempo": "fast",
+        "music": "a driving pop stage track with a hard downbeat",
+        "costume": "a fitted stage outfit with fringe and sequin detail; fringe snaps on every accent and the sequins catch the light as she turns",
+        "signature": {
+            "centre_of_gravity": "weight stays springy through the knees; isolations stack chest over hips in clean layers",
+            "force_sequence": "hips first: hips -> chest -> shoulders -> arms; each layer hits its accent a fraction after the one below",
+            "speed_curve": "sharp hits on the accents, clean freezes between; no movement drifts off the beat",
+            "dominant_side": "the right shoulder leads the isolations; the head snaps last on every accent",
+            "breath_pattern": "breath stays short and controlled; the exhale lands with each hit",
+            "settle_habit": "each phrase locks into a freeze for one count, gaze straight into the lens",
+        },
+        "phrases": [
+            "opening phrase: chest isolations stack over the hips, arms slicing clean lines, hair swinging with the turns",
+            "build phrase: traveling steps with shoulder hits on every accent, a hair flip exactly on the downbeat",
+            "accent phrase: the final hit locks into a freeze on the downbeat, gaze into the lens, fringe still swinging",
+        ],
+    },
+    "latin": {
+        "label_en": "Latin", "label_zh": "拉丁舞",
+        "default_tempo": "mid",
+        "music": "Latin percussion and piano montuno, syncopated and warm",
+        "costume": "a ruffled skirt that flares wide on every spin and snaps back as the hips settle; the hem keeps the rhythm visible",
+        "signature": {
+            "centre_of_gravity": "weight rolls through the hips in a figure-eight; the ribcage answers a fraction behind",
+            "force_sequence": "hips first: hips -> ribs -> shoulders -> arms; the arms frame the hip work and arrive last",
+            "speed_curve": "staccato footwork under a rolling hip line; spins gather fast and stop dead on the accent",
+            "dominant_side": "the left hip leads the figure-eight; the right arm carries the frame",
+            "breath_pattern": "breath rides the syncopation: quick inhales on the off-beats, the exhale on the settle",
+            "settle_habit": "each phrase settles with the hips completing the figure-eight, skirt still flaring for one count",
+        },
+        "phrases": [
+            "opening phrase: the hips roll through a figure-eight, arms framing the line, one clean spin on the ball of the foot",
+            "build phrase: staccato traveling steps, the ruffled skirt flaring on each turn, head snapping to the new focus",
+            "accent phrase: the spin stops dead on the downbeat, hips settled, skirt snapping back into place",
+        ],
+    },
+}
+
+DANCE_TEMPOS: dict[str, dict] = {
+    "slow": {"label_en": "Slow / lyrical", "label_zh": "慢板抒情",
+             "feel": "a slow lyrical tempo, phrases breathing in long counts of eight"},
+    "mid": {"label_en": "Mid-tempo groove", "label_zh": "中速律动",
+            "feel": "a mid-tempo groove, one clear accent closing every bar of eight counts"},
+    "fast": {"label_en": "Fast / driving", "label_zh": "快板推进",
+             "feel": "a driving fast tempo, accents doubling up toward the final phrase"},
+}
+
+# Dance camera grammar: orbit establishes the full body, low tracking
+# carries the traveling steps, the accent push-in lands the beauty
+# close-up exactly on the downbeat.
+DANCE_MOVES = {
+    "Hook": "slow orbit around the dancer, already moving on frame one",
+    "Turn": "low tracking shot gliding beside the traveling steps",
+    "Payoff": "push-in to beauty close-up landing exactly on the musical accent",
+}
+
+DANCE_MECHANICS = ("Dance mechanics: turns pivot on the ball of the supporting "
+                   "foot, weight always travels over the standing leg, every "
+                   "arm line completes to the fingertips, hair and fabric "
+                   "lag the body by half a beat.")
+
+# Element-style mechanics guardrails (named elements, never imperative
+# sentences): complete limbs, five fingers, feet never reversed, no
+# floating — the failure modes dance generation actually produces.
+DANCE_GUARDRAILS = ("complete limbs with correct anatomy, feet pointing along "
+                    "the leg line, hands with five natural fingers, no extra "
+                    "limbs, no fused or missing fingers, no reversed feet, "
+                    "no floating above the floor")
+
+
+_DANCE_STYLE_CUES = [
+    ("kpop", ("k-pop", "kpop", "韩舞", "女团")),
+    ("latin", ("latin", "salsa", "rumba", "拉丁", "伦巴", "恰恰")),
+    ("classical", ("classical chinese", "water sleeve", "guqin", "hanfu",
+                   "古典舞", "水袖", "古琴", "汉服")),
+    ("ballet", ("ballet", "芭蕾")),
+]
+
+
+def detect_dance_style(idea: str) -> str | None:
+    """Style cue detection from the idea text (explicit style wins;
+    continuations inherit before this is consulted)."""
+    low = (idea or "").lower()
+    for style_id, cues in _DANCE_STYLE_CUES:
+        if any(cue in low for cue in cues):
+            return style_id
+    return None
+
+
+def resolve_dance(dance_style: str | None = None, tempo: str | None = None,
+                  cont: dict | None = None) -> dict:
+    """Resolve the dance identity for a segment. A continuation
+    inherits the previous segment's style, tempo and bar count
+    verbatim, like the character lock; a fresh segment takes the
+    requested style (default ballet-modern, the elegant default) and
+    its default tempo."""
+    cont_dance = (cont or {}).get("dance") or {}
+    style_id = cont_dance.get("style") or (
+        dance_style if dance_style in DANCE_STYLES else "ballet")
+    style = DANCE_STYLES[style_id]
+    tempo_id = cont_dance.get("tempo") or (
+        tempo if tempo in DANCE_TEMPOS else style["default_tempo"])
+    return {
+        "style": style_id,
+        "style_label": style["label_en"],
+        "style_label_zh": style["label_zh"],
+        "tempo": tempo_id,
+        "tempo_feel": DANCE_TEMPOS[tempo_id]["feel"],
+        "music": style["music"],
+        "costume": style["costume"],
+        "phrases": list(style["phrases"]),
+        "bar_offset": int((cont or {}).get("dance_bars", 0)),
+        "bars": 3,
+    }
+
+
+def dance_lines(dance: dict) -> list[str]:
+    """The dance identity lines written into prompts."""
+    return [
+        f"Dance: {dance['style_label']} — {dance['tempo_feel']}. "
+        "Choreography is counted in bars of eight; every cut lands on a "
+        "musical accent.",
+        f"Costume in motion: {dance['costume']}.",
+        DANCE_MECHANICS,
+    ]
+
+
+def validate_dance(board: dict) -> list[str]:
+    """The dance grammar contract: every shot carries a choreography
+    phrase, bars advance one per shot, every cut lands exactly on its
+    musical accent, and the peak shot's camera arrives with the
+    downbeat."""
+    problems: list[str] = []
+    if board.get("genre") != "dance" and not board.get("dance"):
+        return problems
+    shots = board.get("shots", [])
+    for i, s in enumerate(shots):
+        choreo = s.get("choreography") or {}
+        if not choreo.get("phrase"):
+            problems.append(f"shot {i + 1}: dance shot carries no choreography phrase")
+        acc = (s.get("cut_point") or {}).get("musical_accent")
+        if not acc:
+            problems.append(f"shot {i + 1}: dance cut carries no musical "
+                            "accent — dance cuts land on accents")
+        elif abs(acc.get("time_s", -1) - s.get("end", -2)) > 0.05:
+            problems.append(f"shot {i + 1}: cut misses the musical accent "
+                            f"(accent at {acc.get('time_s')}s, shot ends at "
+                            f"{s.get('end')}s)")
+        if i:
+            prev_choreo = shots[i - 1].get("choreography") or {}
+            if choreo.get("bar") is not None and prev_choreo.get("bar") is not None \
+                    and choreo["bar"] != prev_choreo["bar"] + 1:
+                problems.append(f"seam {i}->{i + 1}: choreography bars do not "
+                                f"advance by one ({prev_choreo['bar']} -> "
+                                f"{choreo['bar']})")
+    if shots:
+        peak = max(shots, key=lambda s: s.get("energy", 0))
+        if "accent" not in (peak.get("camera_move") or "").lower():
+            problems.append("dance peak shot camera does not land on the "
+                            "accent — the beauty close-up push-in must arrive "
+                            "with the downbeat")
+    return problems
+
+
+# ---------------------------------------------------------------------------
+# asset_refs consistency (v1.5). Every asset a shot names — in its
+# prompt, its state chain, its cut contract or its prop states — must
+# appear in asset_refs. The fixed-mug sample shipped shot 2 naming
+# P01 in its cut contract while asset_refs omitted it; this validator
+# exists so that bug class is caught mechanically, and generation
+# derives asset_refs from the same function so the two cannot drift.
+# ---------------------------------------------------------------------------
+
+def named_asset_ids(shot: dict) -> list[str]:
+    """Asset ids a shot names, by the shared generation/validation rule."""
+    import json as _json
+    text = (shot.get("visual_prompt") or "") + "\n" + _json.dumps({
+        "start_state": shot.get("start_state"),
+        "end_state": shot.get("end_state"),
+        "cut_point": shot.get("cut_point"),
+        "verb_task": shot.get("verb_task"),
+        "start_prop_state": shot.get("start_prop_state"),
+        "end_prop_state": shot.get("end_prop_state"),
+    }, ensure_ascii=False)
+    named = []
+    if re.search(r"\bC01\b", text) or re.search(
+            r"character", shot.get("visual_prompt") or "", re.I):
+        named.append("C01")
+    if re.search(r"\bS01\b", text) or re.search(
+            r"light list:|setting:", shot.get("visual_prompt") or "", re.I):
+        named.append("S01")
+    if re.search(r"\bP01\b", text) or shot.get("start_prop_state") \
+            or shot.get("end_prop_state"):
+        named.append("P01")
+    return named
+
+
+def validate_asset_refs(board: dict) -> list[str]:
+    """Missing references (named but not referenced) and unknown ids."""
+    problems: list[str] = []
+    known = [a.get("id") for a in board.get("assets", [])]
+    for i, s in enumerate(board.get("shots", [])):
+        refs = s.get("asset_refs") or []
+        for asset_id in named_asset_ids(s):
+            if asset_id not in refs:
+                problems.append(
+                    f"shot {i + 1}: asset_refs misses {asset_id} — the shot "
+                    "names it in its prompt/state but does not reference it")
+        for asset_id in refs:
+            if known and asset_id not in known:
+                problems.append(
+                    f"shot {i + 1}: asset_refs lists unknown asset {asset_id}")
     return problems
 
 
@@ -511,6 +942,7 @@ GENRE_SITUATIONS = {
     "documentary": "witness — the camera stays while reality unfolds",
     "food": "craft — hands make something worth tasting",
     "sports": "contest — effort meets resistance at full speed",
+    "dance": "one dancer, one piece of music, three phrases — the choreography is the story; every cut lands on an accent and the fabric carries the motion between shots",
     "general": "one clear dramatic situation — a subject, an action, a turn",
 }
 
@@ -755,12 +1187,13 @@ def validate_storyboard_grammar(board: dict) -> list[str]:
         if bands[i] == bands[i + 1] == bands[i + 2]:
             problems.append(f"shots {i + 1}-{i + 3}: three consecutive "
                             f"{SIZE_BANDS[bands[i]]} shots — vary the size or the scene stalls")
-    holders = [s.get("cut_point", {}).get("prop_state", {}).get("holder") for s in shots]
-    for i in range(1, len(holders)):
-        if holders[i] and holders[i - 1] and holders[i] != holders[i - 1] \
-                and not shots[i].get("is_insert"):
-            problems.append(f"seam {i}->{i + 1}: prop changes hands without an "
-                            "insert showing the handoff")
+    # Prop state chain, dance grammar and asset_refs consistency
+    # (v1.5): the prop opens every shot exactly where the previous
+    # shot left it; dance cuts land on accents; every named asset is
+    # referenced.
+    problems += validate_prop_chain(board)
+    problems += validate_dance(board)
+    problems += validate_asset_refs(board)
     for i, s in enumerate(shots):
         ov = s.get("cut_point", {}).get("action_overlap_pct")
         if ov is not None and not (60 <= ov <= 80):
@@ -835,6 +1268,9 @@ CONTINUATION_SUGGESTIONS = {
     "sports": ["the resistance finds its rhythm",
                "the turning point nobody saw coming",
                "the final effort, everything spent"],
+    "dance": ["a second phrase at a faster tempo, same costume, wider traveling steps",
+              "a close-up verse where hands and face carry the phrase",
+              "a final pose held as the music resolves, fabric settling slowly"],
     "general": ["the action finds its consequence",
                 "a second character changes the stakes",
                 "the quiet moment after the effort"],
@@ -849,7 +1285,8 @@ def continuation_suggestions(board: dict) -> list[str]:
 
 def make_continuation(prev_board: dict, idea: str, total_seconds: int = 15,
                       shots: int = 3, platform: str | None = None,
-                      time_skip: bool = False) -> dict:
+                      time_skip: bool = False,
+                      character: str | None = None) -> dict:
     """Build the next segment of a film from a previous board.
 
     Context connection, concretely: the new segment's first shot starts
@@ -866,6 +1303,15 @@ def make_continuation(prev_board: dict, idea: str, total_seconds: int = 15,
     tail_snap = tail.get("snapshot_id") or last.get("end_snapshot_id", "SNAP-00")
     offset = int(tail_snap[5:]) if tail_snap.startswith("SNAP-") and tail_snap[5:].isdigit() else len(prev_shots)
     segment_index = int(prev_board.get("continuity", {}).get("segment_index", 1)) + 1
+    # Character lock: the previous board's lock, or its C01 asset
+    # label (older boards name the character there), or its title —
+    # never empty, so a continuation cannot invent new people.
+    prev_c01 = next((a for a in prev_board.get("assets", [])
+                     if a.get("id") == "C01"), {})
+    character_lock = (prev_board.get("character_lock")
+                      or prev_c01.get("label")
+                      or prev_board.get("title", ""))
+    prev_dance = prev_board.get("dance") or {}
     cont = {
         "genre": prev_board.get("genre"),
         "assets": prev_board.get("assets"),
@@ -877,10 +1323,23 @@ def make_continuation(prev_board: dict, idea: str, total_seconds: int = 15,
         "from_tail_frame": tail.get("description", ""),
         "segment_index": segment_index,
         "time_skip": time_skip,
+        # v1.5 parity inheritances: identity, light, prop, movement,
+        # choreography — the full seam contract, not just posture.
+        "character_lock": character_lock,
+        "lights": prev_board.get("lights"),
+        "prop_state": (dict(last["end_prop_state"])
+                       if last.get("end_prop_state") else None),
+        "prop_lock": (dict(prev_board["prop_lock"])
+                      if prev_board.get("prop_lock") else None),
+        "action_signature": (dict(prev_board["action_signature"])
+                             if prev_board.get("action_signature") else None),
+        "dance": ({"style": prev_dance.get("style"),
+                   "tempo": prev_dance.get("tempo")} if prev_dance else None),
+        "dance_bars": int(prev_dance.get("bars", 0)) if prev_dance else 0,
     }
     board = make_storyboard(idea, total_seconds=total_seconds, shots=shots,
                             platform=platform or prev_board.get("platform", "short"),
-                            _continuation=cont)
+                            _continuation=cont, character=character)
     board["grammar"]["continuation_problems"] = validate_continuation(prev_board, board)
     return board
 
@@ -907,13 +1366,66 @@ def validate_continuation(prev_board: dict, board: dict) -> list[str]:
     assets = [a.get("id") for a in board.get("assets", [])]
     if prev_assets and assets != prev_assets:
         problems.append(f"segment seam: assets changed {prev_assets} -> {assets} — identity locks must carry over")
+    # v1.5 seam contract: identity, light, prop, movement and
+    # choreography carry over verbatim (fields checked only when the
+    # previous board carries them, so pre-v1.5 boards still continue).
+    prev_c01 = next((a for a in prev_board.get("assets", [])
+                     if a.get("id") == "C01"), {})
+    prev_lock = prev_board.get("character_lock") or prev_c01.get("label") or ""
+    if prev_lock and board.get("character_lock") != prev_lock:
+        problems.append("segment seam: character lock changed — the "
+                        "continuation would redesign the character")
+    time_skip = bool(board.get("continuity", {}).get("time_skip"))
+    prev_lights, lights = prev_board.get("lights"), board.get("lights")
+    if prev_lights and lights and not time_skip and lights != prev_lights:
+        problems.append("segment seam: light list changed without a "
+                        "declared time skip")
+    if prev_lights and lights and time_skip \
+            and lights.get("key") != prev_lights.get("key"):
+        problems.append("segment seam: time skip moved the key light — "
+                        "same world must keep its light direction")
+    prev_end_prop = prev_shots[-1].get("end_prop_state")
+    if prev_end_prop and shots[0].get("start_prop_state") \
+            and shots[0]["start_prop_state"] != prev_end_prop:
+        problems.append("segment seam: prop state teleports across the "
+                        "segment seam — the next segment must open with the "
+                        "prop exactly where the previous segment left it")
+    prev_prop_lock, prop_lock = prev_board.get("prop_lock"), board.get("prop_lock")
+    if prev_prop_lock and prop_lock and (
+            prop_lock.get("label") != prev_prop_lock.get("label")
+            or bool(prop_lock.get("fixed")) != bool(prev_prop_lock.get("fixed"))):
+        problems.append("segment seam: prop lock changed — the "
+                        "continuation would swap or unlock the prop")
+    if prev_board.get("action_signature") and board.get("action_signature") \
+            and board["action_signature"] != prev_board["action_signature"]:
+        problems.append("segment seam: action signature changed — the "
+                        "character would start moving like someone else")
+    prev_dance, dance = prev_board.get("dance"), board.get("dance")
+    if prev_dance and dance:
+        if dance.get("style") != prev_dance.get("style") \
+                or dance.get("tempo") != prev_dance.get("tempo"):
+            problems.append("segment seam: dance style/tempo changed — the "
+                            "continuation would switch choreography mid-song")
+        prev_bar = (prev_shots[-1].get("choreography") or {}).get("bar")
+        next_bar = (shots[0].get("choreography") or {}).get("bar")
+        if prev_bar and next_bar and next_bar != prev_bar + 1:
+            problems.append(f"segment seam: choreography bars break across "
+                            f"the seam ({prev_bar} -> {next_bar}) — the count "
+                            "must continue")
     problems += validate_snapshot_chain(board)
     problems += validate_state_chain(board)
     return problems
 
 
 def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform: str = "short",
-                    _continuation: dict | None = None) -> dict:
+                    _continuation: dict | None = None,
+                    character: str | None = None,
+                    prop: str | None = None, prop_fixed: bool = False,
+                    force_sequence: str = "ground",
+                    force_sequence_text: str = "",
+                    dance_style: str | None = None,
+                    tempo: str | None = None,
+                    genre: str | None = None) -> dict:
     if not (5 <= total_seconds <= 600):
         raise ValueError("total_seconds must be between 5 and 600")
     if not (1 <= shots <= 10):
@@ -923,6 +1435,9 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
     cont = _continuation or {}
     if cont.get("genre") in GENRES:
         genre_name = cont["genre"]
+        g = GENRES[genre_name]
+    elif genre in GENRES:
+        genre_name = genre
         g = GENRES[genre_name]
     else:
         genre_name, g = detect_genre(idea)
@@ -952,6 +1467,74 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
         "eyeline_rule": "C01 looks frame-right toward where the action leads; any answering subject looks frame-left (opposed glances)",
         "note": "a shot may only break this with a neutral on-axis reset (frontal close-up or detail insert)",
     }
+    # Character lock (v1.5 parity with the Studio continuation fix):
+    # concrete identity carried verbatim across segments. Segment 1
+    # locks the filled character, or the idea itself (it names the
+    # character); continuations inherit that lock word for word, so
+    # an empty character field can no longer invent new people in
+    # segment 2.
+    character_lock = (character or "").strip() or cont.get("character_lock") or subject
+    # Light list: the genre rig's lights, written into every shot.
+    # A continuation shoots in the previous segment's light verbatim;
+    # a declared time skip may move the setting, but the key
+    # direction and fill stay — same world, later hour.
+    from .shotcard import GENRE_RIGS as _RIGS
+    _rig = _RIGS.get(genre_name, _RIGS["epic"])
+    _fill = "no other fill light; anything not listed here does not light the scene"
+    lights = {"setting": _rig["setting"], "key": _rig["key"],
+              "points": list(_rig["points"]), "fill": _fill}
+    if cont.get("lights"):
+        prev_lights = cont["lights"]
+        if not cont.get("time_skip"):
+            lights = {"setting": prev_lights.get("setting", lights["setting"]),
+                      "key": prev_lights.get("key", lights["key"]),
+                      "points": list(prev_lights.get("points") or []),
+                      "fill": prev_lights.get("fill", _fill)}
+        else:
+            lights = {"setting": _rig["setting"] + " — the same world as the previous segment, time has passed",
+                      "key": prev_lights.get("key", lights["key"]),
+                      "points": list(prev_lights.get("points") or []),
+                      "fill": prev_lights.get("fill", _fill)}
+    # Dance identity: style + tempo + bar count, inherited verbatim
+    # by continuations.
+    dance = resolve_dance(dance_style or detect_dance_style(idea), tempo, cont) \
+        if genre_name == "dance" else None
+    # Action signature: how this character moves, pinned next to the
+    # face lock. Force sequence overridable per character; a fresh
+    # dance segment moves with the dance signature (hips-led, arms
+    # lagging) unless an explicit force choice overrides it; a
+    # continuation inherits the previous signature verbatim.
+    from .character import (make_action_signature, resolve_force_sequence,
+                            signature_with_force, signature_to_text)
+    if cont.get("action_signature"):
+        signature = dict(cont["action_signature"])
+    elif dance:
+        signature = make_action_signature(DANCE_STYLES[dance["style"]]["signature"])
+        if force_sequence == "custom" and force_sequence_text.strip():
+            signature["force_sequence"] = force_sequence_text.strip()
+        elif force_sequence not in ("ground", "", None):
+            signature["force_sequence"] = resolve_force_sequence(force_sequence)
+    else:
+        signature = signature_with_force(force_sequence, force_sequence_text)
+    # Prop lock: one signature prop with a structured state chain. A
+    # continuation inherits the previous segment's prop lock and its
+    # final prop state verbatim, exactly like the character lock.
+    cont_prop_lock = cont.get("prop_lock") or {}
+    prop_label = cont_prop_lock.get("label") or (prop or "").strip() or "the signature prop"
+    prop_is_fixed = bool(cont_prop_lock.get("fixed")) if cont_prop_lock else bool(prop_fixed)
+    prop_states = prop_arc([p[0] for p in plan], fixed=prop_is_fixed,
+                           cont_state=cont.get("prop_state"))
+    if prop_label != "the signature prop" and not cont.get("assets"):
+        assets[2] = {"id": "P01", "type": "prop", "label": prop_label}
+    from .cinematic import _BEAUTY_GENRES as _BEAUTY
+    reference_frame = None
+    if cont:
+        reference_frame = (
+            "Reference frame: generate this segment image-to-video, using "
+            f"the previous segment's final frame (SNAP-{snap_offset:02d}) "
+            "as the input image; match its faces, outfits, light direction "
+            "and colour exactly — the action extends from that frame, the "
+            "scene continuous and unrestarted")
     peak_index = max(range(len(plan)), key=lambda k: plan[k][2])
     out: list[Shot] = []
     cursor = 0.0
@@ -965,14 +1548,15 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
         size = SIZE_BANDS[band]
         az = _pick_azimuth(prev_band, prev_az, band)
         move = BEAT_MOVES[beat]
+        if dance and beat in DANCE_MOVES:
+            move = DANCE_MOVES[beat]
         camera = f"{SIZE_LABELS[size]} ({SIZE_LENS[size]}), {move}"
-        if beat in ("Hook", "Turn", "Escalation") and g.get("camera"):
+        if not dance and beat in ("Hook", "Turn", "Escalation") and g.get("camera"):
             camera += f"; genre signature: {g['camera'][flavor_idx % len(g['camera'])]}"
             flavor_idx += 1
         seconds = durations[i]
         end = round(total_seconds if i == shots - 1 else cursor + seconds, 1)
         seconds = round(end - cursor, 1)
-        refs = ["C01", "S01"] + (["P01"] if beat in ("Hook", "Detail", "Payoff") else [])
         # Action cut point (v1.1 principle, v2 parameters): cut inside the
         # movement at 33-50%, 1-2 frames before the velocity peak, with
         # 2-4 frames of shared phase — both segments contain the FULL
@@ -1005,14 +1589,23 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
             "action_overlap_pct": 70,
             "overlap_rule": "both segments contain the full action (60-80% shared phase); the cut takes the shared phase, no frame repeated or skipped",
             "size_jump": jump_kind,
-            "prop_state": {
-                "prop": "P01",
-                "holder": "C01",
-                "orientation": "unchanged across the cut — same hand, same facing; only an insert may show a handoff",
-            },
+            # The cut contract carries the chained prop state (v1.5):
+            # the state this shot hands to the next, bit-identical to
+            # end_prop_state.
+            "prop_state": dict(prop_states[i]["end"]),
             "next_viewpoint": next_view,
             "resume_point": resume,
         }
+        if dance:
+            # Dance cuts land on musical accents: the accent time is
+            # the shot's end time, so the cut and the downbeat are
+            # one event.
+            cut_point["musical_accent"] = {
+                "bar": dance["bar_offset"] + i + 1, "count": 8, "time_s": end,
+                "description": ("the phrase resolves on the downbeat and the cut lands with it"
+                                if i < shots - 1 else
+                                "final accent — the held line lands on the downbeat and carries into the next segment"),
+            }
         end_state = _end_state(beat, i, pct)
         if i == 0 and cont.get("start_state"):
             start_state = dict(cont["start_state"])
@@ -1053,8 +1646,45 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
             f"travels {axis['travel_direction']}, {eyeline}, "
             f"consistent character design, fine surface detail.{seam_clause}"
         )
-        out.append(
-            Shot(
+        # Identity + movement + prop + light locks (v1.5): the prompt
+        # carries the same contracts the validators check, so a shot
+        # generated from this text alone still knows who is in it,
+        # how they move, where the prop is and where the light is.
+        if cont:
+            visual_prompt += (
+                f" @C01 identity lock — the same character as the previous "
+                f"segment's final frame ({character_lock}): identical face, "
+                "hair, outfit and age in every shot, the character design "
+                "fixed and unchanged"
+                + (", with clean smooth clear skin, even skin tone and a "
+                   "natural healthy glow, well-groomed and photogenic"
+                   if genre_name in _BEAUTY else "") + ".")
+        elif character:
+            visual_prompt += f" @C01 identity lock — {character_lock}."
+        visual_prompt += f" Action signature: {signature_to_text(signature)}."
+        visual_prompt += " " + prop_lock_line(prop_label, prop_is_fixed,
+                                              prop_states, i)
+        visual_prompt += (
+            f" Light list: Setting: {lights['setting']}. "
+            f"Key light: {lights['key']}. "
+            f"Point sources: {'; '.join(lights['points'])}. "
+            f"Fill: {lights['fill']}.")
+        choreography = None
+        if dance:
+            bar = dance["bar_offset"] + i + 1
+            phrase = dance["phrases"][i % len(dance["phrases"])]
+            choreography = {"style": dance["style"], "tempo": dance["tempo"],
+                            "bar": bar, "counts": "1-8", "phrase": phrase,
+                            "accent_time_s": end}
+            visual_prompt += " " + " ".join(dance_lines(dance))
+            visual_prompt += (
+                f" Choreography (bar {bar}, counts 1-8): {phrase}; "
+                + ("the cut lands on the musical accent at the bar line."
+                   if i < shots - 1 else
+                   "the final accent holds the line into the end state."))
+        if reference_frame:
+            visual_prompt += " " + reference_frame + "."
+        shot_obj = Shot(
                 index=i + 1,
                 beat=beat,
                 seconds=seconds,
@@ -1065,7 +1695,7 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
                 camera=camera,
                 voiceover_en=f"[{beat}] Narration for: {short_subject}",
                 note=note,
-                asset_refs=refs,
+                asset_refs=[],  # derived below from named_asset_ids
                 start_state=start_state,
                 end_state=end_state,
                 cut_point=cut_point,
@@ -1077,17 +1707,24 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
                 camera_move=move,
                 screen_direction=screen_direction,
                 eyeline=eyeline,
-                cut_reason=BEAT_CUT_REASONS[beat],
+                cut_reason="rhythm" if dance else BEAT_CUT_REASONS[beat],
                 transition_in=_first_transition(cont) if i == 0 and cont else _transition_for(beat, i, prev_beat),
                 energy=energy,
                 verb_task=(cont["resume_action"] if i == 0 and cont.get("resume_action") else action),
-                rhythm=BEAT_RHYTHM[beat],
+                rhythm=(dance["tempo_feel"] + "; accent on count 8") if dance else BEAT_RHYTHM[beat],
                 move_spec=dict(BEAT_MOVE_SPECS[beat]),
                 is_beauty_closeup=is_beauty,
                 is_insert=is_insert,
                 is_reaction=is_reaction,
+                start_prop_state=dict(prop_states[i]["start"]),
+                end_prop_state=dict(prop_states[i]["end"]),
+                prop_action=prop_states[i]["action"],
+                choreography=choreography,
             )
-        )
+        # asset_refs derives from the same rule the validator uses,
+        # so generation and validation cannot drift (v1.5).
+        shot_obj.asset_refs = named_asset_ids(asdict(shot_obj))
+        out.append(shot_obj)
         prev_end_state = end_state
         prev_band, prev_az, prev_beat = band, az, beat
         cursor = end
@@ -1115,9 +1752,14 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
         "total_seconds": total_seconds,
         "aspect_ratio": plat["aspect_ratio"],
         "platform_note": plat["note"],
-        "music_direction": g["music"],
+        "music_direction": (f"{dance['music']} — {dance['tempo_feel']}"
+                            if dance else g["music"]),
         "consistency_lock": "Lock @C01 (character), @S01 (scene) and @P01 (prop) in shot 1 and reuse the same asset ids verbatim in every later prompt.",
         "assets": assets,
+        "character_lock": character_lock,
+        "lights": lights,
+        "action_signature": signature,
+        "prop_lock": {"prop": "P01", "label": prop_label, "fixed": prop_is_fixed},
         "axis": axis,
         "spare_insert": {
             "description": f"1.5s detail of @P01 in @C01's hands, same light as the master — render only if a seam fails QC; an insert legally absorbs a mismatch",
@@ -1127,7 +1769,25 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
         "tail_frame": tail_frame,
         "shots": [asdict(s) for s in out],
     }
+    if dance:
+        board["dance"] = {
+            "style": dance["style"], "style_label": dance["style_label"],
+            "tempo": dance["tempo"], "tempo_feel": dance["tempo_feel"],
+            "music": dance["music"],
+            "bars": dance["bar_offset"] + shots,
+        }
     if cont:
+        inherited = ["assets C01/S01/P01", "axis + travel direction",
+                     "end state of the previous segment (verbatim)",
+                     "genre + style",
+                     "character lock @C01 (verbatim)",
+                     "light list (verbatim, key direction kept across time skips)",
+                     "prop lock @P01 + prop state chain (verbatim)",
+                     "action signature (verbatim)",
+                     "reference frame: previous segment's final frame as image input"]
+        if dance:
+            inherited.append("dance style + tempo + bar count (verbatim; "
+                             "bars continue, accents keep landing on cuts)")
         board["continuity"] = {
             "continued_from_tail_frame": True,
             "from_tail_frame": cont.get("from_tail_frame", ""),
@@ -1136,9 +1796,7 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
             "resume_action": cont.get("resume_action", ""),
             "resume_pct": cont.get("resume_pct", 40),
             "time_skip": bool(cont.get("time_skip", False)),
-            "inherited": ["assets C01/S01/P01", "axis + travel direction",
-                          "end state of the previous segment (verbatim)",
-                          "genre + style"],
+            "inherited": inherited,
         }
     board["grammar"] = {
         "version": "storyboard-grammar v2",
@@ -1171,6 +1829,20 @@ def to_markdown(board: dict) -> str:
             lines.append(f"- Spare insert (seam insurance): {board['spare_insert']['description']}")
     lines += ["", "## Assets", ""]
     lines += [f"- {a['id']} ({a['type']}): {a['label']}" for a in board.get("assets", [])]
+    if board.get("character_lock"):
+        lines.append(f"- Character lock @C01: {board['character_lock']}")
+    if board.get("prop_lock"):
+        pl = board["prop_lock"]
+        lines.append(f"- Prop lock @P01: {pl['label']}"
+                     f"{' (fixed — never moves)' if pl.get('fixed') else ''}")
+    if board.get("lights"):
+        li = board["lights"]
+        lines.append(f"- Light list: {li['setting']}; key: {li['key']}; "
+                     f"points: {'; '.join(li['points'])}")
+    if board.get("dance"):
+        dn = board["dance"]
+        lines.append(f"- Dance: {dn['style_label']} · {dn['tempo_feel']} · "
+                     f"{dn['bars']} bars of eight, cuts on accents")
     lines += [
         "",
         "| # | Beat | Time | Camera |",
@@ -1205,6 +1877,18 @@ def to_markdown(board: dict) -> str:
             lines.append(f"- Cut point: {cp['action']} — cut at {cp['progress_pct']}% of the movement "
                          f"(33-50% window, {cp.get('action_overlap_pct', 70)}% shared phase); "
                          f"next viewpoint: {cp['next_viewpoint']}; resume: {cp['resume_point']}")
+            if cp.get("musical_accent"):
+                acc = cp["musical_accent"]
+                lines.append(f"- Musical accent: bar {acc['bar']} count {acc['count']} "
+                             f"at {acc['time_s']}s — {acc['description']}")
+        if s.get("start_prop_state") and s.get("end_prop_state"):
+            sp, ep = s["start_prop_state"], s["end_prop_state"]
+            lines.append(f"- Prop @P01: opens {sp['position']} (holder: {sp['holder']}); "
+                         f"action: {s.get('prop_action', '')}; "
+                         f"closes {ep['position']} (holder: {ep['holder']})")
+        if s.get("choreography"):
+            ch = s["choreography"]
+            lines.append(f"- Choreography: bar {ch['bar']} counts {ch['counts']} — {ch['phrase']}")
         lines.append("")
     if board.get("tail_frame"):
         tf = board["tail_frame"]

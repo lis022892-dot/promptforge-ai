@@ -241,6 +241,14 @@ GENRE_RIGS: dict[str, dict] = {
         "style": "venice",
         "shot": "observational medium shot, 35mm, handheld, unposed",
     },
+    "dance": {
+        "setting": "a clean studio stage with a soft seamless backdrop, the floor polished enough to hold a faint reflection",
+        "key": "large soft key from frame-left, wrapping the dancer, gentle falloff toward the backdrop",
+        "points": ["one warm practical glow at the backdrop edge", "a low rim light tracing the hair and the skirt edge"],
+        "defects": ["light", "focus"],
+        "style": "85mm",
+        "shot": "full-body wide, 50mm, eye level, slow orbit",
+    },
 }
 
 _DEFAULT_RIG = GENRE_RIGS["epic"]

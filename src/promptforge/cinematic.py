@@ -97,7 +97,7 @@ _GUARDRAILS = ("original characters only, no logos, no readable text anywhere "
 # Gritty genres (epic, noir, horror, cyberpunk, documentary) keep
 # environmental wear via their flaw banks instead.
 _BEAUTY_GENRES = {"romance", "healing", "comedy", "kids", "education",
-                  "travel", "food", "product", "tech", "sports"}
+                  "travel", "food", "product", "tech", "sports", "dance"}
 _BEAUTY_GUARDRAILS = ("no acne, no pimples, no blemishes, no enlarged pores, "
                       "no rough skin texture, no skin imperfections")
 
@@ -106,6 +106,28 @@ def _beat_ranges(duration: int) -> list[tuple[int, int]]:
     a = max(1, round(duration * 0.3))
     b = max(a + 1, round(duration * 0.7))
     return [(0, a), (a, b), (b, duration)]
+
+
+def _beats_compact(duration: int, pack: tuple[str, str, str, str, str],
+                   idea: str) -> list[str]:
+    """Shorter beat sentences for character-capped dialects (Kling):
+    same contracts (SNAP chain, cut points, chained start states,
+    quiet ending), fewer words."""
+    _, flaws, mid, ending, _ = pack
+    (s0, e0), (s1, e1), (s2, e2) = _beat_ranges(duration)
+    return [
+        f"{s0}-{e0}s: Start snapshot SNAP-00 (alive at rest, already breathing). "
+        f"{idea} — establish scene and character; small true details: {flaws}. "
+        "Cut point: cut at 40% of the movement — end snapshot SNAP-01; "
+        "next beat opens from SNAP-01 at a different viewpoint and completes it.",
+        f"{s1}-{e1}s: Start state: continuous from SNAP-01 — the action resumes "
+        f"at 40% from a closer viewpoint, same posture and breath. {mid}. "
+        "Cut point: cut at 35% mid-gesture — end snapshot SNAP-02; "
+        "next beat opens from SNAP-02 and completes it.",
+        f"{s2}-{e2}s: Start state: continuous from SNAP-02 — the action "
+        "completes, then resolves and settles into its end state. "
+        f"Ending: no dialogue, no explosion — {ending}; end snapshot SNAP-03.",
+    ]
 
 
 def _beats(duration: int, pack: tuple[str, str, str, str, str], idea: str) -> list[str]:
@@ -146,7 +168,15 @@ VARIANTS = ("none", "pov", "talking-head")
 
 def _parts(idea: str, genre: str, duration: int, aspect: str,
            camera: str, character: str | None,
-           variant: str = "none", dialogue: list[str] | None = None) -> dict:
+           variant: str = "none", dialogue: list[str] | None = None,
+           prop: str | None = None, prop_fixed: bool = False,
+           force_sequence: str = "ground", force_sequence_text: str = "",
+           dance_style: str | None = None,
+           tempo: str | None = None,
+           signature_override: dict | None = None,
+           prop_state_line: str | None = None,
+           dance_cont: dict | None = None,
+           compact_locks: bool = False) -> dict:
     """All the pieces of a cinematic prompt, shared by the text and
     JSON renderings so the two formats can never drift apart.
 
@@ -178,11 +208,48 @@ def _parts(idea: str, genre: str, duration: int, aspect: str,
         # acne-covered faces; realism comes from soft light and natural
         # skin-tone transitions, not from pores.
         who = ("the character described in the idea, with clean smooth clear "
+               "skin and even skin tone, photogenic"
+               if compact_locks else
+               "the character described in the idea, with clean smooth clear "
                "skin, even skin tone and a natural healthy glow, "
                "well-groomed and photogenic")
     else:
         who = ("the character described in the idea, with natural skin "
                "and lived-in clothing")
+    # v1.5 locks: movement signature (force sequence overridable),
+    # prop state chain over the three beats, and the dance identity
+    # (style/tempo/choreography) for the dance pack. The same
+    # contracts the storyboard validates, written into the prompt.
+    from .character import (make_action_signature, resolve_force_sequence,
+                            signature_with_force, signature_to_text)
+    from .core import (DANCE_GUARDRAILS, DANCE_STYLES, dance_lines,
+                       detect_dance_style, film_prop_lock_line, prop_arc,
+                       prop_lock_line, resolve_dance)
+    dance = resolve_dance(dance_style or detect_dance_style(idea), tempo,
+                          dance_cont) if genre == "dance" else None
+    if signature_override:
+        signature = make_action_signature(signature_override)
+    elif dance:
+        signature = make_action_signature(DANCE_STYLES[dance["style"]]["signature"])
+        if force_sequence == "custom" and force_sequence_text.strip():
+            signature["force_sequence"] = force_sequence_text.strip()
+        elif force_sequence not in ("ground", "", None):
+            signature["force_sequence"] = resolve_force_sequence(force_sequence)
+    else:
+        signature = signature_with_force(force_sequence, force_sequence_text)
+    prop_label = (prop or "").strip() or "the signature prop"
+    prop_states = prop_arc(["Hook", "Turn", "Payoff"], fixed=bool(prop_fixed))
+    beats = (_beats_compact(duration, pack, idea) if compact_locks
+             else _beats(duration, pack, idea))
+    if dance and not compact_locks:
+        beats = [
+            beat + f" Choreography (bar {dance['bar_offset'] + i + 1}, counts 1-8): "
+            f"{dance['phrases'][i % len(dance['phrases'])]}; "
+            + ("the cut lands on the musical accent at the bar line."
+               if i < len(beats) - 1 else
+               "the final accent holds the line into the end state.")
+            for i, beat in enumerate(beats)
+        ]
     return {
         "idea": idea,
         "genre": genre if genre in GENRE_PACKS else "epic",
@@ -192,13 +259,22 @@ def _parts(idea: str, genre: str, duration: int, aspect: str,
         "tags": tags,
         "who": who,
         "flaws": flaws,
-        "scene": ("The environment is specific and physical — surfaces, weather "
+        "scene": ("Specific physical environment, realistic light and weather."
+                  if compact_locks else
+                  "The environment is specific and physical — surfaces, weather "
                   "and light behave realistically."),
         "camera_anchor": CAMERAS.get(camera, CAMERAS["imax"]),
         "camera_name": camera if camera in CAMERAS else "imax",
         "grade": ("Low-saturation film grade, fine film grain, "
                   "motivated practical lighting."),
-        "colour_palette": _COLOUR_PALETTE,
+        "colour_palette": ("low-saturation palette, warm highlights, "
+                           "cool shadows, natural skin tones"
+                           if compact_locks else _COLOUR_PALETTE),
+        "subtitles_line": ("Subtitles: no burned-in subtitles, no on-screen text."
+                           if compact_locks else
+                           "Subtitles & language: no burned-in subtitles, no "
+                           "on-screen text; spoken lines, if any, in the "
+                           "scene's natural language."),
         "variant": variant,
         "dialogue_lines": list(dialogue or []),
         "reference_scope": ("Reference scope: identity, outfit and hairstyle only — "
@@ -210,17 +286,48 @@ def _parts(idea: str, genre: str, duration: int, aspect: str,
             "camera is the protagonist's eyes; natural head-height movement, "
             "breath-like float, one slow move only, no fast pans"
             if variant == "pov" else
+            "one single continuous shot, breath-like handheld float; "
+            "one slow move only, no fast pans"
+            if compact_locks else
             "one single continuous shot, handheld — extremely subtle, "
             "breath-like camera float throughout; one slow move only, "
             "no fast pans"),
-        "camera_imperfections": _CAMERA_IMPERFECTIONS,
-        "beats": _beats(duration, pack, idea),
+        "camera_imperfections": ("focus breathing, slight exposure drift"
+                                 if compact_locks else _CAMERA_IMPERFECTIONS),
+        "beats": beats,
         "beat_ranges": [f"{s}-{e}s" for s, e in _beat_ranges(duration)],
         "audio": "production audio only — the real sounds of the scene",
+        "audio_line": (
+            f"Audio: {dance['music']} at {dance['tempo_feel']}; movement "
+            "accents land on the beat, breath and fabric audible under the "
+            "music — production audio carries the room, no spoken dialogue."
+            if dance else
+            "Audio: production audio only — the real sounds of the scene. "
+            "No score, no dialogue unless scripted."),
         "exclusions": [x.strip() for x in exclusions.split(",") if x.strip()],
-        "quality": _QUALITY_LINE,
-        "guardrails": (_GUARDRAILS + "; " + _BEAUTY_GUARDRAILS
-                       if genre in _BEAUTY_GENRES else _GUARDRAILS),
+        "quality": ("high-resolution capture, 24 fps motion cadence, fine film grain"
+                    if compact_locks else _QUALITY_LINE),
+        "guardrails": ((_GUARDRAILS + "; " + _BEAUTY_GUARDRAILS
+                        if genre in _BEAUTY_GENRES else _GUARDRAILS)
+                       + ("; " + DANCE_GUARDRAILS if dance else "")),
+        "action_signature": signature,
+        "signature_line": (
+            f"Action signature: {signature['force_sequence']}."
+            if compact_locks else
+            f"Action signature: {signature_to_text(signature)}."),
+        "prop": {"label": prop_label, "fixed": bool(prop_fixed),
+                 "states": prop_states},
+        "prop_lock_line": prop_state_line or film_prop_lock_line(
+            prop_label, bool(prop_fixed), prop_states),
+        "prop_lock_lines": ([prop_state_line] * len(prop_states)
+                            if prop_state_line else
+                            [prop_lock_line(prop_label, bool(prop_fixed),
+                                            prop_states, i)
+                             for i in range(len(prop_states))]),
+        "dance": dance,
+        # Compact mode (Kling's character ceiling): the caller carries
+        # a one-line dance contract in its appendix instead.
+        "dance_lines": dance_lines(dance) if dance and not compact_locks else [],
     }
 
 
@@ -229,9 +336,24 @@ def build_cinematic_prompt(idea: str, genre: str = "epic", duration: int = 10,
                            character: str | None = None,
                            shot: int | None = None,
                            variant: str = "none",
-                           dialogue: list[str] | None = None) -> str:
+                           dialogue: list[str] | None = None,
+                           prop: str | None = None, prop_fixed: bool = False,
+                           force_sequence: str = "ground",
+                           force_sequence_text: str = "",
+                           dance_style: str | None = None,
+                           tempo: str | None = None,
+                           signature_override: dict | None = None,
+                           prop_state_line: str | None = None,
+                           dance_cont: dict | None = None,
+                           compact_locks: bool = False) -> str:
     p = _parts(idea, genre, duration, aspect, camera, character,
-               variant=variant, dialogue=dialogue)
+               variant=variant, dialogue=dialogue, prop=prop,
+               prop_fixed=prop_fixed, force_sequence=force_sequence,
+               force_sequence_text=force_sequence_text,
+               dance_style=dance_style, tempo=tempo,
+               signature_override=signature_override,
+               prop_state_line=prop_state_line, dance_cont=dance_cont,
+               compact_locks=compact_locks)
     extra: list[str] = []
     if p["reference_scope"]:
         extra.append(f"{p['reference_scope']}.")
@@ -246,15 +368,17 @@ def build_cinematic_prompt(idea: str, genre: str = "epic", duration: int = 10,
             f"Core theme: {p['tags']}.",
             f"Character & scene: {p['who']}. Small true details kept: {p['flaws']}. "
             f"{p['scene']}",
+            p["signature_line"],
+            p["prop_lock_lines"][shot - 1],
+            *p["dance_lines"],
             *extra,
             f"Atmosphere & quality: {p['camera_anchor']}. {p['grade']}",
             f"Colour palette: {p['colour_palette']}.",
             f"Camera rules: {p['camera_motion']}. "
             f"Camera imperfections kept in, not polished out: {p['camera_imperfections']}.",
             f"Shot {shot} ({p['beat_ranges'][shot - 1]}): {p['beats'][shot - 1].split(': ', 1)[1]}",
-            f"Audio: {p['audio']}. No score, no dialogue unless scripted.",
-            "Subtitles & language: no burned-in subtitles, no on-screen text; "
-            "spoken lines, if any, in the scene's natural language.",
+            p["audio_line"],
+            p["subtitles_line"],
             f"Style exclusions: {', '.join(p['exclusions'])}.",
             f"Quality: {p['quality']}.",
             f"Constraints: one single generation, {duration} seconds, {aspect} frame; "
@@ -267,6 +391,9 @@ def build_cinematic_prompt(idea: str, genre: str = "epic", duration: int = 10,
         f"Core theme: {p['tags']}.",
         f"Character & scene: {p['who']}. Small true details kept: {p['flaws']}. "
         f"{p['scene']}",
+        p["signature_line"],
+        p["prop_lock_line"],
+        *p["dance_lines"],
         *extra,
         f"Atmosphere & quality: {p['camera_anchor']}. {p['grade']}",
         f"Colour palette: {p['colour_palette']}.",
@@ -274,7 +401,7 @@ def build_cinematic_prompt(idea: str, genre: str = "epic", duration: int = 10,
         f"Camera imperfections kept in, not polished out: {p['camera_imperfections']}.",
         "Storyboard:",
         *[f"  {beat}" for beat in p["beats"]],
-        f"Audio: {p['audio']}. No score, no dialogue unless scripted.",
+        p["audio_line"],
         "Subtitles & language: no burned-in subtitles, no on-screen text; "
         "spoken lines, if any, in the scene's natural language.",
         f"Style exclusions: {', '.join(p['exclusions'])}.",
@@ -291,19 +418,44 @@ def build_cinematic_json(idea: str, genre: str = "epic", duration: int = 10,
                          character: str | None = None,
                          shot: int | None = None,
                          variant: str = "none",
-                         dialogue: list[str] | None = None) -> dict:
+                         dialogue: list[str] | None = None,
+                         prop: str | None = None, prop_fixed: bool = False,
+                         force_sequence: str = "ground",
+                         force_sequence_text: str = "",
+                         dance_style: str | None = None,
+                         tempo: str | None = None,
+                         signature_override: dict | None = None,
+                         prop_state_line: str | None = None,
+                         dance_cont: dict | None = None,
+                         compact_locks: bool = False) -> dict:
     """The same prompt as structured JSON: shot / subject / scene /
     cinematography split into named keys, audio split into ambient /
     tempo / vocal_style sub-keys, and `dialogue.subtitles` as an
     explicit boolean — the shape Veo-style JSON workflows consume."""
     p = _parts(idea, genre, duration, aspect, camera, character,
-               variant=variant, dialogue=dialogue)
+               variant=variant, dialogue=dialogue, prop=prop,
+               prop_fixed=prop_fixed, force_sequence=force_sequence,
+               force_sequence_text=force_sequence_text,
+               dance_style=dance_style, tempo=tempo,
+               signature_override=signature_override,
+               prop_state_line=prop_state_line, dance_cont=dance_cont,
+               compact_locks=compact_locks)
     if shot is not None and not 1 <= shot <= len(p["beats"]):
         raise ValueError(f"shot must be between 1 and {len(p['beats'])}, got {shot}")
     timeline = [{"range": rng, "beat": beat.split(": ", 1)[1],
                  "start_snapshot_id": f"SNAP-{i:02d}",
-                 "end_snapshot_id": f"SNAP-{i + 1:02d}"}
+                 "end_snapshot_id": f"SNAP-{i + 1:02d}",
+                 "start_prop_state": p["prop"]["states"][i]["start"],
+                 "end_prop_state": p["prop"]["states"][i]["end"],
+                 "prop_action": p["prop"]["states"][i]["action"]}
                 for i, (rng, beat) in enumerate(zip(p["beat_ranges"], p["beats"]))]
+    if p["dance"]:
+        for i, entry in enumerate(timeline):
+            entry["choreography"] = {
+                "style": p["dance"]["style"], "tempo": p["dance"]["tempo"],
+                "bar": i + 1, "counts": "1-8",
+                "phrase": p["dance"]["phrases"][i % len(p["dance"]["phrases"])],
+            }
     if shot is not None:
         timeline = [timeline[shot - 1]]
     return {
@@ -340,6 +492,16 @@ def build_cinematic_json(idea: str, genre: str = "epic", duration: int = 10,
             },
         },
         "variant": p["variant"],
+        "action_signature": p["action_signature"],
+        "prop_lock": {"prop": "P01", "label": p["prop"]["label"],
+                      "fixed": p["prop"]["fixed"]},
+        "dance": ({"style": p["dance"]["style"],
+                   "style_label": p["dance"]["style_label"],
+                   "tempo": p["dance"]["tempo"],
+                   "tempo_feel": p["dance"]["tempo_feel"],
+                   "music": p["dance"]["music"],
+                   "costume": p["dance"]["costume"]}
+                  if p["dance"] else None),
         "reference_scope": p["reference_scope"],
         "dialogue": {"lines": p["dialogue_lines"], "subtitles": False,
                      "lip_sync": bool(p["dialogue_lines"])},

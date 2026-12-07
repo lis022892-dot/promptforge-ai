@@ -1,5 +1,62 @@
 # Changelog
 
+## 1.5.0 — 2026-12-07
+
+The locks release: props get a state chain, asset references get a
+consistency validator, the force sequence becomes overridable,
+Python continuations reach parity with the Studio seam fix, and
+dance becomes the sixteenth genre pack — choreography counted in
+bars of eight, every cut on a musical accent.
+
+- **Prop state chain**: the signature prop (@P01) now carries
+  structured state (position / holder / condition) shot to shot,
+  exactly like the character start/end state chain. Movable props
+  follow a planned action arc (hook rest → turn pick-up → payoff
+  put-back); a fixed prop (`--prop-fixed`, the fixed-mug proof)
+  holds one state for the whole film. Every shot prompt carries its
+  prop lock line, the cut contract carries the chained state, and
+  `validate_prop_chain` machine-checks the contract: no teleporting
+  across cuts, no state change without a declared on-screen action,
+  fixed props never move. Born from a measured failure: the
+  fixed-mug sample's mug had no structured state at all.
+- **asset_refs consistency validation**: generation now derives
+  `asset_refs` from the same `named_asset_ids` rule the validator
+  uses, so the two cannot drift. `validate_asset_refs` catches the
+  exact bug class the mug sample shipped (shot names P01 in its cut
+  contract, `asset_refs` omits it) plus unknown asset ids.
+- **Force-sequence override**: the action signature's force
+  sequence is selectable per character — `ground` (feet first),
+  `wrist` (swordsman), `breath`, `hips` (dancer), or `custom` free
+  text — via `promptforge auto/cinematic/character
+  --force-sequence`. Continuations inherit the previous segment's
+  signature verbatim; the cross-segment validator flags a change.
+- **Continuation parity**: Python `continue` / `auto --from-board`
+  now mirror the Studio seam fix shipped 2026-12-06. The character
+  lock is inherited even when no character was ever filled in
+  (segment 1 locks the idea itself), the light list carries over
+  verbatim (a time skip keeps the key direction), continuation
+  prompts carry the tail-frame reference-frame instruction
+  (generate image-to-video from the previous segment's final
+  frame), and `validate_continuation` checks character-lock, light,
+  prop-state, prop-lock, action-signature and dance-identity
+  equality across the seam. Pre-v1.5 boards still continue cleanly.
+- **Dance genre pack** (16th pack, data file like the others):
+  four styles — ballet-modern (elegant default), classical Chinese
+  dance, K-pop stage, Latin — × three tempo feels. Per-shot
+  choreography (bar/phrase in counts of eight), `musical_accent` on
+  every cut (accent time = shot end), a dance action signature
+  (hips lead, arms lag the torso, turns on the ball of the foot),
+  dance camera grammar (slow orbit → low tracking → accent push-in
+  beauty close-up), per-style costume-motion lines, and mechanics
+  guardrails (complete limbs, five fingers, feet never reversed, no
+  floating) plus beauty skin guardrails. The validator catches
+  off-accent cuts, missing choreography, bar jumps and a peak shot
+  that misses the downbeat; continuations inherit style, tempo and
+  bar count. Kling's 2500-character ceiling keeps 16/16 via compact
+  lock wording and a repair-budget trim.
+- 284 tests (26 new), eval suite grown to 52 cases. Provider tests
+  remain all mocks — no real paid API calls, no real keys.
+
 ## 1.4.1 — 2026-12-06
 
 The seams release: storyboard grammar v2 plus film continuation —

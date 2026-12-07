@@ -41,6 +41,9 @@ def main(argv: list[str] | None = None) -> int:
                     help="action signature: which side leads the character's movements (default: right)")
     ch.add_argument("--tempo", default=None,
                     help="action signature: override the speed-curve line (e.g. 'everything slow and heavy, no quick moves')")
+    ch.add_argument("--force-sequence", choices=["ground", "wrist", "breath", "hips", "custom"], default="ground",
+                    help="action signature: where power starts (ground=feet first, wrist=swordsman, breath, hips=dancer; custom takes --force-sequence-text)")
+    ch.add_argument("--force-sequence-text", default="", help="custom force-sequence sentence (with --force-sequence custom)")
     ch.add_argument("--format", choices=["md", "json"], default="md")
 
     c = sub.add_parser("check-skill", help="validate an Agent Skill folder (read-only)")
@@ -64,6 +67,14 @@ def main(argv: list[str] | None = None) -> int:
                     help="text (default): the five-stage prompt as prose; json: structured keys (shot/subject/scene/cinematography/audio/dialogue, subtitles as an explicit boolean) for Veo-style JSON workflows")
     ci.add_argument("--shot", type=int, default=None,
                     help="output only shot N (1-based) as a standalone single-shot prompt, with the full stage context")
+    ci.add_argument("--prop", default=None, help="signature prop label for @P01 (gets a state chain across the beats: rest -> pick-up -> put-back)")
+    ci.add_argument("--prop-fixed", action="store_true", help="the prop never moves (one state for the whole film)")
+    ci.add_argument("--force-sequence", choices=["ground", "wrist", "breath", "hips", "custom"], default="ground",
+                    help="where the character's power starts (ground=feet first, wrist=swordsman, breath, hips=dancer; custom takes --force-sequence-text)")
+    ci.add_argument("--force-sequence-text", default="", help="custom force-sequence sentence (with --force-sequence custom)")
+    ci.add_argument("--dance-style", choices=["ballet", "classical", "kpop", "latin"], default=None,
+                    help="with --genre dance: choreography style (default ballet-modern); cuts land on musical accents")
+    ci.add_argument("--tempo", choices=["slow", "mid", "fast"], default=None, help="dance tempo feel (default: the style's own)")
     ci.add_argument("--self-check", action="store_true", help="append the 16-item lint score")
     ci.add_argument("--model-target", choices=MODEL_TARGETS, default="none",
                     help="validate the prompt against a video model's documented limits (dialect layer: seedance / kling / veo / sora); warnings go to stderr, the prompt is never silently rewritten")
@@ -162,6 +173,15 @@ def main(argv: list[str] | None = None) -> int:
     au.add_argument("--out", default=None, help="output directory (default: ./promptforge-package)")
     au.add_argument("--from-board", default=None, help="continue from a previous segment's storyboard JSON (inherits state/SNAP/axis/assets)")
     au.add_argument("--time-skip", action="store_true", help="with --from-board: time has passed between segments")
+    au.add_argument("--character", default=None, help="character lock text for @C01 (default: the idea itself; continuations inherit the previous lock)")
+    au.add_argument("--prop", default=None, help="signature prop label for @P01 (e.g. 'the red mug'); the prop gets a state chain: rest -> pick-up -> put-back")
+    au.add_argument("--prop-fixed", action="store_true", help="the prop never moves (fixed-mug proof: one state for the whole film)")
+    au.add_argument("--force-sequence", choices=["ground", "wrist", "breath", "hips", "custom"], default="ground",
+                    help="where the character's power starts (ground=feet first, wrist=swordsman, breath, hips=dancer; custom takes --force-sequence-text)")
+    au.add_argument("--force-sequence-text", default="", help="custom force-sequence sentence (with --force-sequence custom)")
+    au.add_argument("--dance-style", choices=["ballet", "classical", "kpop", "latin"], default=None,
+                    help="dance genre style (default ballet-modern); choreography counted in bars of eight, cuts on musical accents")
+    au.add_argument("--tempo", choices=["slow", "mid", "fast"], default=None, help="dance tempo feel (default: the style's own)")
 
     ct = sub.add_parser("continue", help="continue a film from a previous storyboard JSON: the next segment inherits the end state, SNAP numbering, axis and asset locks, and resumes the tail cut action — build long films segment by segment without restarting")
     ct.add_argument("board", help="previous segment's storyboard JSON file")
@@ -229,7 +249,14 @@ def main(argv: list[str] | None = None) -> int:
                                         style=args.style,
                                         out_dir=args.out,
                                         from_board=from_board,
-                                        time_skip=args.time_skip)
+                                        time_skip=args.time_skip,
+                                        character=args.character,
+                                        prop=args.prop,
+                                        prop_fixed=args.prop_fixed,
+                                        force_sequence=args.force_sequence,
+                                        force_sequence_text=args.force_sequence_text,
+                                        dance_style=args.dance_style,
+                                        tempo=args.tempo)
         except ValueError as exc:
             print(f"promptforge: {exc}", file=sys.stderr)
             return 2
@@ -247,7 +274,13 @@ def main(argv: list[str] | None = None) -> int:
                                          duration=args.duration, aspect=args.aspect,
                                          camera=args.camera, character=args.character,
                                          shot=args.shot, variant=args.variant,
-                                         dialogue=args.dialogue)
+                                         dialogue=args.dialogue,
+                                         prop=args.prop,
+                                         prop_fixed=args.prop_fixed,
+                                         force_sequence=args.force_sequence,
+                                         force_sequence_text=args.force_sequence_text,
+                                         dance_style=args.dance_style,
+                                         tempo=args.tempo)
         except ValueError as exc:
             print(f"promptforge: {exc}", file=sys.stderr)
             return 2
@@ -256,7 +289,13 @@ def main(argv: list[str] | None = None) -> int:
                                        duration=args.duration, aspect=args.aspect,
                                        camera=args.camera, character=args.character,
                                        shot=args.shot, variant=args.variant,
-                                       dialogue=args.dialogue)
+                                       dialogue=args.dialogue,
+                                       prop=args.prop,
+                                       prop_fixed=args.prop_fixed,
+                                       force_sequence=args.force_sequence,
+                                       force_sequence_text=args.force_sequence_text,
+                                       dance_style=args.dance_style,
+                                       tempo=args.tempo)
             if args.self_check:
                 obj["lint"] = lint_prompt(out)
             print(json.dumps(obj, ensure_ascii=False, indent=2))
@@ -411,7 +450,9 @@ def main(argv: list[str] | None = None) -> int:
             overrides["speed_curve"] = args.tempo
         sheet = make_character_sheet(args.name, args.appearance, args.outfit, args.palette,
                                      args.personality,
-                                     action_signature=overrides or None)
+                                     action_signature=overrides or None,
+                                     force_sequence=args.force_sequence,
+                                     force_sequence_text=args.force_sequence_text)
         print(json.dumps(sheet, ensure_ascii=False, indent=2) if args.format == "json" else character_to_markdown(sheet))
         return 0
     if args.cmd == "check-skill":

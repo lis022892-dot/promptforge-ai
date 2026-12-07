@@ -59,6 +59,10 @@
     {
       "name": "sports",
       "file": "sports.md"
+    },
+    {
+      "name": "dance",
+      "file": "dance.md"
     }
   ]
 }

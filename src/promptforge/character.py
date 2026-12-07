@@ -73,6 +73,38 @@ def make_action_signature(overrides: dict | None = None) -> dict:
     return signature
 
 
+# Force-sequence presets (v1.5): where power starts is the one
+# signature field most characters need to differ on — ground-first
+# suits most bodies, a swordsman leads with the wrist, a dancer with
+# the hips. The preset name travels with the board so continuations
+# inherit the same movement; "custom" takes free text.
+FORCE_PRESETS = {
+    "ground": DEFAULT_SIGNATURE["force_sequence"],
+    "wrist": "wrist first: wrist -> forearm -> shoulder -> waist; the hand leads and the body follows a fraction behind, power never starts in the feet",
+    "breath": "breath first: breath -> chest -> shoulders -> arms; every gesture rides an exhale and the inhale gathers it",
+    "hips": "hips first: hips -> torso -> shoulders -> arms; the turn of the waist throws every gesture",
+}
+
+
+def resolve_force_sequence(preset: str = "ground", custom_text: str = "") -> str:
+    """Resolve a force-sequence choice to its sentence. Unknown
+    presets fall back to ground (never silently invent a movement);
+    "custom" uses the given text, or ground when it is empty."""
+    if preset == "custom":
+        return (custom_text or "").strip() or FORCE_PRESETS["ground"]
+    return FORCE_PRESETS.get(preset or "ground", FORCE_PRESETS["ground"])
+
+
+def signature_with_force(preset: str = "ground", custom_text: str = "",
+                         overrides: dict | None = None) -> dict:
+    """Action signature with the force sequence resolved from a preset
+    (or custom text), then any field overrides applied."""
+    merged = dict(overrides or {})
+    merged.setdefault("force_sequence",
+                      resolve_force_sequence(preset, custom_text))
+    return make_action_signature(merged)
+
+
 def signature_to_text(signature: dict) -> str:
     return "; ".join(f"{k.replace('_', ' ')}: {signature[k]}" for k in SIGNATURE_FIELDS)
 
@@ -88,9 +120,10 @@ def _inherit_list(appearance: str, outfit: str, palette: str, personality: str) 
     return items
 
 
-def make_character_sheet(name: str, appearance: str, outfit: str, palette: str = "warm pastel", personality: str = "gentle and curious", action_signature: dict | None = None) -> dict:
+def make_character_sheet(name: str, appearance: str, outfit: str, palette: str = "warm pastel", personality: str = "gentle and curious", action_signature: dict | None = None, force_sequence: str = "ground", force_sequence_text: str = "") -> dict:
     inherit = _inherit_list(appearance, outfit, palette, personality)
-    signature = make_action_signature(action_signature)
+    signature = signature_with_force(force_sequence, force_sequence_text,
+                                     action_signature)
     lock = (
         f"{TOKEN} — identity lock for {name}.\n"
         f"Inherit (copy exactly, every shot): {'; '.join(inherit)}.\n"
@@ -107,6 +140,8 @@ def make_character_sheet(name: str, appearance: str, outfit: str, palette: str =
         "palette": palette,
         "personality": personality,
         "action_signature": signature,
+        "force_sequence": force_sequence if force_sequence in (*FORCE_PRESETS, "custom") else "ground",
+        "force_sequence_text": signature["force_sequence"],
         "identity_lock": {
             "token": TOKEN,
             "inherit": inherit,

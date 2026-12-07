@@ -72,7 +72,11 @@ def test_seams_are_motivated_and_typed():
         assert 60 <= cp["action_overlap_pct"] <= 80
         assert cp["size_jump"] in ("default", "burst", "impact", "settle",
                                    "segment_bridge")
-        assert cp["prop_state"]["holder"] == "C01"
+        # v1.5 prop state chain: the cut contract carries the chained
+        # end state (holder is C01 while held, resting otherwise)
+        assert cp["prop_state"] == s["end_prop_state"]
+        assert cp["prop_state"]["holder"] == "C01" or \
+            cp["prop_state"]["holder"].startswith("none")
 
 
 def test_concrete_actions_not_placeholders():

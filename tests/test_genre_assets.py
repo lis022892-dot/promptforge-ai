@@ -12,11 +12,11 @@ GENRE_DIR = (Path(__file__).resolve().parent.parent
 EXPECTED = {
     "healing", "comedy", "epic", "romance", "product",
     "education", "travel", "horror", "kids", "tech",
-    "noir", "cyberpunk", "documentary", "food", "sports",
+    "noir", "cyberpunk", "documentary", "food", "sports", "dance",
 }
 
 
-def test_all_fifteen_packs_loaded_from_data_files():
+def test_all_sixteen_packs_loaded_from_data_files():
     assert set(GENRE_PACKS) == EXPECTED
     for name, pack in GENRE_PACKS.items():
         assert len(pack) == 5 and all(pack), name

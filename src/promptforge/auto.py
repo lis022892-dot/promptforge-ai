@@ -55,6 +55,8 @@ STYLES = ("live", "anime")
 # keyword hit. Travel before kids: a seaside ride is a travel shot
 # even when children are in it.
 _GENRE_CUES: list[tuple[str, tuple[str, ...]]] = [
+    ("dance", ("dance", "dancing", "ballet", "choreography", "k-pop",
+               "kpop", "跳舞", "舞蹈", "芭蕾")),
     ("epic", ("sword", "duel", "battle", "warrior", "fight", "war ",
               "knight", "剑", "战斗", "决斗")),
     ("travel", ("sea", "beach", "coast", "ocean", "japan", "journey",
@@ -72,7 +74,7 @@ _GENRE_CUES: list[tuple[str, tuple[str, ...]]] = [
 # genres take contrast. Learned from a seaside cut rejected for a
 # yellow cast.
 _FRESH_GENRES = {"travel", "healing", "kids", "romance", "comedy",
-                 "education", "food", "sports", "product", "tech"}
+                 "education", "food", "sports", "product", "tech", "dance"}
 _WARM_GENRES = {"documentary"}
 _GRITTY_GENRES = {"noir", "horror", "cyberpunk", "epic"}
 
@@ -281,13 +283,15 @@ def vividness_score(text: str, style: str = "live") -> dict:
     return {"score": score, "max": 100, "hits": hits, "misses": misses}
 
 
-def _vividness_block(style: str, compact: bool = False) -> str:
+def _vividness_block(style: str, compact: bool = False,
+                     signature: dict | None = None) -> str:
     if compact:
         return (_SIGNATURE_SHORT + " Breathing, blinking, catchlights, "
                 "hair and cloth secondary motion, skin light flush, "
                 "micro-movements throughout.")
     life = _LIFE_LINES_ANIME if style == "anime" else _LIFE_LINES_LIVE
-    return life + "\nAction signature: " + signature_to_text(make_action_signature()) + "."
+    return (life + "\nAction signature: "
+            + signature_to_text(signature or make_action_signature()) + ".")
 
 
 _ANIME_BLOCK = (
@@ -376,11 +380,40 @@ def generation_seconds(shot_seconds: float, model: str) -> int:
 def _shot_prompt(idea: str, genre: str, aspect: str, shot: dict,
                  total_shots: int, card: dict, dialogue_line: str | None,
                  model: str = "generic", style: str = "live",
-                 closeup: bool = False) -> str:
+                 closeup: bool = False,
+                 board: dict | None = None) -> str:
     duration = generation_seconds(shot["seconds"], model)
     clean_idea = temporalize(_strip_filler(idea))
-    character = (f"the character from the idea — {clean_idea}; "
-                 "outfit, hairstyle and features fixed for the whole film")
+    board = board or {}
+    # Board contracts (v1.5): the storyboard's signature, prop chain,
+    # dance identity and continuation locks are authoritative; the
+    # cinematic base is built with the same values so the two halves
+    # of the prompt never argue.
+    signature = board.get("action_signature")
+    prop_lock = board.get("prop_lock") or {}
+    prop_label = prop_lock.get("label") or "the signature prop"
+    from .core import prop_lock_line as _prop_line
+    states = [{"start": s.get("start_prop_state") or {},
+               "end": s.get("end_prop_state") or {}}
+              for s in board.get("shots", [])] or [shot]
+    shot_prop_line = _prop_line(prop_label, bool(prop_lock.get("fixed")),
+                                states, shot["index"] - 1) \
+        if shot.get("start_prop_state") else ""
+    dance = board.get("dance")
+    dance_cont = None
+    if dance:
+        dance_cont = {"dance": {"style": dance["style"],
+                                "tempo": dance["tempo"]},
+                      "dance_bars": dance["bars"] - total_shots}
+    is_continuation = bool(board.get("continuity"))
+    if is_continuation and board.get("character_lock"):
+        character = (f"the same character as the previous segment's final "
+                     f"frame ({board['character_lock']}); identical face, "
+                     "hair, outfit and age in every shot, the character "
+                     "design fixed and unchanged")
+    else:
+        character = (f"the character from the idea — {clean_idea}; "
+                     "outfit, hairstyle and features fixed for the whole film")
     # Kling's 2500-character ceiling: use the single-shot variant
     # (one beat, ~2300 chars) without the long identity-lock paragraph
     # instead of the full three-beat prompt, plus a compact appendix.
@@ -388,7 +421,13 @@ def _shot_prompt(idea: str, genre: str, aspect: str, shot: dict,
         clean_idea, genre=genre, duration=duration, aspect=aspect,
         character=None if model == "kling" else character,
         dialogue=[dialogue_line] if dialogue_line else None,
-        shot=((shot["index"] - 1) % 3) + 1 if model == "kling" else None)
+        shot=((shot["index"] - 1) % 3) + 1 if model == "kling" else None,
+        prop=None if prop_label == "the signature prop" else prop_label,
+        prop_fixed=bool(prop_lock.get("fixed")),
+        signature_override=signature,
+        prop_state_line=shot_prop_line if model == "kling" else None,
+        dance_cont=dance_cont,
+        compact_locks=model == "kling")
     lights = card["lights"]
     defects = "; ".join(
         f"{d['label']}: {' '.join(d['sentences'])}" for d in card["defects"])
@@ -402,6 +441,19 @@ def _shot_prompt(idea: str, genre: str, aspect: str, shot: dict,
             f"Start state: continuous from {shot['start_snapshot_id']}. "
             f"End state: holds on the final frame. "
             f"Cut point: cut at {shot['cut_point']['progress_pct']}% of the movement.")
+        if dance and shot.get("choreography"):
+            ch = shot["choreography"]
+            lines.append(
+                f"Dance: {dance['style_label']}, bar {ch['bar']} counts 1-8 — "
+                f"{ch['phrase'].split(',')[0]}; cut lands on the musical "
+                "accent. Complete limbs, five fingers, no reversed feet, "
+                "no floating.")
+        if is_continuation:
+            lines.append(
+                f"Reference frame: generate image-to-video from the "
+                f"previous segment's final frame "
+                f"({board['continuity']['from_snapshot_id']}); same "
+                "character, same light, action continuous.")
         if genre in _BEAUTY_GENRES:
             lines.append("Expressions: calm; no laughing, no grinning, "
                          "no looking at camera.")
@@ -431,6 +483,23 @@ def _shot_prompt(idea: str, genre: str, aspect: str, shot: dict,
             f"{shot['cut_point']['next_viewpoint']}; "
             f"{shot['cut_point']['resume_point']}.",
         ]
+        if shot_prop_line:
+            lines.append(shot_prop_line)
+        if dance and shot.get("choreography"):
+            ch = shot["choreography"]
+            acc = shot["cut_point"].get("musical_accent", {})
+            lines.append(
+                f"Choreography contract: bar {ch['bar']} counts 1-8 — "
+                f"{ch['phrase']}; musical accent at {acc.get('time_s')}s "
+                "closes the shot, cut and downbeat one event.")
+        if is_continuation:
+            lines.append(
+                f"Reference frame: generate this segment image-to-video, "
+                f"using the previous segment's final frame "
+                f"({board['continuity']['from_snapshot_id']}) as the input "
+                "image; match its faces, outfits, light direction and "
+                "colour exactly — the action extends from that frame, the "
+                "scene continuous and unrestarted.")
         if genre in _BEAUTY_GENRES:
             lines.append(EXPRESSION_LINE)
     if dialogue_line:
@@ -448,7 +517,7 @@ def _shot_prompt(idea: str, genre: str, aspect: str, shot: dict,
         lines.append(_CLOSEUP_BLOCK_ANIME if style == "anime"
                      else _CLOSEUP_BLOCK_LIVE)
     if model != "kling":
-        lines.append(_vividness_block(style))
+        lines.append(_vividness_block(style, signature=signature))
     if model == "seedance":
         lines.append(
             "Reference roles: @Image 1 = subject identity and outfit "
@@ -495,6 +564,10 @@ def _negative_text(genre: str) -> str:
         parts += ["no acne", "no pimples", "no blemishes",
                   "no enlarged pores", "no rough skin texture",
                   "no skin imperfections"]
+    if genre == "dance":
+        parts += ["no extra limbs", "no fused or missing fingers",
+                  "no reversed feet", "no floating above the floor",
+                  "no frozen mannequin pose"]
     return ", ".join(parts)
 
 
@@ -560,13 +633,20 @@ def _edit_decisions(board: dict, genre: str) -> dict:
         "closeup_shot": _closeup_shot_index(board),
         "closeup_rule": ("beauty close-up generated at close framing "
                          "(85mm f/1.4), never a post crop"),
+        "prop_lock": board.get("prop_lock"),
+        "prop_rule": ("the prop opens every shot exactly where the previous "
+                      "shot left it (position/holder/condition); state "
+                      "changes only inside a shot, on camera"),
+        "dance": board.get("dance"),
         "verification": [
             "PySceneDetect re-detects actual cuts vs this table (deviation <= 2 frames)",
             "seam loudness jump <= 1 LU in 1s windows; no silent gaps at seams",
             "no black or frozen frames outside designed fades",
             "transition midpoint frames extracted and inspected",
             "subtitles never split across a seam; re-time after any re-cut",
-        ],
+            "prop state matches across every seam (position/holder/condition); a fixed prop never moves",
+        ] + (["dance cuts land on the musical accent (accent time = shot end, deviation <= 2 frames); choreography bars advance one per shot"]
+             if board.get("dance") else []),
     }
 
 
@@ -591,6 +671,18 @@ def _audio_plan(board: dict, dialogue: dict[int, str]) -> str:
             lines.append(f"- Shot {idx}: \"{dialogue[idx]}\"")
     else:
         lines.append("- No dialogue in this package (production audio only).")
+    if board.get("dance"):
+        dn = board["dance"]
+        lines += [
+            "",
+            "## Dance music",
+            "",
+            f"{dn['music']} at {dn['tempo_feel']}. Choreography is counted "
+            "in bars of eight; every cut lands on a musical accent, so the "
+            "edit must preserve the accent times in edit-decisions.json "
+            "(accent time = shot end). Breath and fabric stay audible "
+            "under the music; no spoken dialogue.",
+        ]
     lines += [
         "",
         "## Silent shots — production audio",
@@ -681,7 +773,13 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
                        out_dir: str | Path | None = None,
                        write: bool = True,
                        from_board: dict | None = None,
-                       time_skip: bool = False) -> dict:
+                       time_skip: bool = False,
+                       character: str | None = None,
+                       prop: str | None = None, prop_fixed: bool = False,
+                       force_sequence: str = "ground",
+                       force_sequence_text: str = "",
+                       dance_style: str | None = None,
+                       tempo: str | None = None) -> dict:
     """Build the full production package for one idea.
 
     Returns {"files": {relative_path: content}, "manifest": {...},
@@ -709,11 +807,16 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
         from .core import make_continuation
         board = make_continuation(from_board, idea, total_seconds=seconds,
                                   shots=shots, platform=platform,
-                                  time_skip=time_skip)
+                                  time_skip=time_skip, character=character)
         genre = board["genre"]
     else:
         board = make_storyboard(idea, total_seconds=seconds, shots=shots,
-                                platform=platform)
+                                platform=platform, character=character,
+                                prop=prop, prop_fixed=prop_fixed,
+                                force_sequence=force_sequence,
+                                force_sequence_text=force_sequence_text,
+                                dance_style=dance_style, tempo=tempo,
+                                genre=genre)
     board["genre"] = genre
     board["aspect_ratio"] = aspect
 
@@ -746,7 +849,9 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
     for shot in board["shots"]:
         card = build_shot_card(
             idea, genre=genre,
-            character=f"the character from the idea — {_strip_filler(idea)}",
+            character=board.get("character_lock") or
+            f"the character from the idea — {_strip_filler(idea)}",
+            lights=board.get("lights"),
             action=f"{shot['beat']} beat: {shot['note']}",
             dialogue=dialogue.get(shot["index"]), aspect=aspect)
         cards_text += [f"## Shot {shot['index']} — {shot['beat']}", "",
@@ -754,7 +859,8 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
         text = _shot_prompt(idea, genre, aspect, shot, shots, card,
                             dialogue.get(shot["index"]), model=model,
                             style=style,
-                            closeup=(shot["index"] == closeup_idx))
+                            closeup=(shot["index"] == closeup_idx),
+                            board=board)
         text, report, rounds = _lint_fix_loop(text)
         # Vividness repair: below threshold, append the missing
         # life-sign sentences and re-lint (max 2 rounds).
@@ -770,13 +876,34 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
             vivid = vividness_score(text, style)
             v_rounds += 1
         if model == "kling":
-            # 2500-char ceiling: drop trailing appendix lines (aesthetic
-            # sentences first) until the prompt fits; the lint report
-            # is recomputed honestly afterwards.
+            # 2500-char ceiling: trim to a target with headroom, then
+            # spend the headroom on lint/vividness repair sentences
+            # that fit — the ceiling must not silently eat checklist
+            # items. The final report is recomputed honestly.
             from .dialects import capability_card
             limit = capability_card("kling")["hard_limits"]["max_prompt_chars"]
-            while limit and len(text) > limit and "\n" in text:
-                text = text.rsplit("\n", 1)[0]
+            if limit:
+                target = limit - 260
+                while len(text) > target and "\n" in text:
+                    text = text.rsplit("\n", 1)[0]
+                for _ in range(2):
+                    report = lint_prompt(text)
+                    grew = False
+                    for name in report["missing"]:
+                        sentence = _REPAIRS.get(name)
+                        if sentence and len(text) + 1 + len(sentence) <= limit:
+                            text += "\n" + sentence
+                            grew = True
+                    vivid = vividness_score(text, style)
+                    checks = (_VIVIDNESS_CHECKS_ANIME if style == "anime"
+                              else _VIVIDNESS_CHECKS_LIVE)
+                    for name, _pat, sentence in checks:
+                        if name in vivid["misses"] and \
+                                len(text) + 1 + len(sentence) <= limit:
+                            text += "\n" + sentence
+                            grew = True
+                    if not grew:
+                        break
             report = lint_prompt(text)
             vivid = vividness_score(text, style)
         aes = aesthetic_score(text)
@@ -827,6 +954,14 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
         "shots": shots,
         "dialogue_shots": sorted(dialogue),
         "grade": grade_plan(genre),
+        "character_lock": board.get("character_lock"),
+        "prop_lock": board.get("prop_lock"),
+        "force_sequence": {
+            "preset": force_sequence,
+            "text": (board.get("action_signature") or {}).get("force_sequence"),
+        },
+        "dance": board.get("dance"),
+        "continuation": bool(from_board),
         "shot_reports": [
             {"shot": r["shot"], "beat": r["beat"],
              "generation_seconds": r["generation_seconds"],
@@ -863,6 +998,14 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
         f"Package: {manifest.get('out_dir', '(in memory)')} — "
         f"{shots} shots, genre {genre}, style {style}, model {model}, "
         f"{seconds}s {aspect}; beauty close-up: shot {closeup_idx}",
+        "Locks: prop @P01 "
+        + (f"'{board['prop_lock']['label']}'"
+           + (" (fixed)" if board["prop_lock"].get("fixed") else "")
+           if board.get("prop_lock") else "—")
+        + f"; force sequence: {force_sequence}"
+        + (f"; dance: {board['dance']['style_label']}, "
+           f"{board['dance']['bars']} bars, cuts on accents"
+           if board.get("dance") else ""),
         "Lint: " + ", ".join(
             f"shot {r['shot']} {r['lint']['score']}/{r['lint']['max']}"
             for r in shot_reports),
@@ -979,6 +1122,16 @@ def _manifest_md(manifest: dict, files: dict[str, str]) -> str:
         "(generated at close framing, 85mm f/1.4, never a post crop)",
         f"- Dialogue shots: {manifest['dialogue_shots'] or 'none (production audio only)'}",
         f"- Grade: {manifest['grade']['mood']} — {manifest['grade']['instruction']}",
+        f"- Character lock @C01: {manifest.get('character_lock')}",
+        f"- Prop lock @P01: {(manifest.get('prop_lock') or {}).get('label')}"
+        f"{' (fixed — holds one state for the whole film)' if (manifest.get('prop_lock') or {}).get('fixed') else ' (state chain: rest -> pick-up -> put-back)'}",
+        f"- Force sequence: {manifest['force_sequence']['preset']} — {manifest['force_sequence']['text']}",
+    ]
+    if manifest.get("dance"):
+        dn = manifest["dance"]
+        lines.append(f"- Dance: {dn['style_label']} · {dn['tempo_feel']} · "
+                     f"{dn['bars']} bars of eight; every cut on a musical accent")
+    lines += [
         "",
         "## Files",
         "",

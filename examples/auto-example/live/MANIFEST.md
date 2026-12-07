@@ -5,6 +5,9 @@
 - Beauty close-up: shot 2 (generated at close framing, 85mm f/1.4, never a post crop)
 - Dialogue shots: none (production audio only)
 - Grade: fresh — neutral daylight white balance (6500K); clean blue-white palette; no warm yellow cast; protect skin tones
+- Character lock @C01: a boy rides a bicycle carrying a girl along the sea in Japan
+- Prop lock @P01: the signature prop (state chain: rest -> pick-up -> put-back)
+- Force sequence: ground — ground first: feet -> hips -> torso -> limbs; power never starts in the arms or the head
 
 ## Files
 
@@ -30,8 +33,8 @@
 | Shot | Beat | Lint | Repair rounds | Tier-0 aesthetic | Vividness |
 |---|---|---|---|---|---|
 | 1 | Hook | 16/16 | 0 | 100/100 | 100/100 |
-| 2 (close-up) | Setup | 16/16 | 0 | 100/100 | 100/100 |
-| 3 | Build | 16/16 | 0 | 100/100 | 100/100 |
+| 2 (close-up) | Turn | 16/16 | 0 | 100/100 | 100/100 |
+| 3 | Payoff | 16/16 | 0 | 100/100 | 100/100 |
 
 ## Smoothness contract
 

@@ -1,3 +1,4 @@
+import html
 import json
 import sys
 from pathlib import Path
@@ -21,7 +22,7 @@ def test_html_structure_and_fields():
     for shot in _board()["shots"]:
         assert f"<h2>Shot {shot['index']}</h2>" in page
         assert shot["beat"] in page
-        assert shot["visual_prompt"] in page
+        assert html.escape(shot["visual_prompt"]) in page
         assert shot["voiceover_en"] in page
         assert shot["camera"] in page
     shots = _board()["shots"]
