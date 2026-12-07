@@ -200,6 +200,19 @@ TOOLS = [
         },
     },
     {
+        "name": "direct_voice",
+        "description": "Direct one dialogue line for AI video generation: emotion arc, stress word, pauses and pace, a prompt-ready directed voice spec (replaces generic 'young voice' wording that produces flat delivery), plus Chatterbox parameters for the local-GPU route. Returns JSON.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "line": {"type": "string", "description": "The dialogue line"},
+                "beat": {"type": "string", "default": "", "description": "Storyboard beat: Hook/Build/Detail/Turn/Payoff/Callback/Button/Reaction"},
+                "speaker": {"type": "string", "default": "", "description": "Speaker profile text, e.g. 'young woman, early twenties'"},
+            },
+            "required": ["line"],
+        },
+    },
+    {
         "name": "share_card",
         "description": "Generate a storyboard and return it as a 1200x630 share-card HTML page (poster layout: title, stats, proportional shot timeline, longest-shot spotlight; one self-contained file, screenshot it and post it).",
         "inputSchema": {
@@ -298,6 +311,12 @@ def handle(req: dict) -> dict | None:
                                           time_skip=bool(args.get("time_skip", False)))
                 text = to_markdown(board) + "\n\n```json\n" + json.dumps(
                     board, ensure_ascii=False, indent=2) + "\n```\n"
+        elif name == "direct_voice":
+            from .voice import direct_line, voice_spec
+            d = direct_line(args["line"], beat=args.get("beat", ""),
+                            speaker=args.get("speaker", ""))
+            text = json.dumps({**d, "spec": voice_spec(d, args.get("speaker", ""))},
+                              ensure_ascii=False, indent=2)
         elif name == "auto_package":
             from .auto import build_auto_package
 
