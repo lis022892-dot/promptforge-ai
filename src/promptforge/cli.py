@@ -192,6 +192,17 @@ def main(argv: list[str] | None = None) -> int:
     ct.add_argument("--format", choices=["json", "md"], default="md")
     ct.add_argument("--out", default=None, help="write the continuation board JSON to this file")
 
+    vq = sub.add_parser("voice-qc", help="measure dialogue takes (pitch movement in semitones, pauses, speech rate) and rank them — flat intonation is the main failure this catches; pure-stdlib WAV analysis")
+    vq.add_argument("takes", nargs="+", help="WAV take files to compare")
+    vq.add_argument("--line", default="", help="the dialogue line the takes should say (enables pace + breath checks)")
+    vq.add_argument("--json", action="store_true", help="machine-readable output")
+
+    vd = sub.add_parser("voice-direct", help="direct one dialogue line: emotion, stress word, pauses, pace, prompt-ready voice spec and Chatterbox parameters")
+    vd.add_argument("line", help="the dialogue line")
+    vd.add_argument("--beat", default="", help="storyboard beat (Hook/Build/Detail/Turn/Payoff/Callback/Button/Reaction)")
+    vd.add_argument("--speaker", default="", help="speaker profile text, e.g. 'young woman, early twenties'")
+    vd.add_argument("--json", action="store_true", help="machine-readable output")
+
     ln = sub.add_parser("learn", help="aggregate past auto packages (manifest.json) into generator-improvement suggestions: recurring lint repairs, vividness/aesthetic misses, dialect warnings")
     ln.add_argument("paths", nargs="+", help="package directories or manifest.json files")
 
@@ -234,6 +245,31 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(board, ensure_ascii=False, indent=2))
         else:
             print(to_markdown(board))
+        return 0
+    if args.cmd == "voice-qc":
+        from .voice import score_takes, takes_report
+        try:
+            if args.json:
+                print(json.dumps(score_takes(args.takes, args.line),
+                                 ensure_ascii=False, indent=2))
+            else:
+                print(takes_report(args.takes, args.line))
+        except (OSError, ValueError, EOFError) as exc:
+            print(f"promptforge: voice-qc failed: {exc}", file=sys.stderr)
+            return 2
+        return 0
+    if args.cmd == "voice-direct":
+        from .voice import direct_line, voice_spec
+        d = direct_line(args.line, beat=args.beat, speaker=args.speaker)
+        if args.json:
+            print(json.dumps({**d, "spec": voice_spec(d, args.speaker)},
+                             ensure_ascii=False, indent=2))
+        else:
+            print(f"Emotion: {d['emotion']} — {d['emotion_text']}")
+            print(f"Stress: '{d['stress_word']}'  Pace: ~{d['pace_wps']} wps")
+            print(f"Voice spec: {voice_spec(d, args.speaker)}")
+            print(f"Chatterbox: exaggeration {d['chatterbox']['exaggeration']}, "
+                  f"cfg_weight {d['chatterbox']['cfg_weight']}")
         return 0
     if args.cmd == "auto":
         from .auto import build_auto_package
