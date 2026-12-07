@@ -11,8 +11,8 @@
     },
     {
       "expect": {
-        "score_min": 11,
-        "score_max": 11
+        "score_min": 13,
+        "score_max": 13
       },
       "id": "lint-complete-prompt-scores-full",
       "kind": "lint",
@@ -23,8 +23,8 @@
         "missing_contains": [
           "audio rule"
         ],
-        "score_max": 10,
-        "score_min": 10
+        "score_max": 12,
+        "score_min": 12
       },
       "id": "lint-missing-audio-rule",
       "kind": "lint",
@@ -397,8 +397,8 @@
       "kind": "lint",
       "prompt": "Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. Don't show text or logos anywhere.",
       "expect": {
-        "score_min": 9,
-        "score_max": 9,
+        "score_min": 11,
+        "score_max": 11,
         "missing_contains": [
           "no-readable-text guardrail",
           "negatives named as elements, not instructions"
@@ -410,8 +410,8 @@
       "kind": "lint",
       "prompt": "Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. Guardrails: no readable text, no logos. Camera imperfections kept: gentle focus breathing, slight exposure drift. Style exclusions: not anime, not video-game render. End state: the camera holds on the final frame. Start state: the action resumes at 50% from a different viewpoint.",
       "expect": {
-        "score_min": 14,
-        "score_max": 14,
+        "score_min": 16,
+        "score_max": 16,
         "missing_contains": [
           "action cut points stated (non-final beats)"
         ]
@@ -622,7 +622,7 @@
       "expect": {
         "genre": "travel",
         "shots": 3,
-        "lint_min_all": 16,
+        "lint_min_all": 18,
         "grade_kelvin": 6500,
         "files_min": 14,
         "contains": [
@@ -645,7 +645,7 @@
       "model": "kling",
       "expect": {
         "genre": "epic",
-        "lint_min_all": 16,
+        "lint_min_all": 18,
         "files_min": 14,
         "contains": [
           "negative_prompt"
@@ -658,7 +658,7 @@
       "idea": "two students greet each other on a campus path and talk",
       "seconds": 30,
       "expect": {
-        "lint_min_all": 16,
+        "lint_min_all": 18,
         "contains": [
           "native synced speech",
           "young voice"
@@ -672,7 +672,7 @@
       "idea": "a boy rides a bicycle carrying a girl along the sea in Japan",
       "expect": {
         "genre": "travel",
-        "lint_min_all": 16,
+        "lint_min_all": 18,
         "vividness_min_all": 80,
         "contains": [
           "cel shading",
@@ -758,7 +758,7 @@
       "model": "kling",
       "expect": {
         "genre": "dance",
-        "lint_min_all": 16,
+        "lint_min_all": 18,
         "contains": [
           "K-pop stage",
           "musical accent",
@@ -773,7 +773,7 @@
       "prop": "the red mug",
       "prop_fixed": true,
       "expect": {
-        "lint_min_all": 16,
+        "lint_min_all": 18,
         "vividness_min_all": 80,
         "contains": [
           "Prop lock @P01: the red mug",
@@ -788,7 +788,7 @@
       "dance_style": "latin",
       "expect": {
         "genre": "dance",
-        "lint_min_all": 16,
+        "lint_min_all": 18,
         "vividness_min_all": 80,
         "contains": [
           "Latin",

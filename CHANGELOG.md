@@ -1,5 +1,32 @@
 # Changelog
 
+## 1.6.3 — 2026-12-07
+
+zahT3《China》learning round (studied the open-source replication of a
+24 s / 36-shot hard-cut viral film; the tools and method checked out,
+its headline statistics were working records, not open data — so we
+took the tools, not the numbers):
+
+- Two new lint rules, checklist 16 → 18 items:
+  - Composition anchor must be the subject's own shape — the checker
+    now flags prompts that mould every subject into one uniform
+    silhouette (the "everything becomes a dome" fake look).
+  - Material-motion rule — fire, smoke, steam, water and hands in
+    motion must keep moving, and no still shot may exceed 0.6 s in
+    fast-cut passages.
+- The lint → repair loop, `fix-prompt` and `auto` carry the new rules
+  end to end; generated prompts self-check at 18/18, naive prompts
+  now score 2/18 (the two new rules pass vacuously when nothing is
+  anchored and nothing moves).
+- `voice-qc` / `voice-ref-qc` now read float32 WAV files (the format
+  Chatterbox and Qwen3-TTS actually write); previously the stdlib
+  `wave` module rejected them.
+- Docs and examples regenerated from real current output: failure-case
+  scores, missing-item lists and fixed prompts, the cinematic and
+  fix-prompt examples, and every checklist count in README / USAGE /
+  COOKBOOK / MCP docs.
+- 328 tests, eval 54/54.
+
 ## 1.6.2 — 2026-12-07
 
 VoiceStudio learning round (studied the viral local voice studio and

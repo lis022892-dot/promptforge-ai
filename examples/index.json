@@ -18,7 +18,7 @@
       "idea": "a lone swordsman in the rain at night, neon reflections on wet stone",
       "aspect": "16:9",
       "genre": "epic",
-      "lint": "16/16",
+      "lint": "18/18",
       "command": "promptforge cinematic \"a lone swordsman in the rain at night, neon reflections on wet stone\" --genre epic --camera imax --aspect 16:9 --self-check"
     },
     {
@@ -28,7 +28,7 @@
       "idea": "epic cinematic 4K video of a swordsman, stunning, amazing quality",
       "aspect": "16:9",
       "genre": "epic",
-      "lint": "0/16 -> 16/16",
+      "lint": "2/18 -> 18/18",
       "command": "promptforge fix-prompt \"epic cinematic 4K video of a swordsman, stunning, amazing quality\""
     },
     {

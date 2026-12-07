@@ -75,7 +75,7 @@ def main(argv: list[str] | None = None) -> int:
     ci.add_argument("--dance-style", choices=["ballet", "classical", "kpop", "latin"], default=None,
                     help="with --genre dance: choreography style (default ballet-modern); cuts land on musical accents")
     ci.add_argument("--tempo", choices=["slow", "mid", "fast"], default=None, help="dance tempo feel (default: the style's own)")
-    ci.add_argument("--self-check", action="store_true", help="append the 16-item lint score")
+    ci.add_argument("--self-check", action="store_true", help="append the 18-item lint score")
     ci.add_argument("--model-target", choices=MODEL_TARGETS, default="none",
                     help="validate the prompt against a video model's documented limits (dialect layer: seedance / kling / veo / sora); warnings go to stderr, the prompt is never silently rewritten")
 
@@ -94,7 +94,7 @@ def main(argv: list[str] | None = None) -> int:
     sc.add_argument("--format", choices=["text", "json"], default="text")
     sc.add_argument("--quickref", action="store_true", help="print the defect quick reference (effect -> light to place -> sentence to write) instead of a card")
 
-    lp = sub.add_parser("lint-prompt", help="score any video prompt against the 16-item cinematic checklist (camera/lens/focal anchors, imperfections, beats, movement, quiet ending, audio rule, text guardrail, aspect — plus v1.1: named-element negatives, camera imperfections, style exclusions, explicit end state + chained start state, action cut points — plus v1.2: no empty aesthetic filler words). Accepts a JSON prompt file too.")
+    lp = sub.add_parser("lint-prompt", help="score any video prompt against the 18-item cinematic checklist (camera/lens/focal anchors, imperfections, beats, movement, quiet ending, audio rule, text guardrail, aspect — plus v1.1: named-element negatives, camera imperfections, style exclusions, explicit end state + chained start state, action cut points — plus v1.2: no empty aesthetic filler words — plus v1.7: subject-native composition anchor, material-motion rule). Accepts a JSON prompt file too.")
     lp.add_argument("path", help="text file containing the prompt (plain text or JSON)")
 
     fp = sub.add_parser("fix-prompt", help="rebuild a naive video prompt as a five-stage cinematic prompt, with before/after lint scores")
@@ -161,7 +161,7 @@ def main(argv: list[str] | None = None) -> int:
     st.add_argument("--speaker-labels", action="store_true", help="prefix cues with [SPEAKER_00] in SRT output")
     st.add_argument("-o", "--output", default=None, help="write to this file (default: stdout)")
 
-    au = sub.add_parser("auto", help="one line in, a complete production package out: storyboard with state/SNAP chains, per-shot lint-checked prompts (16/16), shot cards, edit decisions, audio plan, QC checklist, preview + share card, MANIFEST with every score")
+    au = sub.add_parser("auto", help="one line in, a complete production package out: storyboard with state/SNAP chains, per-shot lint-checked prompts (18/18), shot cards, edit decisions, audio plan, QC checklist, preview + share card, MANIFEST with every score")
     au.add_argument("idea", help="one-line idea for the film")
     au.add_argument("--model", choices=["generic", "seedance", "kling", "veo", "sora"], default="generic",
                     help="target video model: dialect adaptation (duration snapping, reference roles, negative-prompt files) + capability card in MANIFEST")

@@ -76,7 +76,7 @@ def test_cinematic_beats_carry_snapshots_and_still_lint_full():
     for snap in ("SNAP-00", "SNAP-01", "SNAP-02", "SNAP-03"):
         assert snap in prompt
     r = lint_prompt(prompt)
-    assert r["score"] == r["max"] == 16
+    assert r["score"] == r["max"] == 18
 
 
 def test_cinematic_json_timeline_has_snapshot_ids():
@@ -341,13 +341,13 @@ def test_mcp_has_qc_and_subtitle_tools():
 def test_cinematic_variants_and_dialogue():
     pov = build_cinematic_prompt("walking through a night market", variant="pov")
     assert "first-person POV" in pov and "never appear" in pov
-    assert lint_prompt(pov)["score"] == 16
+    assert lint_prompt(pov)["score"] == 18
 
     th = build_cinematic_prompt("a creator explains a tool", variant="talking-head",
                                 dialogue=["This tool changed my workflow."])
     assert "facing the camera" in th and "lip-sync" in th
     assert '"This tool changed my workflow."' in th
-    assert lint_prompt(th)["score"] == 16
+    assert lint_prompt(th)["score"] == 18
 
     obj = build_cinematic_json("a creator explains a tool", variant="talking-head",
                                dialogue=["Hello."])
@@ -363,7 +363,7 @@ def test_reference_scope_declared_with_character():
                                     character="tall swordsman, black coat")
     assert "Reference scope: identity, outfit and hairstyle only" in prompt
     assert "ASCII only" in prompt
-    assert lint_prompt(prompt)["score"] == 16
+    assert lint_prompt(prompt)["score"] == 18
     obj = build_cinematic_json("a swordsman in the rain",
                                character="tall swordsman, black coat")
     assert obj["reference_scope"].startswith("Reference scope:")

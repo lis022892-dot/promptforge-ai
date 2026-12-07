@@ -15,7 +15,7 @@
 
 ## 演示
 
-**[▶ 在浏览器里试 PromptForge Studio](https://lis022892-dot.github.io/promptforge-studio/)** —— PromptForge 的提示词润色半边做成了免费网页工具：选赛道、选目标模型（Seedance / Kling / Veo / Sora），输入一句粗糙想法，输出可直接拍的五段式提示词，附 16 项前后对照检查表。全程在浏览器本地运行，无 key、不上传。
+**[▶ 在浏览器里试 PromptForge Studio](https://lis022892-dot.github.io/promptforge-studio/)** —— PromptForge 的提示词润色半边做成了免费网页工具：选赛道、选目标模型（Seedance / Kling / Veo / Sora），输入一句粗糙想法，输出可直接拍的五段式提示词，附 18 项前后对照检查表。全程在浏览器本地运行，无 key、不上传。
 
 **[▶ 演示视频（52 秒，1280×720）](https://github.com/lis022892-dot/promptforge-ai/blob/main/docs/demo/promptforge-demo.mp4)** —— 真实运行实录，全程离线、无 key、无模拟数据：分镜生成、五段式电影感提示词（自检 10/10）、朴素提示词体检（0/10 对比）、无 key 自动回退本地生成。
 

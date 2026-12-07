@@ -35,4 +35,4 @@ def test_every_camera_still_builds_a_full_score_prompt():
     for camera in CAMERAS:
         out = build_cinematic_prompt("an original scene", camera=camera)
         assert CAMERAS[camera] in out, camera
-        assert lint_prompt(out)["score"] == 16, camera
+        assert lint_prompt(out)["score"] == 18, camera

@@ -165,7 +165,7 @@ TOOLS = [
     },
     {
         "name": "auto_package",
-        "description": "One line in, a complete production package out: storyboard with state/SNAP chains, per-shot prompts lint-checked to 16/16 (five-stage structure + shot-card lights/defects + expression discipline), shot cards, edit decisions (cuts, seams, sound bridges, loudness, grade by genre mood), audio plan, QC checklist, and a MANIFEST with every score and known limit. Returns the MANIFEST plus every shot prompt as text; use the CLI `promptforge auto` to write the package to disk.",
+        "description": "One line in, a complete production package out: storyboard with state/SNAP chains, per-shot prompts lint-checked to 18/18 (five-stage structure + shot-card lights/defects + expression discipline), shot cards, edit decisions (cuts, seams, sound bridges, loudness, grade by genre mood), audio plan, QC checklist, and a MANIFEST with every score and known limit. Returns the MANIFEST plus every shot prompt as text; use the CLI `promptforge auto` to write the package to disk.",
         "inputSchema": {
             "type": "object",
             "properties": {

@@ -28,12 +28,12 @@ def test_package_files_complete():
     assert set(manifest["files"]) == set(result["files"])
 
 
-def test_every_shot_lints_16_of_16():
+def test_every_shot_lints_18_of_18():
     result = build_auto_package(SEASIDE, write=False)
     for rel, content in result["files"].items():
         if rel.startswith("shots/") and rel.endswith(".txt"):
             report = lint_prompt(content)
-            assert report["score"] == report["max"] == 16, (rel, report["missing"])
+            assert report["score"] == report["max"] == 18, (rel, report["missing"])
 
 
 def test_manifest_scores_match_reality():
@@ -132,7 +132,7 @@ def test_kling_compact_and_negative_files():
         if rel.startswith("shots/") and rel.endswith(".txt") \
                 and not rel.endswith(".negative.txt"):
             assert len(content) <= 2500, rel
-            assert lint_prompt(content)["score"] == 16
+            assert lint_prompt(content)["score"] == 18
     assert "shots/shot-01.negative.txt" in result["files"]
     assert "no acne" in result["files"]["shots/shot-01.negative.txt"]
 
@@ -214,7 +214,7 @@ def test_anime_style_switches_everything():
     assert "no photorealistic skin" in text
     assert "not anime," not in text
     assert "clean smooth clear skin" not in text
-    assert lint_prompt(text)["score"] == 16
+    assert lint_prompt(text)["score"] == 18
     assert result["manifest"]["style"] == "anime"
     closeup = result["files"]["shots/shot-02.txt"]
     assert "large bright anime eye highlights" in closeup
@@ -260,4 +260,4 @@ def test_mcp_auto_package_tool():
     text = resp["result"]["content"][0]["text"]
     assert "Production package manifest" in text
     assert "shots/shot-01.txt" in text
-    assert "16/16" in text
+    assert "18/18" in text

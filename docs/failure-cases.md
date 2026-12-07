@@ -10,7 +10,7 @@ read the repaired version.
 
 ## Case 1 — The naive one-liner
 
-**Bad prompt** (lint: **0/16**)
+**Bad prompt** (lint: **2/18**)
 
 ```text
 epic cinematic 4K video of a swordsman
@@ -30,24 +30,27 @@ epic cinematic 4K video of a swordsman
   - aspect ratio declared
   - camera imperfections kept (focus/exposure/grain)
   - style exclusions listed
-  - explicit end state
   - action cut points stated (non-final beats)
   - negatives named as elements, not instructions
+  - explicit end state + chained start state
+  - no empty aesthetic filler words
 
 **Fix** — There is nothing to patch line-by-line — no camera, no beats, no rules. `promptforge fix-prompt` rebuilds it with the
-five-stage machinery; the fixed prompt scores **16/16**:
+five-stage machinery; the fixed prompt scores **18/18**:
 
 ```text
-Widescreen 16:9 cinematic.
-Core theme: gritty epic realism | battle-worn world | mythic scale.
-Character & scene: the character described in the idea, with natural skin texture, visible pores, and lived-in clothing. Imperfections kept, not airbrushed: mud on the boots, a torn cloak hem, scratches and old scars on the skin. The environment is specific and physical — surfaces, weather and light behave realistically.
-Atmosphere & quality: simulated IMAX film camera + Panavision C-series lens (35mm focal, f/4 aperture). Low-saturation cinematic grade, fine film grain, motivated practical lighting.
+Widescreen 16:9.
+Core theme: gritty realism | battle-worn world | mythic scale.
+Character & scene: the character described in the idea, with natural skin and lived-in clothing. Small true details kept: mud on the boots, a torn cloak hem, scratches and old scars on the skin. The environment is specific and physical — surfaces, weather and light behave realistically.
+Action signature: centre of gravity: low and grounded — weight carried in the hips, knees soft, never bolt-upright; force sequence: ground first: feet -> hips -> torso -> limbs; power never starts in the arms or the head; speed curve: gather slow, release fast, settle soft — speed always curves, never constant; dominant side: right side leads; left side checks and balances; breath pattern: breath drives the motion — inhale on the gather, exhale on the release, never held mid-action; settle habit: every action settles the same way: exhale, shoulders drop, weight sinks back to centre, gaze lifts last.
+Prop lock @P01: the signature prop — one prop, one anchor; its position changes only inside a shot, on camera, and every shot opens with the prop exactly where the previous shot left it.
+Atmosphere & quality: simulated IMAX film camera + Panavision C-series lens (35mm focal, f/4 aperture). Low-saturation film grade, fine film grain, motivated practical lighting.
 Colour palette: low-saturation palette, warm highlights and cool shadows, skin tones kept natural, one accent colour only.
 Camera rules: one single continuous shot, handheld — extremely subtle, breath-like camera float throughout; one slow move only, no fast pans. Camera imperfections kept in, not polished out: gentle focus breathing, slight exposure drift, soft highlight roll-off.
 Storyboard:
-  0-3s: epic cinematic 4K video of a swordsman — establish the scene and the character in one clear image; small true details visible: mud on the boots, a torn cloak hem, scratches and old scars on the skin. Cut point: the establishing action is cut at 50%, mid-movement — the next beat opens from a different viewpoint and completes the action.
-  3-7s: the character pushes forward against wind and debris, fabric snapping; the physical world reacts (fabric, water, dust, light) in believable ways. Cut point: the action is cut at 50%, mid-gesture — the next beat opens from the answering viewpoint and completes it.
-  7-10s: the action resolves and settles into its end state. Ending: no dialogue, no explosion, no light burst — just the figure standing small against the vast landscape, cloak settling; the camera holds on the final frame.
+  0-3s: Start snapshot SNAP-00 (alive at rest, already breathing). video of a swordsman — establish the scene and the character in one clear image; small true details visible: mud on the boots, a torn cloak hem, scratches and old scars on the skin. Cut point: the establishing action is cut at 40% of the movement, inside the 33-50% window — end snapshot SNAP-01 holds this exact state; the next beat opens from SNAP-01 at a different viewpoint and completes the action.
+  3-7s: Start state: continuous from SNAP-01 — the establishing action resumes at 40% from a closer viewpoint, same posture, same momentum, same breath. the character pushes forward against wind and debris, fabric snapping; the physical world reacts (fabric, water, dust, light) in believable ways. Cut point: the action is cut at 35% of the movement, mid-gesture — end snapshot SNAP-02 holds this exact state; the next beat opens from SNAP-02 at the answering viewpoint and completes it.
+  7-10s: Start state: continuous from SNAP-02 — the action completes from the answering viewpoint, then resolves and settles into its end state. Ending: no dialogue, no explosion, no light burst — just the figure standing small against the vast landscape, cloak settling; the camera holds on the final frame, end snapshot SNAP-03.
 Audio: production audio only — the real sounds of the scene. No score, no dialogue unless scripted.
 Subtitles & language: no burned-in subtitles, no on-screen text; spoken lines, if any, in the scene's natural language.
 Style exclusions: not video-game cutscene, not fantasy book illustration, not plastic CGI render.
@@ -58,7 +61,7 @@ Guardrails: original characters only, no logos, no readable text anywhere (signs
 
 ## Case 2 — Aspect ratio never declared
 
-**Bad prompt** (lint: **11/16**)
+**Bad prompt** (lint: **13/18**)
 
 ```text
 Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. Guardrails: no readable text, no logos.
@@ -69,23 +72,25 @@ Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches 
   - aspect ratio declared
   - camera imperfections kept (focus/exposure/grain)
   - style exclusions listed
-  - explicit end state
   - action cut points stated (non-final beats)
+  - explicit end state + chained start state
 
-**Fix** — Ten of fifteen items pass and the prompt still fails in production: without a declared aspect the model picks one for you (the five-stage template defaults to a declared frame for a reason). `promptforge fix-prompt` rebuilds it with the
-five-stage machinery; the fixed prompt scores **16/16**:
+**Fix** — Thirteen of eighteen items pass and the prompt still fails in production: without a declared aspect the model picks one for you (the five-stage template defaults to a declared frame for a reason). `promptforge fix-prompt` rebuilds it with the
+five-stage machinery; the fixed prompt scores **18/18**:
 
 ```text
-Widescreen 16:9 cinematic.
-Core theme: gritty epic realism | battle-worn world | mythic scale.
-Character & scene: the character described in the idea, with natural skin texture, visible pores, and lived-in clothing. Imperfections kept, not airbrushed: mud on the boots, a torn cloak hem, scratches and old scars on the skin. The environment is specific and physical — surfaces, weather and light behave realistically.
-Atmosphere & quality: simulated IMAX film camera + Panavision C-series lens (35mm focal, f/4 aperture). Low-saturation cinematic grade, fine film grain, motivated practical lighting.
+Widescreen 16:9.
+Core theme: gritty realism | battle-worn world | mythic scale.
+Character & scene: the character described in the idea, with natural skin and lived-in clothing. Small true details kept: mud on the boots, a torn cloak hem, scratches and old scars on the skin. The environment is specific and physical — surfaces, weather and light behave realistically.
+Action signature: centre of gravity: low and grounded — weight carried in the hips, knees soft, never bolt-upright; force sequence: ground first: feet -> hips -> torso -> limbs; power never starts in the arms or the head; speed curve: gather slow, release fast, settle soft — speed always curves, never constant; dominant side: right side leads; left side checks and balances; breath pattern: breath drives the motion — inhale on the gather, exhale on the release, never held mid-action; settle habit: every action settles the same way: exhale, shoulders drop, weight sinks back to centre, gaze lifts last.
+Prop lock @P01: the signature prop — one prop, one anchor; its position changes only inside a shot, on camera, and every shot opens with the prop exactly where the previous shot left it.
+Atmosphere & quality: simulated IMAX film camera + Panavision C-series lens (35mm focal, f/4 aperture). Low-saturation film grade, fine film grain, motivated practical lighting.
 Colour palette: low-saturation palette, warm highlights and cool shadows, skin tones kept natural, one accent colour only.
 Camera rules: one single continuous shot, handheld — extremely subtle, breath-like camera float throughout; one slow move only, no fast pans. Camera imperfections kept in, not polished out: gentle focus breathing, slight exposure drift, soft highlight roll-off.
 Storyboard:
-  0-3s: Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. Guardrails: no readable text, no logos. — establish the scene and the character in one clear image; small true details visible: mud on the boots, a torn cloak hem, scratches and old scars on the skin. Cut point: the establishing action is cut at 50%, mid-movement — the next beat opens from a different viewpoint and completes the action.
-  3-7s: the character pushes forward against wind and debris, fabric snapping; the physical world reacts (fabric, water, dust, light) in believable ways. Cut point: the action is cut at 50%, mid-gesture — the next beat opens from the answering viewpoint and completes it.
-  7-10s: the action resolves and settles into its end state. Ending: no dialogue, no explosion, no light burst — just the figure standing small against the vast landscape, cloak settling; the camera holds on the final frame.
+  0-3s: Start snapshot SNAP-00 (alive at rest, already breathing). Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. Guardrails: no readable text, no logos. — establish the scene and the character in one clear image; small true details visible: mud on the boots, a torn cloak hem, scratches and old scars on the skin. Cut point: the establishing action is cut at 40% of the movement, inside the 33-50% window — end snapshot SNAP-01 holds this exact state; the next beat opens from SNAP-01 at a different viewpoint and completes the action.
+  3-7s: Start state: continuous from SNAP-01 — the establishing action resumes at 40% from a closer viewpoint, same posture, same momentum, same breath. the character pushes forward against wind and debris, fabric snapping; the physical world reacts (fabric, water, dust, light) in believable ways. Cut point: the action is cut at 35% of the movement, mid-gesture — end snapshot SNAP-02 holds this exact state; the next beat opens from SNAP-02 at the answering viewpoint and completes it.
+  7-10s: Start state: continuous from SNAP-02 — the action completes from the answering viewpoint, then resolves and settles into its end state. Ending: no dialogue, no explosion, no light burst — just the figure standing small against the vast landscape, cloak settling; the camera holds on the final frame, end snapshot SNAP-03.
 Audio: production audio only — the real sounds of the scene. No score, no dialogue unless scripted.
 Subtitles & language: no burned-in subtitles, no on-screen text; spoken lines, if any, in the scene's natural language.
 Style exclusions: not video-game cutscene, not fantasy book illustration, not plastic CGI render.
@@ -96,7 +101,7 @@ Guardrails: original characters only, no logos, no readable text anywhere (signs
 
 ## Case 3 — No camera body, no lens, no focal length
 
-**Bad prompt** (lint: **8/16**)
+**Bad prompt** (lint: **10/18**)
 
 ```text
 Widescreen 16:9 cinematic. The hero has mud and scratches on worn boots and a torn cloak. 0-3s: the gate opens; 3-8s: handheld, breath-like float. Ending: no dialogue, just the empty street. Audio: production audio only, no score. Guardrails: no readable text, no logos.
@@ -109,23 +114,26 @@ Widescreen 16:9 cinematic. The hero has mud and scratches on worn boots and a to
   - focal length + aperture
   - camera imperfections kept (focus/exposure/grain)
   - style exclusions listed
-  - explicit end state
   - action cut points stated (non-final beats)
+  - explicit end state + chained start state
+  - no empty aesthetic filler words
 
 **Fix** — "Cinematic" is not a camera. The fix anchors a real body + lens + focal/aperture, which is what makes the render look photographed instead of generated. `promptforge fix-prompt` rebuilds it with the
-five-stage machinery; the fixed prompt scores **16/16**:
+five-stage machinery; the fixed prompt scores **18/18**:
 
 ```text
-Widescreen 16:9 cinematic.
-Core theme: gritty epic realism | battle-worn world | mythic scale.
-Character & scene: the character described in the idea, with natural skin texture, visible pores, and lived-in clothing. Imperfections kept, not airbrushed: mud on the boots, a torn cloak hem, scratches and old scars on the skin. The environment is specific and physical — surfaces, weather and light behave realistically.
-Atmosphere & quality: simulated IMAX film camera + Panavision C-series lens (35mm focal, f/4 aperture). Low-saturation cinematic grade, fine film grain, motivated practical lighting.
+Widescreen 16:9.
+Core theme: gritty realism | battle-worn world | mythic scale.
+Character & scene: the character described in the idea, with natural skin and lived-in clothing. Small true details kept: mud on the boots, a torn cloak hem, scratches and old scars on the skin. The environment is specific and physical — surfaces, weather and light behave realistically.
+Action signature: centre of gravity: low and grounded — weight carried in the hips, knees soft, never bolt-upright; force sequence: ground first: feet -> hips -> torso -> limbs; power never starts in the arms or the head; speed curve: gather slow, release fast, settle soft — speed always curves, never constant; dominant side: right side leads; left side checks and balances; breath pattern: breath drives the motion — inhale on the gather, exhale on the release, never held mid-action; settle habit: every action settles the same way: exhale, shoulders drop, weight sinks back to centre, gaze lifts last.
+Prop lock @P01: the signature prop — one prop, one anchor; its position changes only inside a shot, on camera, and every shot opens with the prop exactly where the previous shot left it.
+Atmosphere & quality: simulated IMAX film camera + Panavision C-series lens (35mm focal, f/4 aperture). Low-saturation film grade, fine film grain, motivated practical lighting.
 Colour palette: low-saturation palette, warm highlights and cool shadows, skin tones kept natural, one accent colour only.
 Camera rules: one single continuous shot, handheld — extremely subtle, breath-like camera float throughout; one slow move only, no fast pans. Camera imperfections kept in, not polished out: gentle focus breathing, slight exposure drift, soft highlight roll-off.
 Storyboard:
-  0-3s: Widescreen 16:9 cinematic. The hero has mud and scratches on worn boots and a torn cloak. 0-3s: the gate opens; 3-8s: handheld, breath-like float. Ending: no dialogue, just the empty street. Audio: production audio only, no score. Guardrails: no readable text, no logos. — establish the scene and the character in one clear image; small true details visible: mud on the boots, a torn cloak hem, scratches and old scars on the skin. Cut point: the establishing action is cut at 50%, mid-movement — the next beat opens from a different viewpoint and completes the action.
-  3-7s: the character pushes forward against wind and debris, fabric snapping; the physical world reacts (fabric, water, dust, light) in believable ways. Cut point: the action is cut at 50%, mid-gesture — the next beat opens from the answering viewpoint and completes it.
-  7-10s: the action resolves and settles into its end state. Ending: no dialogue, no explosion, no light burst — just the figure standing small against the vast landscape, cloak settling; the camera holds on the final frame.
+  0-3s: Start snapshot SNAP-00 (alive at rest, already breathing). Widescreen 16:9 . The hero has mud and scratches on worn boots and a torn cloak. 0-3s: the gate opens; 3-8s: handheld, breath-like float. Ending: no dialogue, just the empty street. Audio: production audio only, no score. Guardrails: no readable text, no logos. — establish the scene and the character in one clear image; small true details visible: mud on the boots, a torn cloak hem, scratches and old scars on the skin. Cut point: the establishing action is cut at 40% of the movement, inside the 33-50% window — end snapshot SNAP-01 holds this exact state; the next beat opens from SNAP-01 at a different viewpoint and completes the action.
+  3-7s: Start state: continuous from SNAP-01 — the establishing action resumes at 40% from a closer viewpoint, same posture, same momentum, same breath. the character pushes forward against wind and debris, fabric snapping; the physical world reacts (fabric, water, dust, light) in believable ways. Cut point: the action is cut at 35% of the movement, mid-gesture — end snapshot SNAP-02 holds this exact state; the next beat opens from SNAP-02 at the answering viewpoint and completes it.
+  7-10s: Start state: continuous from SNAP-02 — the action completes from the answering viewpoint, then resolves and settles into its end state. Ending: no dialogue, no explosion, no light burst — just the figure standing small against the vast landscape, cloak settling; the camera holds on the final frame, end snapshot SNAP-03.
 Audio: production audio only — the real sounds of the scene. No score, no dialogue unless scripted.
 Subtitles & language: no burned-in subtitles, no on-screen text; spoken lines, if any, in the scene's natural language.
 Style exclusions: not video-game cutscene, not fantasy book illustration, not plastic CGI render.
@@ -136,7 +144,7 @@ Guardrails: original characters only, no logos, no readable text anywhere (signs
 
 ## Case 4 — Readable-text guardrail missing (signs will garble)
 
-**Bad prompt** (lint: **10/16**)
+**Bad prompt** (lint: **12/18**)
 
 ```text
 Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. The shop signs glow red and gold behind him.
@@ -147,23 +155,26 @@ Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 3
   - no-readable-text guardrail
   - camera imperfections kept (focus/exposure/grain)
   - style exclusions listed
-  - explicit end state
   - action cut points stated (non-final beats)
+  - explicit end state + chained start state
+  - no empty aesthetic filler words
 
 **Fix** — The prompt even *invites* signage into frame without the guardrail that keeps lettering as blurred colour shapes. `promptforge fix-prompt` rebuilds it with the
-five-stage machinery; the fixed prompt scores **16/16**:
+five-stage machinery; the fixed prompt scores **18/18**:
 
 ```text
-Widescreen 16:9 cinematic.
-Core theme: gritty epic realism | battle-worn world | mythic scale.
-Character & scene: the character described in the idea, with natural skin texture, visible pores, and lived-in clothing. Imperfections kept, not airbrushed: mud on the boots, a torn cloak hem, scratches and old scars on the skin. The environment is specific and physical — surfaces, weather and light behave realistically.
-Atmosphere & quality: simulated IMAX film camera + Panavision C-series lens (35mm focal, f/4 aperture). Low-saturation cinematic grade, fine film grain, motivated practical lighting.
+Widescreen 16:9.
+Core theme: gritty realism | battle-worn world | mythic scale.
+Character & scene: the character described in the idea, with natural skin and lived-in clothing. Small true details kept: mud on the boots, a torn cloak hem, scratches and old scars on the skin. The environment is specific and physical — surfaces, weather and light behave realistically.
+Action signature: centre of gravity: low and grounded — weight carried in the hips, knees soft, never bolt-upright; force sequence: ground first: feet -> hips -> torso -> limbs; power never starts in the arms or the head; speed curve: gather slow, release fast, settle soft — speed always curves, never constant; dominant side: right side leads; left side checks and balances; breath pattern: breath drives the motion — inhale on the gather, exhale on the release, never held mid-action; settle habit: every action settles the same way: exhale, shoulders drop, weight sinks back to centre, gaze lifts last.
+Prop lock @P01: the signature prop — one prop, one anchor; its position changes only inside a shot, on camera, and every shot opens with the prop exactly where the previous shot left it.
+Atmosphere & quality: simulated IMAX film camera + Panavision C-series lens (35mm focal, f/4 aperture). Low-saturation film grade, fine film grain, motivated practical lighting.
 Colour palette: low-saturation palette, warm highlights and cool shadows, skin tones kept natural, one accent colour only.
 Camera rules: one single continuous shot, handheld — extremely subtle, breath-like camera float throughout; one slow move only, no fast pans. Camera imperfections kept in, not polished out: gentle focus breathing, slight exposure drift, soft highlight roll-off.
 Storyboard:
-  0-3s: Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. The shop signs glow red and gold behind him. — establish the scene and the character in one clear image; small true details visible: mud on the boots, a torn cloak hem, scratches and old scars on the skin. Cut point: the establishing action is cut at 50%, mid-movement — the next beat opens from a different viewpoint and completes the action.
-  3-7s: the character pushes forward against wind and debris, fabric snapping; the physical world reacts (fabric, water, dust, light) in believable ways. Cut point: the action is cut at 50%, mid-gesture — the next beat opens from the answering viewpoint and completes it.
-  7-10s: the action resolves and settles into its end state. Ending: no dialogue, no explosion, no light burst — just the figure standing small against the vast landscape, cloak settling; the camera holds on the final frame.
+  0-3s: Start snapshot SNAP-00 (alive at rest, already breathing). Widescreen 16:9 . Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. The shop signs glow red and gold behind him. — establish the scene and the character in one clear image; small true details visible: mud on the boots, a torn cloak hem, scratches and old scars on the skin. Cut point: the establishing action is cut at 40% of the movement, inside the 33-50% window — end snapshot SNAP-01 holds this exact state; the next beat opens from SNAP-01 at a different viewpoint and completes the action.
+  3-7s: Start state: continuous from SNAP-01 — the establishing action resumes at 40% from a closer viewpoint, same posture, same momentum, same breath. the character pushes forward against wind and debris, fabric snapping; the physical world reacts (fabric, water, dust, light) in believable ways. Cut point: the action is cut at 35% of the movement, mid-gesture — end snapshot SNAP-02 holds this exact state; the next beat opens from SNAP-02 at the answering viewpoint and completes it.
+  7-10s: Start state: continuous from SNAP-02 — the action completes from the answering viewpoint, then resolves and settles into its end state. Ending: no dialogue, no explosion, no light burst — just the figure standing small against the vast landscape, cloak settling; the camera holds on the final frame, end snapshot SNAP-03.
 Audio: production audio only — the real sounds of the scene. No score, no dialogue unless scripted.
 Subtitles & language: no burned-in subtitles, no on-screen text; spoken lines, if any, in the scene's natural language.
 Style exclusions: not video-game cutscene, not fantasy book illustration, not plastic CGI render.

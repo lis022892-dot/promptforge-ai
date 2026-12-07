@@ -95,7 +95,7 @@ def test_prop_lock_line_in_cinematic_and_auto():
     out = build_cinematic_prompt("two people at a table", genre="healing",
                                  prop="the red mug", prop_fixed=True)
     assert "Prop lock @P01: the red mug — fixed at its anchor" in out
-    assert lint_prompt(out)["score"] == 16
+    assert lint_prompt(out)["score"] == 18
     shot2 = build_cinematic_prompt("two people at a table", genre="healing",
                                    prop="the red mug", shot=2)
     # shot 2 opens resting (the pick-up happens inside it); shot 3
@@ -179,7 +179,7 @@ def test_auto_wrist_force_reaches_shot_prompts():
                                 force_sequence="wrist", write=False)
     assert "wrist first" in result["files"]["shots/shot-01.txt"]
     assert result["manifest"]["force_sequence"]["preset"] == "wrist"
-    assert all(r["lint_score"] == 16
+    assert all(r["lint_score"] == 18
                for r in result["manifest"]["shot_reports"])
 
 
@@ -336,7 +336,7 @@ def test_dance_cinematic_prompt_full_score():
     out = build_cinematic_prompt(
         "a dancer in a red silk costume performs with water sleeves",
         genre="dance", dance_style="classical")
-    assert lint_prompt(out)["score"] == 16
+    assert lint_prompt(out)["score"] == 18
     assert "Classical Chinese dance" in out
     assert "no reversed feet" in out
     assert "no acne" in out  # beauty skin guardrails
@@ -344,7 +344,7 @@ def test_dance_cinematic_prompt_full_score():
                                dance_style="latin")
     assert obj["dance"]["style"] == "latin"
     assert obj["timeline"][0]["choreography"]["bar"] == 1
-    assert lint_prompt(json.dumps(obj))["score"] == 16
+    assert lint_prompt(json.dumps(obj))["score"] == 18
 
 
 def test_auto_dance_package():
@@ -354,7 +354,7 @@ def test_auto_dance_package():
     manifest = result["manifest"]
     assert manifest["genre"] == "dance"
     assert manifest["dance"]["style"] == "kpop"
-    assert all(r["lint_score"] == 16 for r in manifest["shot_reports"])
+    assert all(r["lint_score"] == 18 for r in manifest["shot_reports"])
     assert "musical accent" in result["files"]["shots/shot-01.txt"]
     assert "no reversed feet" in result["files"]["shots/shot-01.negative.txt"]
     decisions = json.loads(result["files"]["edit-decisions.json"])
@@ -369,7 +369,7 @@ def test_cli_dance_and_force_flags(capsys):
                  "--genre", "dance", "--dance-style", "latin",
                  "--self-check"]) == 0
     out = capsys.readouterr().out
-    assert "16/16" in out and "Latin" in out
+    assert "18/18" in out and "Latin" in out
     assert main(["character", "Kael", "scarred swordsman", "black coat",
                  "--force-sequence", "wrist", "--format", "json"]) == 0
     sheet = json.loads(capsys.readouterr().out)

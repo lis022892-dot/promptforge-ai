@@ -32,9 +32,9 @@
 
 | Shot | Beat | Lint | Repair rounds | Tier-0 aesthetic | Vividness |
 |---|---|---|---|---|---|
-| 1 | Hook | 16/16 | 0 | 100/100 | 100/100 |
-| 2 (close-up) | Turn | 16/16 | 0 | 100/100 | 100/100 |
-| 3 | Payoff | 16/16 | 0 | 100/100 | 100/100 |
+| 1 | Hook | 18/18 | 0 | 100/100 | 100/100 |
+| 2 (close-up) | Turn | 18/18 | 0 | 100/100 | 100/100 |
+| 3 | Payoff | 18/18 | 0 | 100/100 | 100/100 |
 
 ## Smoothness contract
 

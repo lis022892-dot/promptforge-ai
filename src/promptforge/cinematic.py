@@ -4,7 +4,7 @@ Implements the five-stage structure used by top AI-short-film creators
 (core theme -> character & scene -> atmosphere & quality -> camera rules ->
 per-second storyboard), with real camera/lens anchoring, deliberate
 imperfections, an empty ending, production-audio rule and anti-garble
-guardrails. Plus a 16-item self-check (`lint_prompt`) that scores any
+guardrails. Plus an 18-item self-check (`lint_prompt`) that scores any
 video prompt against the same rules.
 
 v1.1: the builder also emits a structured JSON form (`--format json`,
@@ -608,10 +608,86 @@ def _no_filler_ok(text: str) -> bool:
     return not _FILLER_RE.search(text)
 
 
+# v1.7 (zahT3/china study): the anchor must be the subject's own shape.
+# A composition rule that forces one silhouette onto every subject
+# ("the arc spans the full width, highest at the centre") makes the
+# model squeeze scrolls, peaks and terraces into the same dome — the
+# single root cause behind three "looks fake" complaints in that
+# production. Forcing phrases pass only when the prompt declares the
+# anchor as the subject's native geometry.
+_ANCHOR_FORCING_RE = re.compile(
+    r"spans? (?:the )?full width|highest at (?:the )?(?:horizontal )?(?:centre|center)|"
+    r"semicircular (?:dome|arc|silhouette)|perfect (?:arc|dome)|"
+    r"arc (?:runs|stretches|spans) across|dome-shaped silhouette|"
+    r"one (?:smooth )?arc across|horizon-like arc|"
+    r"every (?:shot|subject) (?:forms|makes) (?:a|the same) (?:arc|dome)",
+    re.I)
+_ANCHOR_NATIVE_RE = re.compile(
+    r"subject'?s own (?:shape|curve|arc|silhouette)|native (?:curve|arc|shape|geometry) of|"
+    r"the (?:hill|peak|ridge|roof|dune|wave|arch|dome|canopy|shoreline)'?s own|"
+    r"anchor (?:is|:)[^.]{0,60}(?:own|native|natural)|"
+    r"naturally (?:rounded|arched|curved)|its own rounded",
+    re.I)
+
+
+def _subject_native_anchor_ok(text: str) -> bool:
+    """Composition anchors must be the subject's native geometry, not
+    an imposed silhouette. A prompt that forces one arc/dome shape
+    across subjects passes only if it declares the anchor as the
+    subject's own shape (pick subjects that natively are the line)."""
+    if not _ANCHOR_FORCING_RE.search(text):
+        return True
+    return bool(_ANCHOR_NATIVE_RE.search(text))
+
+
+# v1.7 (zahT3/china study): material decides motion. Porcelain, paper,
+# cloth and stone may hold still; fire, smoke, steam, water, hands and
+# animals must move — a frozen flame or a motionless hand is the
+# "fake" tell viewers name first. In fast-cut pieces a still shot
+# longer than 0.6s also breaks the cadence the reference films keep.
+_MOVING_MATERIAL_RE = re.compile(
+    r"\b(?:fire|flame|flames|smoke|steam|waterfall|river|stream|waves?|"
+    r"rain|snowfall|hands?|fingers?|horse|dog|cat|bird|animals?|crowd|"
+    r"embers?|sparks?|bubbles?|water)\b", re.I)
+_STATIC_DESC_RE = re.compile(
+    r"\bfrozen\b|motionless|perfectly still|completely still|"
+    r"static (?:shot|frame|image)|still frame|no movement|"
+    r"held (?:perfectly )?still|stays? (?:completely )?still", re.I)
+_MOTION_VERB_RE = re.compile(
+    r"flicker|flow|rise|rising|drift|pour|gallop|run|walk|wave|"
+    r"ripple|swirl|curl|billow|dance|move|moving|motion|flutter|"
+    r"splash|steam rises|smoke curls|breath", re.I)
+_STILL_DURATION_RE = re.compile(
+    r"(?:still|static|frozen|held)[^.]{0,40}?(\d+(?:\.\d+)?)\s*(?:s\b|seconds?\b)|"
+    r"(\d+(?:\.\d+)?)\s*(?:s\b|seconds?\b)[^.]{0,40}?(?:still|static|frozen)",
+    re.I)
+_FAST_CUT_RE = re.compile(
+    r"fast[- ]cut|rapid (?:montage|cuts)|quick cuts|fast montage|"
+    r"36 shots|hard cuts? every", re.I)
+
+
+def _material_motion_ok(text: str) -> bool:
+    """Inherently-moving materials must be given motion, and in
+    fast-cut pieces no still shot may exceed 0.6s."""
+    if _MOVING_MATERIAL_RE.search(text) and _STATIC_DESC_RE.search(text) \
+            and not _MOTION_VERB_RE.search(text):
+        return False
+    if _FAST_CUT_RE.search(text):
+        for m in _STILL_DURATION_RE.finditer(text):
+            dur = m.group(1) or m.group(2)
+            if dur and float(dur) > 0.6:
+                return False
+    return True
+
+
 _FUNCTIONAL_CHECKS = [
     ("negatives named as elements, not instructions", _named_negatives_ok),
     ("explicit end state + chained start state", _end_state_chain_ok),
     ("no empty aesthetic filler words", _no_filler_ok),
+    ("composition anchor is the subject's own shape",
+     _subject_native_anchor_ok),
+    ("material-motion rule (moving matter moves; fast-cut stills ≤0.6s)",
+     _material_motion_ok),
 ]
 
 

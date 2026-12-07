@@ -43,4 +43,4 @@ def test_index_matches_files_on_disk():
 def test_every_pack_still_builds_a_full_score_prompt():
     for genre in GENRE_PACKS:
         out = build_cinematic_prompt("an original scene", genre=genre)
-        assert lint_prompt(out)["score"] == 16, genre
+        assert lint_prompt(out)["score"] == 18, genre

@@ -139,7 +139,7 @@ promptforge cinematic "a lone swordsman in the rain at night" --format json
 # with the full stage context around that beat
 promptforge cinematic "a lone swordsman in the rain at night" --shot 2
 
-# Score any prompt file against the 16-item checklist (exit code 1 below 13/16).
+# Score any prompt file against the 18-item checklist (exit code 1 below 13/18).
 # The file may be plain text or a JSON prompt (e.g. --format json output).
 # v1.1 items: negatives named as elements (not "don't…" instructions),
 # camera imperfections present, style exclusions listed, an explicit end
@@ -150,7 +150,7 @@ promptforge lint-prompt my-prompt.txt
 # Genre auto-detects from the text; aspect defaults to 9:16 when the prompt
 # says vertical/9:16, else 16:9. The input can also come from --file.
 promptforge fix-prompt "epic cinematic 4K video of a swordsman, stunning"
-# fix-prompt: 0/16 -> 16/16 (genre: epic, aspect: 16:9, camera: imax) + the fixed prompt
+# fix-prompt: 2/18 -> 18/18 (genre: epic, aspect: 16:9, camera: imax) + the fixed prompt
 promptforge fix-prompt --file my-prompt.txt --genre product --camera alexa
 ```
 
@@ -351,7 +351,7 @@ promptforge auto "two students greet each other and talk" --out campus-pkg
 
 The package contains: `storyboard.json/.md` (state chain, 50% cut
 points, SNAP chain, @C01 lock), `shots/shot-NN.txt` (one generation
-prompt per shot, each repaired by a lint loop to 16/16, with
+prompt per shot, each repaired by a lint loop to 18/18, with
 shot-card lights/defects, calm-expression discipline, a vividness
 layer — breathing, catchlights, secondary motion, six-field action
 signature — and a beauty close-up on the emotion-peak shot),

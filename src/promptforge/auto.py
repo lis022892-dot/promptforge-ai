@@ -15,7 +15,7 @@ machine-checked production package instead of one prompt:
    discipline (calm faces; "laughing" in a prompt becomes a
    full-frame grin), and Tier-0 aesthetic sentences (light direction,
    colour relation, eye-trace first landing point),
-4. a lint -> repair loop per shot: lint_prompt scores the 16-item
+4. a lint -> repair loop per shot: lint_prompt scores the 18-item
    checklist; missing items get a targeted repair sentence; at most
    three rounds, and anything still short is reported, not hidden,
 5. the edit contract as data (edit-decisions.json): cut 0.3-0.5s
@@ -114,6 +114,13 @@ _REPAIRS = {
     "explicit end state + chained start state":
         "Start state: continuous from SNAP-00, same posture and breath. "
         "End state: holds on the final frame.",
+    "composition anchor is the subject's own shape":
+        "Composition anchor: the subject's own shape carries the line — "
+        "the natural curve of the subject itself, never an imposed silhouette.",
+    "material-motion rule (moving matter moves; fast-cut stills ≤0.6s)":
+        "Motion rule: fire, smoke, water, hands and animals keep moving; "
+        "only porcelain, paper, cloth and stone may hold still, and no "
+        "still shot runs longer than 0.6s in fast-cut passages.",
 }
 
 _AESTHETIC_CHECKS = [
@@ -1023,7 +1030,7 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
     short = [r for r in shot_reports if r["lint"]["score"] < r["lint"]["max"]]
     if short:
         summary_lines.append(
-            "Below 16/16 after repairs (see MANIFEST): "
+            "Below 18/18 after repairs (see MANIFEST): "
             + ", ".join(f"shot {r['shot']}" for r in short))
     if dialect_warnings:
         summary_lines.append(
@@ -1086,7 +1093,7 @@ def _learn_md(manifest: dict) -> str:
                 f"shot {r['shot']}: Tier-0 aesthetic misses "
                 f"{', '.join(r['aesthetic_misses'])}")
     lines += [f"- {f}" for f in findings] or [
-        "- Clean build: every shot reached 16/16 with no repairs and "
+        "- Clean build: every shot reached 18/18 with no repairs and "
         "vividness at or above threshold."]
     lines += ["", "## Suggestions for the next package", ""]
     suggestions = []

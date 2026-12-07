@@ -43,7 +43,7 @@ def test_json_and_text_carry_the_same_beats():
 def test_lint_accepts_json_prompt_text():
     obj = build_cinematic_json("a swordsman in the rain", genre="epic")
     r = lint_prompt(json.dumps(obj))
-    assert r["score"] == 16, r["missing"]
+    assert r["score"] == 18, r["missing"]
 
 
 def test_cli_cinematic_json_format(capsys):
@@ -85,7 +85,7 @@ def test_cli_shot_out_of_range_exits_2(capsys):
 
 def test_built_prompt_scores_full():
     r = lint_prompt(build_cinematic_prompt("anything", genre="noir"))
-    assert r["max"] == 16 and r["score"] == 16, r["missing"]
+    assert r["max"] == 18 and r["score"] == 18, r["missing"]
 
 
 def test_nonfinal_beats_carry_cut_points_final_beat_freezes():

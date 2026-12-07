@@ -5,7 +5,7 @@
 
 ## Findings
 
-- Clean build: every shot reached 16/16 with no repairs and vividness at or above threshold.
+- Clean build: every shot reached 18/18 with no repairs and vividness at or above threshold.
 
 ## Suggestions for the next package
 

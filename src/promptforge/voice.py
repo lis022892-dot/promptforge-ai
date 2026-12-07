@@ -286,11 +286,45 @@ def direct_scene(turns, engine: str | None = None,
 # WAV analysis (pure stdlib)
 # ---------------------------------------------------------------------------
 
+def _read_wav_float(path: str):
+    """Minimal RIFF reader for IEEE-float WAVs (format 3), which the stdlib
+    wave module rejects. Chatterbox/Qwen3-TTS write float32 WAVs."""
+    with open(path, "rb") as f:
+        data = f.read()
+    if data[:4] != b"RIFF" or data[8:12] != b"WAVE":
+        raise ValueError("not a WAV file")
+    fmt = None
+    pcm = None
+    pos = 12
+    while pos + 8 <= len(data):
+        cid = data[pos:pos + 4]
+        size = struct.unpack("<I", data[pos + 4:pos + 8])[0]
+        body = data[pos + 8:pos + 8 + size]
+        if cid == b"fmt ":
+            fmt = struct.unpack("<HHIIHH", body[:16])
+        elif cid == b"data":
+            pcm = body
+        pos += 8 + size + (size % 2)
+    if fmt is None or pcm is None:
+        raise ValueError("missing fmt/data chunk")
+    audio_format, n_ch, sr, _rate, _align, bits = fmt
+    if audio_format != 3 or bits != 32:
+        raise ValueError(f"unsupported WAV format {audio_format}/{bits}")
+    samples = list(struct.unpack(f"<{len(pcm) // 4}f", pcm))
+    if n_ch > 1:
+        samples = [sum(samples[i:i + n_ch]) / n_ch
+                   for i in range(0, len(samples) - n_ch + 1, n_ch)]
+    return samples, sr
+
+
 def _read_wav(path: str):
-    with wave.open(path, "rb") as w:
-        n_ch, width, sr, n = (w.getnchannels(), w.getsampwidth(),
-                              w.getframerate(), w.getnframes())
-        raw = w.readframes(n)
+    try:
+        with wave.open(path, "rb") as w:
+            n_ch, width, sr, n = (w.getnchannels(), w.getsampwidth(),
+                                  w.getframerate(), w.getnframes())
+            raw = w.readframes(n)
+    except wave.Error:
+        return _read_wav_float(path)
     if width == 2:
         samples = list(struct.unpack(f"<{len(raw)//2}h", raw))
         scale = 32768.0
