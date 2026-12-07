@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.6.0 — 2026-12-07
+
+Voice direction and take QC for dialogue films. Generated speech was
+flat because prompts said "bright young voice" and nothing else; now
+every dialogue line is directed.
+
+- `voice.py`: `direct_line` turns a line + beat into a directed spec
+  (emotion arc, stress word, pauses, pace) with Chatterbox parameters
+  for the local-GPU route; `voice_spec` renders it prompt-ready.
+- `promptforge voice-direct "line" --beat Turn` prints the direction;
+  MCP gains `direct_voice` (13 tools).
+- `promptforge voice-qc take1.wav take2.wav --line "..."` measures
+  takes with pure-stdlib WAV analysis (pitch movement in semitones,
+  pause structure, speech rate) and ranks them; flat intonation
+  (< 2 semitones) is penalised hardest. Zero dependencies kept.
+- `auto` dialogue prompts now carry the directed spec per line, and
+  audio-plan.md gains a per-line voice plan with the 3-take + QC
+  protocol (gates: >= 3.5 semitones, 2.2-3.4 wps, 0.6-0.9 s gaps).
+- 293 tests, eval 53/53.
+
 ## 1.5.0 — 2026-12-07
 
 The locks release: props get a state chain, asset references get a
