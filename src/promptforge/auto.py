@@ -503,9 +503,11 @@ def _shot_prompt(idea: str, genre: str, aspect: str, shot: dict,
         if genre in _BEAUTY_GENRES:
             lines.append(EXPRESSION_LINE)
     if dialogue_line:
+        from .voice import direct_line, voice_spec
+        _vd = direct_line(dialogue_line, beat=shot.get("beat", ""))
         lines.append(
             f"Dialogue (native synced speech): \"{dialogue_line}\" — "
-            "bright young voice, early twenties, natural delivery; "
+            f"{voice_spec(_vd)}; "
             "the non-speaking character's mouth stays closed.")
     if style == "anime" and model != "kling":
         lines.append(_ANIME_BLOCK)
@@ -671,6 +673,8 @@ def _audio_plan(board: dict, dialogue: dict[int, str]) -> str:
             lines.append(f"- Shot {idx}: \"{dialogue[idx]}\"")
     else:
         lines.append("- No dialogue in this package (production audio only).")
+    from .voice import voice_plan as _voice_plan
+    lines += ["", _voice_plan(board, dialogue)]
     if board.get("dance"):
         dn = board["dance"]
         lines += [
