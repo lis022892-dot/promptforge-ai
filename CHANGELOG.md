@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.6.1 — 2026-12-07
+
+Voice engine matrix round (researched Dia, Qwen3-TTS, CosyVoice,
+CSM, LatentSync against our Chatterbox stack; report in the repo
+research notes):
+
+- `voice-direct` now also renders per-engine markup: a Dia
+  [S1]/[S2] transcript fragment with sparse nonverbal tags, a
+  Qwen3-TTS natural-language instruct (voice design + emotion), and
+  a CosyVoice instruct — one direction, every engine's dialect.
+- New `promptforge voice-scene "female:..." "male:..."`: directs a
+  whole dialogue scene (speaker-change reaction gaps 0.75 s,
+  same-speaker breaths 0.3 s) and emits the Dia transcript for
+  dialogue-native generation in one pass.
+- voice-qc v2 metrics: loudness dynamics (dB spread; flat takes are
+  loudness-flat too) and terminal-rise detection (questions must
+  rise at the end), both scored.
+- 296 tests, eval 54/54.
+
 ## 1.6.0 — 2026-12-07
 
 Voice direction and take QC for dialogue films. Generated speech was
