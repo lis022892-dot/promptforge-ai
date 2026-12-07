@@ -796,6 +796,18 @@
           "musical accent"
         ]
       }
+    },
+    {
+      "id": "auto-dialogue-voice-direction",
+      "kind": "auto",
+      "idea": "two friends talk over coffee about a book ending",
+      "expect": {
+        "contains": [
+          "Voice direction (per line)",
+          "stress on",
+          "voice-qc"
+        ]
+      }
     }
   ],
   "description": "PromptForge regression evals. Run: promptforge eval (or promptforge eval --file evals/cases.json). Each case asserts score ranges, required phrases or warning triggers against the real generators; CI runs the suite on every push.",
