@@ -35,6 +35,7 @@ promptforge auto "a boy rides a bicycle carrying a girl along the sea in Japan"
 - **Edit contract as data** (`edit-decisions.json`): cuts 0.3–0.5s after the climax, seam tiers, J/L sound bridges, two-pass loudness to −14 LUFS, and a grade chosen by genre mood (fresh genres stay neutral 6500K — no yellow cast)
 - **Audio plan** (dialogue shots generate native synced speech with a young voice), **QC checklist** with the four-level verdict, preview + 1200×630 share card, and a **MANIFEST** recording every score and every known limit
 - **`--style anime`** switches the whole package to anime craft: cel shading, clean line art, two-tone hard shadows, anime eye highlights
+- **`promptforge voice-direct`** directs one dialogue line (emotion arc, stress word, pauses, pace) into a prompt-ready voice spec plus Chatterbox parameters — directed lines stop sounding flat; **`promptforge voice-qc`** measures generated takes (pitch movement in semitones, pauses, speech rate, pure-stdlib WAV analysis) and ranks them for multi-take selection
 - **`promptforge learn`** aggregates past packages' repairs and weak spots into generator-improvement suggestions — the tool reviews its own work
 
 Deterministic and fully offline: the same line always produces byte-identical files. See [examples/auto-example/](examples/auto-example/) for real live + anime packages.
