@@ -315,7 +315,9 @@ def handle(req: dict) -> dict | None:
             from .voice import direct_line, voice_spec
             d = direct_line(args["line"], beat=args.get("beat", ""),
                             speaker=args.get("speaker", ""))
-            text = json.dumps({**d, "spec": voice_spec(d, args.get("speaker", ""))},
+            from .voice import engine_markup
+            text = json.dumps({**d, "spec": voice_spec(d, args.get("speaker", "")),
+                               "engine_markup": engine_markup(d, args.get("speaker", ""))},
                               ensure_ascii=False, indent=2)
         elif name == "auto_package":
             from .auto import build_auto_package
