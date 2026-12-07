@@ -203,6 +203,10 @@ def main(argv: list[str] | None = None) -> int:
     vd.add_argument("--speaker", default="", help="speaker profile text, e.g. 'young woman, early twenties'")
     vd.add_argument("--json", action="store_true", help="machine-readable output")
 
+    vs = sub.add_parser("voice-scene", help="direct a whole dialogue scene: per-turn emotion/stress/gaps plus a Dia [S1]/[S2] transcript for dialogue-native engines")
+    vs.add_argument("turns", nargs="+", help='turns as "speaker:line", e.g. "female:So, did you read the ending?" "male:Twice."')
+    vs.add_argument("--json", action="store_true", help="machine-readable output")
+
     ln = sub.add_parser("learn", help="aggregate past auto packages (manifest.json) into generator-improvement suggestions: recurring lint repairs, vividness/aesthetic misses, dialect warnings")
     ln.add_argument("paths", nargs="+", help="package directories or manifest.json files")
 
@@ -246,6 +250,21 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(to_markdown(board))
         return 0
+    if args.cmd == "voice-scene":
+        from .voice import direct_scene
+        turns = []
+        for raw in args.turns:
+            if ":" not in raw:
+                print(f"promptforge: turn needs speaker:line, got {raw!r}", file=sys.stderr)
+                return 2
+            sp, ln = raw.split(":", 1)
+            turns.append((sp.strip(), ln.strip()))
+        scene = direct_scene(turns)
+        if args.json:
+            print(json.dumps(scene, ensure_ascii=False, indent=2))
+        else:
+            print(scene["markdown"])
+        return 0
     if args.cmd == "voice-qc":
         from .voice import score_takes, takes_report
         try:
@@ -262,7 +281,9 @@ def main(argv: list[str] | None = None) -> int:
         from .voice import direct_line, voice_spec
         d = direct_line(args.line, beat=args.beat, speaker=args.speaker)
         if args.json:
-            print(json.dumps({**d, "spec": voice_spec(d, args.speaker)},
+            from .voice import engine_markup
+            print(json.dumps({**d, "spec": voice_spec(d, args.speaker),
+                              "engine_markup": engine_markup(d, args.speaker)},
                              ensure_ascii=False, indent=2))
         else:
             print(f"Emotion: {d['emotion']} — {d['emotion_text']}")
@@ -270,6 +291,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Voice spec: {voice_spec(d, args.speaker)}")
             print(f"Chatterbox: exaggeration {d['chatterbox']['exaggeration']}, "
                   f"cfg_weight {d['chatterbox']['cfg_weight']}")
+            from .voice import engine_markup
+            mk = engine_markup(d, args.speaker)
+            print(f"Dia: {mk['dia']}")
+            print(f"Qwen3-TTS instruct: {mk['qwen_instruct']}")
         return 0
     if args.cmd == "auto":
         from .auto import build_auto_package
