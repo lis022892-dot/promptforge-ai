@@ -182,6 +182,80 @@ def voice_plan(board: dict, dialogue: dict) -> str:
 
 
 # ---------------------------------------------------------------------------
+# Engine markup: the same direction, rendered per engine
+# ---------------------------------------------------------------------------
+
+_DIA_NONVERBAL = {
+    "surprised": ("(gasps) ", ""),
+    "teasing": ("", " (laughs)"),
+    "hesitant": ("(sighs) ", ""),
+}
+
+
+def engine_markup(direction: dict, speaker_profile: str = "") -> dict:
+    """Render one directed line for each local engine.
+
+    Dia takes a dialogue transcript with [S1]/[S2] tags and sparse
+    nonverbal tags; Qwen3-TTS and CosyVoice take natural-language
+    instructions. Chatterbox parameters already live in the direction.
+    """
+    line = direction["line"]
+    pre, post = _DIA_NONVERBAL.get(direction["emotion"], ("", ""))
+    dia = f"[S1] {pre}{line}{post}".strip()
+    profile = speaker_profile or "young voice, early twenties, clear and natural"
+    qwen = (f"{profile}. {direction['emotion_text'].capitalize()}. "
+            f"Stress the word '{direction['stress_word']}'. "
+            f"Speaking pace about {direction['pace_wps']} words per second.")
+    cosy = (f"{direction['emotion']} tone, stress '{direction['stress_word']}', "
+            f"pace {direction['pace_wps']} wps")
+    return {"dia": dia, "qwen_instruct": qwen, "cosyvoice_instruct": cosy,
+            "chatterbox": direction["chatterbox"]}
+
+
+def direct_scene(turns) -> dict:
+    """Direct a whole dialogue scene.
+
+    turns: list of (speaker, line) or (speaker, line, beat). Speaker
+    changes get a reaction gap (0.6-0.9 s); same-speaker continuations
+    get a breath gap (0.3 s). Returns per-turn directions, a Dia
+    transcript ([S1]/[S2] by first-appearance order), and markdown.
+    """
+    speakers = []
+    out_turns = []
+    for i, t in enumerate(turns):
+        speaker, line = t[0], t[1]
+        beat = t[2] if len(t) > 2 else ""
+        if speaker not in speakers:
+            speakers.append(speaker)
+        d = direct_line(line, beat=beat, speaker=speaker)
+        gap = 0.0
+        if i > 0:
+            gap = 0.75 if turns[i - 1][0] != speaker else 0.3
+        out_turns.append({"speaker": speaker, "line": line,
+                          "direction": d, "gap_before_s": gap})
+    tag = {s: f"[S{min(i + 1, 2)}]" for i, s in enumerate(speakers)}
+    dia_parts = []
+    for t in out_turns:
+        pre, post = _DIA_NONVERBAL.get(t["direction"]["emotion"], ("", ""))
+        dia_parts.append(f"{tag[t['speaker']]} {pre}{t['line']}{post}".strip())
+    dia_transcript = " ".join(dia_parts)
+    lines = ["# Voice scene direction", ""]
+    for t in out_turns:
+        d = t["direction"]
+        gap = f" (gap {t['gap_before_s']}s)" if t["gap_before_s"] else ""
+        lines.append(f"- **{t['speaker']}**{gap}: \"{t['line']}\" — "
+                     f"{d['emotion']}, stress '{d['stress_word']}', "
+                     f"~{d['pace_wps']} wps")
+    lines += ["", "## Dia transcript (dialogue-native engines)", "",
+              dia_transcript, "",
+              "Generate per-line takes (Chatterbox/Qwen3-TTS) with the "
+              "gaps above, or the whole transcript in one Dia pass; "
+              "rank takes with `promptforge voice-qc`.", ""]
+    return {"turns": out_turns, "dia_transcript": dia_transcript,
+            "markdown": "\n".join(lines)}
+
+
+# ---------------------------------------------------------------------------
 # WAV analysis (pure stdlib)
 # ---------------------------------------------------------------------------
 
@@ -285,6 +359,23 @@ def analyze_wav(path: str) -> dict:
                 pauses.append(round(run * hop_s, 2))
             run = 0
     voiced_s = sum(1 for v in f0 if v > 0) * hop_s
+    # loudness dynamics: dB spread of voiced-frame RMS (flat takes are
+    # loudness-flat too, not just pitch-flat)
+    voiced_e = [e for e, f in zip(energy, f0) if f > 0 and e > 0]
+    if len(voiced_e) > 5:
+        lo = _percentile(voiced_e, 0.10)
+        hi = _percentile(voiced_e, 0.90)
+        loud_dyn = 20 * math.log10(hi / lo) if lo > 0 else 0.0
+    else:
+        loud_dyn = 0.0
+    # terminal rise: last voiced 300 ms vs the 300 ms before it
+    rise = 1.0
+    idx = [i for i, f in enumerate(f0) if f > 0]
+    if len(idx) > 60:
+        tail = [f0[i] for i in idx[-30:]]
+        before = [f0[i] for i in idx[-60:-30]]
+        mb = sum(before) / len(before)
+        rise = (sum(tail) / len(tail)) / mb if mb > 0 else 1.0
     return {
         "path": path,
         "duration_s": round(dur, 2),
@@ -294,6 +385,8 @@ def analyze_wav(path: str) -> dict:
         "voiced_s": round(voiced_s, 2),
         "pauses_s": pauses,
         "pause_count": len(pauses),
+        "loudness_dynamics_db": round(loud_dyn, 1),
+        "terminal_rise": round(rise, 3),
     }
 
 
@@ -327,6 +420,16 @@ def score_take(metrics: dict, line: str = "") -> dict:
         if words >= 9 and metrics["pause_count"] == 0:
             score -= 15
             reasons.append("long line with no breath pause")
+    dyn = metrics.get("loudness_dynamics_db", 99)
+    if dyn < 3.0:
+        score -= 12
+        reasons.append(f"loudness-flat delivery ({dyn} dB dynamics; want >= 4)")
+    elif dyn < 4.0:
+        score -= 6
+        reasons.append(f"low loudness dynamics ({dyn} dB)")
+    if line.strip().endswith("?") and metrics.get("terminal_rise", 1.0) < 1.03:
+        score -= 10
+        reasons.append("question without terminal pitch rise")
     long_pauses = [p for p in metrics["pauses_s"] if p > 1.2]
     if long_pauses:
         score -= 10
