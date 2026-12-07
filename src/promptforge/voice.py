@@ -96,8 +96,16 @@ def _stress_word(line: str, emotion: str) -> str:
     return content[-1]
 
 
-def direct_line(line: str, beat: str = "", speaker: str = "") -> dict:
-    """Direct one dialogue line: emotion, stress, pauses, pace."""
+def direct_line(line: str, beat: str = "", speaker: str = "",
+                engine: str | None = None, use: str = "commercial") -> dict:
+    """Direct one dialogue line: emotion, stress, pauses, pace.
+
+    The result always carries a structured voice-design spec
+    (``voice_design``). When ``engine`` is given it also carries a
+    license guard verdict for the intended ``use``
+    (commercial/personal) — blocked engines warn and name a cleared
+    alternative instead of silently producing unusable output.
+    """
     text = (line or "").strip()
     emotion = _BEAT_EMOTION.get(beat, "warm")
     pauses = []
@@ -115,7 +123,7 @@ def direct_line(line: str, beat: str = "", speaker: str = "") -> dict:
         pauses.append({"at": "midpoint", "seconds": 0.3})
     stress = _stress_word(text, emotion)
     exg, cfg = _CHATTERBOX[emotion]
-    return {
+    out = {
         "line": text,
         "beat": beat,
         "speaker": speaker,
@@ -126,6 +134,10 @@ def direct_line(line: str, beat: str = "", speaker: str = "") -> dict:
         "pauses": pauses,
         "chatterbox": {"exaggeration": exg, "cfg_weight": cfg},
     }
+    out["voice_design"] = voice_design_spec(out, speaker)
+    if engine:
+        out["license"] = license_guard(engine, use)
+    return out
 
 
 def voice_spec(direction: dict, speaker_profile: str = "") -> str:
@@ -202,6 +214,12 @@ def engine_markup(direction: dict, speaker_profile: str = "") -> dict:
     line = direction["line"]
     pre, post = _DIA_NONVERBAL.get(direction["emotion"], ("", ""))
     dia = f"[S1] {pre}{line}{post}".strip()
+    spec = direction.get("voice_design")
+    if spec:
+        rendered = spec["rendered"]
+        return {"dia": dia, "qwen_instruct": rendered["qwen_instruct"],
+                "cosyvoice_instruct": rendered["cosyvoice_instruct"],
+                "chatterbox": direction["chatterbox"]}
     profile = speaker_profile or "young voice, early twenties, clear and natural"
     qwen = (f"{profile}. {direction['emotion_text'].capitalize()}. "
             f"Stress the word '{direction['stress_word']}'. "
@@ -212,13 +230,16 @@ def engine_markup(direction: dict, speaker_profile: str = "") -> dict:
             "chatterbox": direction["chatterbox"]}
 
 
-def direct_scene(turns) -> dict:
+def direct_scene(turns, engine: str | None = None,
+                 use: str = "commercial") -> dict:
     """Direct a whole dialogue scene.
 
     turns: list of (speaker, line) or (speaker, line, beat). Speaker
     changes get a reaction gap (0.6-0.9 s); same-speaker continuations
     get a breath gap (0.3 s). Returns per-turn directions, a Dia
     transcript ([S1]/[S2] by first-appearance order), and markdown.
+    With ``engine`` set, the result carries a license guard verdict
+    for the intended ``use`` and the markdown repeats any warning.
     """
     speakers = []
     out_turns = []
@@ -251,8 +272,14 @@ def direct_scene(turns) -> dict:
               "Generate per-line takes (Chatterbox/Qwen3-TTS) with the "
               "gaps above, or the whole transcript in one Dia pass; "
               "rank takes with `promptforge voice-qc`.", ""]
-    return {"turns": out_turns, "dia_transcript": dia_transcript,
-            "markdown": "\n".join(lines)}
+    out = {"turns": out_turns, "dia_transcript": dia_transcript}
+    if engine:
+        guard = license_guard(engine, use)
+        out["license"] = guard
+        if guard["warning"]:
+            lines += [f"**License warning:** {guard['warning']}", ""]
+    out["markdown"] = "\n".join(lines)
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -464,3 +491,512 @@ def takes_report(paths, line: str = "") -> str:
     if rows:
         lines += ["", f"Pick: {rows[0]['path']}"]
     return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# Engine license registry + commercial-use guard
+# ---------------------------------------------------------------------------
+# Learned the hard way from the VoiceStudio round (2026-12-07): the
+# viral "100% free" studio's default engine ships CC-BY-NC weights, so
+# anything sold from it would breach the license. The registry makes
+# the red line explicit before generation, not after delivery.
+# commercial: "ok" (cleared), "caution" (custom terms — get written
+# authorization), "blocked" (not cleared for paid/monetized output).
+
+ENGINES = {
+    "chatterbox": {
+        "license": "MIT", "commercial": "ok",
+        "note": "zero-shot clone + emotion exaggeration; our per-line main engine",
+    },
+    "qwen3-tts": {
+        "license": "Apache-2.0", "commercial": "ok",
+        "note": "voice design from text + Chinese/English; multilingual dubbing pick",
+    },
+    "cosyvoice3": {
+        "license": "Apache-2.0", "commercial": "ok",
+        "note": "strong Chinese instruct TTS",
+    },
+    "dia": {
+        "license": "Apache-2.0", "commercial": "ok",
+        "note": "dialogue-native: whole [S1]/[S2] scene in one pass",
+    },
+    "kokoro": {
+        "license": "Apache-2.0", "commercial": "ok",
+        "note": "small CPU-friendly TTS; synthetic reference-voice source",
+    },
+    "omnivoice": {
+        "license": "CC-BY-NC 4.0 (weights; code Apache-2.0)",
+        "commercial": "blocked",
+        "note": "646-language zero-shot clone, but weights forbid commercial use",
+        "alternative": "qwen3-tts",
+    },
+    "f5-tts": {
+        "license": "CC-BY-NC (weights; code MIT)", "commercial": "blocked",
+        "note": "fast clone, weights non-commercial",
+        "alternative": "chatterbox",
+    },
+    "chattts": {
+        "license": "AGPL-3.0", "commercial": "blocked",
+        "note": "copyleft: cannot ship inside our distributed tooling",
+        "alternative": "qwen3-tts",
+    },
+    "indextts": {
+        "license": "custom (non-OSI)", "commercial": "caution",
+        "note": "emotion/timbre disentangled + duration control; commercial terms need written authorization",
+        "alternative": "chatterbox",
+    },
+}
+
+
+def engine_names() -> list[str]:
+    return sorted(ENGINES)
+
+
+def license_guard(engine: str, use: str = "commercial") -> dict:
+    """Verdict for generating with ``engine`` for the intended use.
+
+    use: "commercial" (paid client work / monetized channels) or
+    "personal". Blocked engines under commercial use return
+    verdict="blocked" with an explicit warning and a cleared
+    alternative; caution engines warn without blocking.
+    """
+    key = (engine or "").strip().lower()
+    entry = ENGINES.get(key)
+    use = use if use in ("commercial", "personal") else "commercial"
+    if entry is None:
+        return {"engine": key, "license": "unknown", "use": use,
+                "verdict": "caution",
+                "warning": (f"engine '{key}' is not in the license registry; "
+                            "verify its weights license before commercial use"),
+                "alternative": None}
+    status = entry["commercial"]
+    warning, alternative = "", entry.get("alternative")
+    if status == "blocked" and use == "commercial":
+        verdict = "blocked"
+        warning = (f"{key} is licensed {entry['license']} — output is NOT "
+                   f"cleared for commercial use (paid orders, monetized "
+                   f"channels; {entry['note']}). Use {alternative} instead "
+                   f"({ENGINES[alternative]['license']}).")
+    elif status == "blocked":
+        verdict = "caution"
+        warning = (f"{key} is licensed {entry['license']} — fine for "
+                   "personal projects, but do not sell or monetize "
+                   "output made with it.")
+        alternative = None
+    elif status == "caution" and use == "commercial":
+        verdict = "caution"
+        warning = (f"{key} uses a {entry['license']} license — commercial "
+                   f"use needs the rights holder's written authorization. "
+                   f"Cleared alternative: {alternative} "
+                   f"({ENGINES[alternative]['license']}).")
+    else:
+        verdict = "cleared"
+        alternative = None
+    return {"engine": key, "license": entry["license"], "use": use,
+            "verdict": verdict, "warning": warning,
+            "alternative": alternative}
+
+
+def engines_report(use: str = "commercial") -> str:
+    lines = [f"Voice engines — license registry (use: {use})", ""]
+    for name in engine_names():
+        g = license_guard(name, use)
+        mark = {"cleared": "OK", "caution": "CAUTION", "blocked": "BLOCKED"}[g["verdict"]]
+        lines.append(f"- {name}: {ENGINES[name]['license']} [{mark}] — "
+                     f"{ENGINES[name]['note']}")
+        if g["warning"]:
+            lines.append(f"  ! {g['warning']}")
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# Voice-design spec: engine-agnostic structured voice identity
+# ---------------------------------------------------------------------------
+
+_PITCH_RANGES = {  # (gender, age band) -> typical speaking F0 range, Hz
+    ("female", "child"): (250, 400), ("female", "teen"): (200, 320),
+    ("female", "young adult"): (170, 260), ("female", "adult"): (160, 240),
+    ("female", "middle-aged"): (150, 220), ("female", "senior"): (140, 200),
+    ("male", "child"): (250, 380), ("male", "teen"): (140, 220),
+    ("male", "young adult"): (95, 160), ("male", "adult"): (90, 150),
+    ("male", "middle-aged"): (85, 140), ("male", "senior"): (80, 130),
+    ("unspecified", "child"): (240, 380), ("unspecified", "teen"): (160, 260),
+    ("unspecified", "young adult"): (120, 220), ("unspecified", "adult"): (110, 200),
+    ("unspecified", "middle-aged"): (105, 190), ("unspecified", "senior"): (100, 180),
+}
+
+_ACCENTS = ["british", "american", "australian", "canadian", "irish",
+            "scottish", "indian", "southern", "new york", "mandarin",
+            "cantonese", "japanese", "korean", "french", "german",
+            "spanish", "italian", "russian", "brazilian"]
+
+
+def _parse_profile(profile: str) -> dict:
+    """Best-effort parse of free-text speaker profile into spec fields."""
+    text = (profile or "").lower()
+    if re.search(r"\b(woman|female|girl|lady|mother|grandmother|she|her|sister|daughter)\b", text):
+        gender = "female"
+    elif re.search(r"\b(man|male|boy|guy|father|grandfather|he|him|brother|son)\b", text):
+        gender = "male"
+    else:
+        gender = "unspecified"
+    band = "young adult"
+    m = re.search(r"\b(\d{1,2})\s*(?:years?\s*old|yo)\b", text)
+    decade = re.search(r"\b(?:in\s+(?:her|his|their)\s+)?(teens|twenties|thirties|forties|fifties|sixties|seventies|eighties)\b", text)
+    if m:
+        age = int(m.group(1))
+        band = ("child" if age < 13 else "teen" if age < 20 else
+                "young adult" if age < 30 else "adult" if age < 50 else
+                "middle-aged" if age < 65 else "senior")
+    elif decade:
+        band = {"teens": "teen", "twenties": "young adult",
+                "thirties": "adult", "forties": "adult",
+                "fifties": "middle-aged", "sixties": "middle-aged",
+                "seventies": "senior", "eighties": "senior"}[decade.group(1)]
+    elif re.search(r"\b(child|kid|little)\b", text):
+        band = "child"
+    elif re.search(r"\b(teen|teenager|schoolgirl|schoolboy)\b", text):
+        band = "teen"
+    elif re.search(r"\b(elderly|senior|old|grandmother|grandfather)\b", text):
+        band = "senior"
+    elif re.search(r"\b(middle[- ]aged)\b", text):
+        band = "middle-aged"
+    elif re.search(r"\b(young|early twenties|college|student)\b", text):
+        band = "young adult"
+    accent = "neutral"
+    for a in _ACCENTS:
+        if a in text:
+            accent = a
+            break
+    return {"gender_presentation": gender, "age_band": band, "accent": accent}
+
+
+def voice_design_spec(direction: dict, speaker_profile: str = "") -> dict:
+    """Engine-agnostic voice-design spec for one directed line.
+
+    Structured identity (age band, gender presentation, pitch range,
+    pace, accent, emotion arc) plus per-engine renderings, so the
+    director's intent survives an engine switch without rewriting.
+    """
+    parsed = _parse_profile(speaker_profile or direction.get("speaker", ""))
+    lo, hi = _PITCH_RANGES[(parsed["gender_presentation"], parsed["age_band"])]
+    line = direction["line"]
+    arc = [direction["emotion"]]
+    if line.endswith("?") and direction["emotion"] != "curious":
+        arc.append("curious")
+    shape = ("rising at the end" if line.endswith("?") else
+             "bright lift at the end" if line.endswith("!") else "settled close")
+    profile_text = (f"{parsed['age_band']} {parsed['gender_presentation']} voice"
+                    if parsed["gender_presentation"] != "unspecified"
+                    else f"{parsed['age_band']} voice")
+    if parsed["accent"] != "neutral":
+        profile_text += f", {parsed['accent']} accent"
+    qwen = (f"{profile_text.capitalize()}, pitch around {lo}-{hi} Hz. "
+            f"{direction['emotion_text'].capitalize()}. "
+            f"Stress the word '{direction['stress_word']}'. "
+            f"Speaking pace about {direction['pace_wps']} words per second, "
+            f"{shape}.")
+    cosy = (f"{profile_text}, {direction['emotion']} tone, "
+            f"stress '{direction['stress_word']}', "
+            f"pace {direction['pace_wps']} wps, {shape}")
+    dia_note = (f"Pair the [S1] transcript with a reference clip of a "
+                f"{profile_text} (pitch {lo}-{hi} Hz); Dia takes voice "
+                f"identity from audio, direction from the tags.")
+    return {
+        "age_band": parsed["age_band"],
+        "gender_presentation": parsed["gender_presentation"],
+        "pitch_range_hz": [lo, hi],
+        "pace_wps": direction["pace_wps"],
+        "accent": parsed["accent"],
+        "emotion": direction["emotion"],
+        "emotion_arc": arc,
+        "arc_shape": shape,
+        "stress_word": direction["stress_word"],
+        "pauses": direction.get("pauses", []),
+        "profile_text": profile_text,
+        "rendered": {
+            "qwen_instruct": qwen,
+            "cosyvoice_instruct": cosy,
+            "dia_voice_note": dia_note,
+            "chatterbox": direction["chatterbox"],
+        },
+    }
+
+
+# ---------------------------------------------------------------------------
+# Reference-clip QC: is this recording fit to clone from?
+# ---------------------------------------------------------------------------
+# Clone quality is decided by the reference, not the engine: 3-15 s of
+# clean single-speaker speech beats minutes of noisy audio. This
+# checks the input the way voice-qc checks generated takes.
+
+_REF_FRAME_S = 0.025
+
+
+def _frame_rms(x, sr):
+    n = max(1, int(sr * _REF_FRAME_S))
+    return [math.sqrt(sum(v * v for v in x[i:i + n]) / max(1, len(x[i:i + n])))
+            for i in range(0, len(x), n)]
+
+
+def _db(v):
+    return 20 * math.log10(v) if v > 0 else -120.0
+
+
+def reference_qc(path: str) -> dict:
+    """Grade a voice-cloning reference WAV: ready / fixable / unusable.
+
+    Zero-dependency measurements: duration, silence ratio, clipped
+    sample count, RMS/peak loudness, noise-floor SNR estimate, DC
+    offset, and the best 3-15 s window (highest speech density,
+    cleanest level). Speaker count cannot be verified without a
+    model — that stays a manual check, stated in the notes.
+    """
+    x, sr = _read_wav(path)
+    dur = len(x) / sr if sr else 0.0
+    frames = _frame_rms(x, sr)
+    peak = max((abs(v) for v in x), default=0.0)
+    rms = math.sqrt(sum(v * v for v in x) / len(x)) if x else 0.0
+    dc = sum(x) / len(x) if x else 0.0
+    clipped = sum(1 for v in x if abs(v) >= 0.999)
+    clip_ratio = clipped / len(x) if x else 0.0
+    noise_floor = _percentile(frames, 0.10)
+    speech_level = _percentile(frames, 0.90)
+    snr_db = min(60.0, _db(speech_level / max(noise_floor, 1e-5)))
+    thr = max(noise_floor * 3.16, speech_level * 0.08, 1e-4)
+    voiced = [f > thr for f in frames]
+    voiced_s = sum(voiced) * _REF_FRAME_S
+    silence_ratio = 1.0 - (sum(voiced) / len(voiced)) if voiced else 1.0
+
+    # best window: longest clean dense stretch, 3-15 s
+    best = {"start_s": 0.0, "end_s": round(dur, 2),
+            "voiced_density": round(1.0 - silence_ratio, 3)}
+    if dur > 15.0:
+        step = max(1, int(0.25 / _REF_FRAME_S))
+        best_score = -1.0
+        for length in (15, 12, 10, 8, 6, 5, 4, 3):
+            span = int(length / _REF_FRAME_S)
+            for i in range(0, len(frames) - span + 1, step):
+                seg_v = voiced[i:i + span]
+                density = sum(seg_v) / len(seg_v)
+                seg = x[int(i * _REF_FRAME_S * sr):int((i + span) * _REF_FRAME_S * sr)]
+                seg_clip = (sum(1 for v in seg if abs(v) >= 0.999) / len(seg)) if seg else 0.0
+                score = density - 5.0 * seg_clip
+                if score > best_score + 0.02:
+                    best_score = score
+                    best = {"start_s": round(i * _REF_FRAME_S, 2),
+                            "end_s": round((i + span) * _REF_FRAME_S, 2),
+                            "voiced_density": round(density, 3)}
+    elif voiced and any(voiced):
+        first = voiced.index(True)
+        last = len(voiced) - 1 - voiced[::-1].index(True)
+        best = {"start_s": round(first * _REF_FRAME_S, 2),
+                "end_s": round((last + 1) * _REF_FRAME_S, 2),
+                "voiced_density": round(
+                    sum(voiced[first:last + 1]) / (last + 1 - first), 3)}
+
+    # pitch sanity (first 60 s): a very wide range hints at multiple
+    # speakers, music, or shouting — soft signal, never a hard fail
+    f0_note = ""
+    xd, srd = _downsample(x[: int(sr * 60)], sr)
+    f0, _energy = _f0_track(xd, srd)
+    voiced_f0 = [v for v in f0 if v > 0]
+    med_f0 = _percentile(voiced_f0, 0.5)
+    p10, p90 = _percentile(voiced_f0, 0.10), _percentile(voiced_f0, 0.90)
+    f0_range = 12 * math.log2(p90 / p10) if p10 > 0 and p90 > p10 else 0.0
+    if f0_range > 18:
+        f0_note = (f"pitch range is very wide ({f0_range:.0f} semitones) — "
+                   "check for multiple speakers, music, or shouting")
+
+    fixes, hard = [], []
+    if dur < 0.5 or voiced_s < 1.0:
+        hard.append(f"only {voiced_s:.1f} s of speech detected; cloning "
+                    "needs at least 3 s of clean speech (5-10 s ideal)")
+    if clip_ratio > 0.02:
+        hard.append(f"{clipped} clipped samples ({clip_ratio:.1%}) — the "
+                    "recording is distorted; re-record with lower gain, "
+                    "10-15 cm from the mic")
+    if snr_db < 5:
+        hard.append(f"signal-to-noise about {snr_db:.0f} dB — speech is "
+                    "buried in noise; re-record in a quieter room, "
+                    "closer to the mic")
+    if voiced_s >= 1.0 and voiced_s < 3.0:
+        fixes.append(f"speech is short ({voiced_s:.1f} s); record 5-10 s "
+                     "of continuous speech for a stable clone")
+    if 0.001 < clip_ratio <= 0.02:
+        fixes.append(f"{clipped} clipped samples; lower the input gain "
+                     "or move back from the mic and re-record")
+    if 5 <= snr_db < 15:
+        fixes.append(f"signal-to-noise about {snr_db:.0f} dB (want >= 15); "
+                     "quieter room or closer mic placement")
+    if silence_ratio > 0.55 and dur > 3.0:
+        fixes.append(f"{silence_ratio:.0%} silence; trim to the best "
+                     f"window {best['start_s']}-{best['end_s']} s")
+    if _db(peak) < -18:
+        fixes.append(f"recording is quiet (peak {_db(peak):.0f} dBFS); "
+                     "record hotter or normalize to about -3 dBFS peak")
+    if abs(dc) > 0.01:
+        fixes.append(f"DC offset {dc:+.3f}; apply a high-pass filter or "
+                     "DC removal before cloning")
+
+    if hard:
+        verdict = "unusable"
+        fixes = hard + fixes
+    elif fixes:
+        verdict = "fixable"
+    else:
+        verdict = "ready"
+    notes = ["single-speaker check is manual: stdlib analysis cannot "
+             "count speakers reliably — confirm one voice, no music "
+             "or TV in the background, and only clone voices you have "
+             "permission to use"]
+    if f0_note:
+        notes.append(f0_note)
+    return {
+        "path": path,
+        "duration_s": round(dur, 2),
+        "voiced_s": round(voiced_s, 2),
+        "silence_ratio": round(silence_ratio, 3),
+        "clipped_samples": clipped,
+        "clip_ratio": round(clip_ratio, 5),
+        "peak_dbfs": round(_db(peak), 1),
+        "rms_dbfs": round(_db(rms), 1),
+        "snr_db_estimate": round(snr_db, 1),
+        "dc_offset": round(dc, 4),
+        "median_f0_hz": round(med_f0, 1),
+        "best_window": best,
+        "verdict": verdict,
+        "fixes": fixes,
+        "notes": notes,
+    }
+
+
+def reference_report(path: str) -> str:
+    r = reference_qc(path)
+    lines = [f"Reference QC — {r['path']}: {r['verdict'].upper()}",
+             f"Duration {r['duration_s']} s, speech {r['voiced_s']} s, "
+             f"silence {r['silence_ratio']:.0%}",
+             f"Peak {r['peak_dbfs']} dBFS, RMS {r['rms_dbfs']} dBFS, "
+             f"SNR ~{r['snr_db_estimate']} dB, clipped samples "
+             f"{r['clipped_samples']}",
+             f"Best window: {r['best_window']['start_s']}-"
+             f"{r['best_window']['end_s']} s "
+             f"(speech density {r['best_window']['voiced_density']:.0%})"]
+    for fix in r["fixes"]:
+        lines.append(f"- fix: {fix}")
+    for note in r["notes"]:
+        lines.append(f"- note: {note}")
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# Dub plan: fit translated lines into the original timing windows
+# ---------------------------------------------------------------------------
+# Planning only — no audio. Given diarized segments (speaker, window,
+# translated text), compute the pace each line needs, whether it
+# fits, and which cleared engine should speak it.
+
+_QC_GATES = [
+    "whisper word check: transcript must match the line word-for-word",
+    "mouth-window check: speech energy inside the window, "
+    "non-speakers' mouths closed",
+    "pace gate: 2.2-3.4 words/s of voiced speech",
+    "take gate: voice-qc score >= 70 (pitch movement >= 3.5 semitones)",
+]
+
+
+def _cjk_count(text: str) -> int:
+    return sum(1 for ch in text if "\u4e00" <= ch <= "\u9fff"
+               or "\u3040" <= ch <= "\u30ff" or "\uac00" <= ch <= "\ud7a3")
+
+
+def _effective_words(text: str) -> float:
+    """Word-time units: Latin words + CJK chars at ~1.8 chars/word."""
+    return len(_words(text)) + _cjk_count(text) / 1.8
+
+
+def _suggest_engine(target_lang: str, speakers: int) -> str:
+    lang = (target_lang or "").lower()
+    if lang.startswith(("zh", "ja", "ko")):
+        return "qwen3-tts"
+    if speakers > 1:
+        return "dia"
+    return "chatterbox"
+
+
+def dub_plan(segments, engine: str | None = None,
+             use: str = "commercial") -> dict:
+    """Plan a dubbing pass over timed segments.
+
+    segments: [{speaker, start_s, end_s, text, target_lang}]. Per
+    line: required pace (words/s and chars/s), pause budget, fit
+    verdict (fits / tight / overfull with a concrete trim), engine
+    suggestion under the license guard, and the QC gates the take
+    must pass. Pure arithmetic — generation stays with the engines.
+    """
+    speakers = {s.get("speaker", "") for s in segments}
+    lines_out, counts = [], {"fits": 0, "tight": 0, "overfull": 0}
+    for i, seg in enumerate(segments):
+        start, end = float(seg["start_s"]), float(seg["end_s"])
+        window = max(0.1, end - start)
+        text = (seg.get("text") or "").strip()
+        words = _effective_words(text)
+        chars = len(re.sub(r"\s", "", text))
+        pause_budget = min(0.2 + 0.3 * int(words // 9), window * 0.25)
+        speech_s = max(0.1, window - pause_budget)
+        req_wps = words / speech_s
+        req_cps = chars / window
+        if req_wps <= 3.2:
+            verdict, advice = "fits", ""
+            if req_wps < 1.6 and words > 0:
+                advice = ("roomy window: add a breath pause or let the "
+                          "line breathe at ~2.2 wps instead of stretching")
+        elif req_wps <= 3.8:
+            verdict = "tight"
+            advice = ("fits only at a brisk pace; trim 1-2 filler words "
+                      "or shorten the pauses to keep it natural")
+        else:
+            verdict = "overfull"
+            max_words = int(3.2 * speech_s)
+            cut = max(1, math.ceil(words - max_words))
+            advice = (f"cut about {cut} word(s) (keep <= {max_words} "
+                      f"word-units) or split the line across the next "
+                      "window; do not speed past 3.8 wps")
+        counts[verdict] += 1
+        chosen = engine or _suggest_engine(seg.get("target_lang", ""),
+                                           len(speakers))
+        guard = license_guard(chosen, use)
+        if guard["verdict"] == "blocked" and guard["alternative"]:
+            chosen = guard["alternative"]
+        lines_out.append({
+            "index": i,
+            "speaker": seg.get("speaker", ""),
+            "window_s": [round(start, 2), round(end, 2)],
+            "window_length_s": round(window, 2),
+            "text": text,
+            "target_lang": seg.get("target_lang", ""),
+            "words": round(words, 1),
+            "chars": chars,
+            "pause_budget_s": round(pause_budget, 2),
+            "required_wps": round(req_wps, 2),
+            "required_cps": round(req_cps, 1),
+            "verdict": verdict,
+            "advice": advice,
+            "engine": chosen,
+            "license": guard,
+            "qc_gates": list(_QC_GATES),
+        })
+    summary = {
+        "segments": len(lines_out),
+        "speakers": sorted(speakers),
+        "fits": counts["fits"], "tight": counts["tight"],
+        "overfull": counts["overfull"],
+        "use": use,
+        "ready_to_generate": counts["overfull"] == 0,
+    }
+    if len(speakers) > 1 and not engine:
+        summary["scene_note"] = ("multi-speaker scene: Dia can generate "
+                                 "the whole exchange in one pass "
+                                 "(direct_scene transcript); per-line "
+                                 "engines above remain the fallback")
+    return {"lines": lines_out, "summary": summary}

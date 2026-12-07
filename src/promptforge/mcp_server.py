@@ -3,8 +3,10 @@
 Tools any MCP client (Claude Code, Cursor, Gemini CLI, ...) can call:
 `make_storyboard`, `storyboard_srt`, `make_character_sheet`, `check_skill`,
 plus (v0.6) `preview_storyboard` and `fix_prompt`, plus (v1.3)
-`qc_storyboard`, `make_subtitles`, `make_shot_card` and `share_card`.
-Earlier tools are unchanged.
+`qc_storyboard`, `make_subtitles`, `make_shot_card` and `share_card`,
+plus (v1.6) `direct_voice`, and (v1.6.2) `reference_qc` and `dub_plan`
+with the engine license guard on `direct_voice`. Earlier tools are
+unchanged.
 Run:  python -m promptforge.mcp_server
 """
 from __future__ import annotations
@@ -201,15 +203,41 @@ TOOLS = [
     },
     {
         "name": "direct_voice",
-        "description": "Direct one dialogue line for AI video generation: emotion arc, stress word, pauses and pace, a prompt-ready directed voice spec (replaces generic 'young voice' wording that produces flat delivery), plus Chatterbox parameters for the local-GPU route. Returns JSON.",
+        "description": "Direct one dialogue line for AI video generation: emotion arc, stress word, pauses and pace, a prompt-ready directed voice spec (replaces generic 'young voice' wording that produces flat delivery), a structured voice-design spec (age band, gender presentation, pitch range Hz, accent, emotion arc + per-engine renderings), plus Chatterbox parameters for the local-GPU route. With engine set, also returns a license guard verdict for the intended use (blocked engines warn and name a cleared alternative). Returns JSON.",
         "inputSchema": {
             "type": "object",
             "properties": {
                 "line": {"type": "string", "description": "The dialogue line"},
                 "beat": {"type": "string", "default": "", "description": "Storyboard beat: Hook/Build/Detail/Turn/Payoff/Callback/Button/Reaction"},
-                "speaker": {"type": "string", "default": "", "description": "Speaker profile text, e.g. 'young woman, early twenties'"},
+                "speaker": {"type": "string", "default": "", "description": "Speaker profile text, e.g. 'young woman, early twenties, british accent'"},
+                "engine": {"type": "string", "enum": ["chatterbox", "qwen3-tts", "cosyvoice3", "dia", "kokoro", "omnivoice", "f5-tts", "chattts", "indextts"], "description": "Target voice engine; adds the license guard verdict"},
+                "use": {"type": "string", "default": "commercial", "enum": ["commercial", "personal"], "description": "Intended use for the license guard (commercial = paid orders / monetized channels)"},
             },
             "required": ["line"],
+        },
+    },
+    {
+        "name": "reference_qc",
+        "description": "Grade a voice-cloning reference WAV before cloning from it: duration, speech seconds, silence ratio, clipped sample count, peak/RMS loudness, noise-floor SNR estimate, DC offset, and the best 3-15 s window (highest speech density), with a ready/fixable/unusable verdict and concrete fixes. Pure-stdlib WAV analysis; speaker count stays a manual check. Returns JSON.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "path": {"type": "string", "description": "Path to the reference WAV file"},
+            },
+            "required": ["path"],
+        },
+    },
+    {
+        "name": "dub_plan",
+        "description": "Plan a dubbing pass over timed, diarized segments: per line, the required pace (words/s and chars/s), pause budget, fit verdict (fits/tight/overfull with a concrete trim), an engine suggestion under the license guard, and the QC gates the take must pass (Whisper word check, mouth-window check, pace and take-score gates). Planning only, no audio processing. Returns JSON.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "segments": {"type": "array", "description": "Timed segments: [{speaker, start_s, end_s, text, target_lang}]", "items": {"type": "object", "properties": {"speaker": {"type": "string"}, "start_s": {"type": "number"}, "end_s": {"type": "number"}, "text": {"type": "string"}, "target_lang": {"type": "string"}}, "required": ["start_s", "end_s", "text"]}},
+                "engine": {"type": "string", "enum": ["chatterbox", "qwen3-tts", "cosyvoice3", "dia", "kokoro", "omnivoice", "f5-tts", "chattts", "indextts"], "description": "Force one engine for all lines (default: suggested per line by language/speakers)"},
+                "use": {"type": "string", "default": "commercial", "enum": ["commercial", "personal"], "description": "Intended use for the license guard"},
+            },
+            "required": ["segments"],
         },
     },
     {
@@ -314,10 +342,22 @@ def handle(req: dict) -> dict | None:
         elif name == "direct_voice":
             from .voice import direct_line, voice_spec
             d = direct_line(args["line"], beat=args.get("beat", ""),
-                            speaker=args.get("speaker", ""))
+                            speaker=args.get("speaker", ""),
+                            engine=args.get("engine"),
+                            use=args.get("use", "commercial"))
             from .voice import engine_markup
             text = json.dumps({**d, "spec": voice_spec(d, args.get("speaker", "")),
                                "engine_markup": engine_markup(d, args.get("speaker", ""))},
+                              ensure_ascii=False, indent=2)
+        elif name == "reference_qc":
+            from .voice import reference_qc
+            text = json.dumps(reference_qc(args["path"]),
+                              ensure_ascii=False, indent=2)
+        elif name == "dub_plan":
+            from .voice import dub_plan
+            text = json.dumps(dub_plan(args["segments"],
+                                       engine=args.get("engine"),
+                                       use=args.get("use", "commercial")),
                               ensure_ascii=False, indent=2)
         elif name == "auto_package":
             from .auto import build_auto_package

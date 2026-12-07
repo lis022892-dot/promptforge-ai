@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.6.2 — 2026-12-07
+
+VoiceStudio learning round (studied the viral local voice studio and
+its license traps; the default engine's CC-BY-NC weights are exactly
+the kind of red line that must surface before generation, not after
+delivery):
+
+- `promptforge voice-ref-qc <file.wav>`: grades a voice-cloning
+  reference before you clone from it — duration, speech seconds,
+  silence ratio, clipped samples, peak/RMS loudness, noise-floor
+  SNR estimate, DC offset, best 3–15 s window — with a
+  ready/fixable/unusable verdict and concrete fixes. MCP:
+  `reference_qc`.
+- Voice-design spec layer: every directed line now carries a
+  structured, engine-agnostic spec (age band, gender presentation,
+  pitch range Hz, pace, accent, emotion arc) rendered into each
+  engine's dialect, so director intent survives an engine switch.
+  `voice-direct --design` prints it; MCP `direct_voice` includes it.
+- Engine license registry + commercial-use guard
+  (`promptforge voice-engines`): Chatterbox/Qwen3-TTS/CosyVoice 3/
+  Dia/Kokoro cleared; OmniVoice and F5-TTS (CC-BY-NC weights) and
+  ChatTTS (AGPL) blocked for commercial use; IndexTTS caution.
+  `voice-direct`/`voice-scene --engine X --use commercial|personal`
+  warn explicitly and name a cleared alternative.
+- MCP `dub_plan`: plan a dubbing pass over timed segments —
+  required pace, pause budget, fits/tight/overfull verdicts with
+  concrete trims, license-guarded engine suggestions, and the QC
+  gates each take must pass. Planning only, no audio processing.
+- 319 tests, eval 54/54.
+
 ## 1.6.1 — 2026-12-07
 
 Voice engine matrix round (researched Dia, Qwen3-TTS, CosyVoice,

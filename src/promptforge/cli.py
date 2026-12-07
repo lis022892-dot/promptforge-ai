@@ -201,11 +201,23 @@ def main(argv: list[str] | None = None) -> int:
     vd.add_argument("line", help="the dialogue line")
     vd.add_argument("--beat", default="", help="storyboard beat (Hook/Build/Detail/Turn/Payoff/Callback/Button/Reaction)")
     vd.add_argument("--speaker", default="", help="speaker profile text, e.g. 'young woman, early twenties'")
+    vd.add_argument("--engine", default=None, help="target voice engine (chatterbox/qwen3-tts/cosyvoice3/dia/kokoro/omnivoice/f5-tts/chattts/indextts); adds a license guard verdict")
+    vd.add_argument("--use", default="commercial", choices=["commercial", "personal"], help="intended use for the license guard (default commercial: paid orders / monetized channels)")
+    vd.add_argument("--design", action="store_true", help="print the structured voice-design spec (age band, pitch range, accent, emotion arc + per-engine renderings) as JSON")
     vd.add_argument("--json", action="store_true", help="machine-readable output")
 
     vs = sub.add_parser("voice-scene", help="direct a whole dialogue scene: per-turn emotion/stress/gaps plus a Dia [S1]/[S2] transcript for dialogue-native engines")
     vs.add_argument("turns", nargs="+", help='turns as "speaker:line", e.g. "female:So, did you read the ending?" "male:Twice."')
+    vs.add_argument("--engine", default=None, help="target voice engine; adds a license guard verdict")
+    vs.add_argument("--use", default="commercial", choices=["commercial", "personal"], help="intended use for the license guard (default commercial)")
     vs.add_argument("--json", action="store_true", help="machine-readable output")
+
+    vr = sub.add_parser("voice-ref-qc", help="grade a voice-cloning reference WAV (duration, silence, clipping, SNR estimate, best 3-15 s window) with a ready/fixable/unusable verdict; pure-stdlib WAV analysis")
+    vr.add_argument("reference", help="reference WAV file to grade")
+    vr.add_argument("--json", action="store_true", help="machine-readable output")
+
+    ve = sub.add_parser("voice-engines", help="list voice engines with licenses and the commercial-use guard verdict for each")
+    ve.add_argument("--use", default="commercial", choices=["commercial", "personal"], help="intended use (default commercial)")
 
     ln = sub.add_parser("learn", help="aggregate past auto packages (manifest.json) into generator-improvement suggestions: recurring lint repairs, vividness/aesthetic misses, dialect warnings")
     ln.add_argument("paths", nargs="+", help="package directories or manifest.json files")
@@ -259,11 +271,27 @@ def main(argv: list[str] | None = None) -> int:
                 return 2
             sp, ln = raw.split(":", 1)
             turns.append((sp.strip(), ln.strip()))
-        scene = direct_scene(turns)
+        scene = direct_scene(turns, engine=args.engine, use=args.use)
         if args.json:
             print(json.dumps(scene, ensure_ascii=False, indent=2))
         else:
             print(scene["markdown"])
+        return 0
+    if args.cmd == "voice-ref-qc":
+        from .voice import reference_qc, reference_report
+        try:
+            if args.json:
+                print(json.dumps(reference_qc(args.reference),
+                                 ensure_ascii=False, indent=2))
+            else:
+                print(reference_report(args.reference))
+        except (OSError, ValueError, EOFError) as exc:
+            print(f"promptforge: voice-ref-qc failed: {exc}", file=sys.stderr)
+            return 2
+        return 0
+    if args.cmd == "voice-engines":
+        from .voice import engines_report
+        print(engines_report(args.use))
         return 0
     if args.cmd == "voice-qc":
         from .voice import score_takes, takes_report
@@ -279,7 +307,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.cmd == "voice-direct":
         from .voice import direct_line, voice_spec
-        d = direct_line(args.line, beat=args.beat, speaker=args.speaker)
+        d = direct_line(args.line, beat=args.beat, speaker=args.speaker,
+                        engine=args.engine, use=args.use)
+        if args.design:
+            print(json.dumps(d["voice_design"], ensure_ascii=False, indent=2))
+            return 0
         if args.json:
             from .voice import engine_markup
             print(json.dumps({**d, "spec": voice_spec(d, args.speaker),
@@ -295,6 +327,12 @@ def main(argv: list[str] | None = None) -> int:
             mk = engine_markup(d, args.speaker)
             print(f"Dia: {mk['dia']}")
             print(f"Qwen3-TTS instruct: {mk['qwen_instruct']}")
+            if "license" in d:
+                lic = d["license"]
+                print(f"License ({lic['engine']}, {lic['use']} use): "
+                      f"{lic['verdict']} — {lic['license']}")
+                if lic["warning"]:
+                    print(f"WARNING: {lic['warning']}")
         return 0
     if args.cmd == "auto":
         from .auto import build_auto_package
