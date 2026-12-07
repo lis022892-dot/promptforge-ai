@@ -145,7 +145,8 @@ def test_dialogue_route_native_speech():
     assert "native synced speech" in result["files"]["audio-plan.md"]
     shot = result["manifest"]["dialogue_shots"][0]
     text = result["files"][f"shots/shot-{shot:02d}.txt"]
-    assert "bright young voice" in text
+    assert "young voice, early twenties" in text
+    assert "stress on" in text
     assert "mouth stays closed" in text
 
 
@@ -250,7 +251,8 @@ def test_mcp_auto_package_tool():
     listed = handle({"method": "tools/list", "id": 1})
     names = [t["name"] for t in listed["result"]["tools"]]
     assert "auto_package" in names
-    assert len(names) == 12
+    assert len(names) == 13
+    assert "direct_voice" in names
     assert "continue_storyboard" in names
     resp = handle({"method": "tools/call", "id": 2, "params": {
         "name": "auto_package",
