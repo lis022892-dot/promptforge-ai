@@ -103,3 +103,57 @@ def test_auto_audio_plan_carries_voice_direction(tmp_path):
     assert "Voice direction (per line)" in plan
     prompt_files = sorted((tmp_path / "pkg" / "shots").glob("shot-*.txt"))
     assert prompt_files
+
+
+def test_engine_markup_renders_per_engine():
+    from promptforge.voice import engine_markup
+    d = direct_line("So, did you read the ending?", beat="Hook")
+    mk = engine_markup(d, "young woman, early twenties")
+    assert mk["dia"].startswith("[S1]")
+    assert "ending" in mk["qwen_instruct"]
+    assert mk["chatterbox"]["exaggeration"] == 0.65
+    d2 = direct_line("Wait, really?!", beat="Reaction")
+    assert "(gasps)" in engine_markup(d2)["dia"] or d2["emotion"] == "energized"
+
+
+def test_direct_scene_alternates_speakers_and_gaps():
+    from promptforge.voice import direct_scene
+    scene = direct_scene([
+        ("female", "So, did you read the ending?"),
+        ("female", "I mean the very last page."),
+        ("male", "Twice. I still can't decide... if she should have stayed."),
+    ])
+    turns = scene["turns"]
+    assert turns[0]["gap_before_s"] == 0.0
+    assert turns[1]["gap_before_s"] == 0.3   # same speaker breath
+    assert turns[2]["gap_before_s"] == 0.75  # speaker change reaction
+    assert scene["dia_transcript"].count("[S1]") == 2
+    assert "[S2]" in scene["dia_transcript"]
+    assert "Voice scene direction" in scene["markdown"]
+
+
+def test_qc_v2_loudness_and_terminal_rise(tmp_path):
+    # loudness-varying take with rising ending (question shape)
+    sr = 16000
+    frames = []
+    import math as _m
+    phase = 0.0
+    for i in range(int(sr * 2.0)):
+        t = i / sr
+        f = 200 + 60 * max(0.0, t - 1.4) / 0.6  # rise at the end
+        amp = 4000 + 8000 * (0.5 + 0.5 * _m.sin(2 * _m.pi * 2 * t))
+        phase += 2 * _m.pi * f / sr
+        frames.append(int(amp * _m.sin(phase)))
+    import struct as _s, wave as _w
+    p = tmp_path / "rise.wav"
+    with _w.open(str(p), "wb") as wf:
+        wf.setnchannels(1); wf.setsampwidth(2); wf.setframerate(sr)
+        wf.writeframes(_s.pack(f"<{len(frames)}h", *frames))
+    m = analyze_wav(str(p))
+    assert m["loudness_dynamics_db"] > 4
+    assert m["terminal_rise"] > 1.03
+    flat = _write_wav(tmp_path / "flat2.wav", [(200, 200, 2.0)])
+    mf = analyze_wav(flat)
+    assert mf["loudness_dynamics_db"] < 3.0
+    rows = score_takes([flat, str(p)], "did you read the ending?")
+    assert rows[0]["path"].endswith("rise.wav")
