@@ -97,7 +97,7 @@ promptforge batch project.json -o out/ --cinematic
 - 🌐 **HTML 分镜预览** —— `promptforge preview "想法" -o plan.html` 把分镜渲染成**一个自包含 HTML 页面**：只有内联 CSS、无任何外部资源，离线可开、单文件可分享。也能渲染已有的分镜 JSON（`--from-json`）。
 - 🔌 **MCP 服务器** —— 6 个工具（`make_storyboard`、`storyboard_srt`、`make_character_sheet`、`check_skill`、`preview_storyboard`、`fix_prompt`），stdio JSON-RPC，任何 MCP 客户端可用。仓库自带符合官方注册表 schema 的 [`server.json`](server.json) 和分宿主安装指南（[docs/MCP.md](docs/MCP.md)）。
 - 🎯 **模型方言校验** —— `storyboard` / `cinematic` 加 `--model-target seedance|kling|veo|sora`，按目标模型**官方文档记录的限制**校验产物（时长、画幅、参考图数量、负面词字段位置等）。不合规只打印精确警告，绝不偷偷改写输出。方言表在 `src/promptforge/data/dialects/`。
-- 🧪 **回归评测** —— `promptforge eval` 跑 [`evals/cases.json`](evals/cases.json) 里的声明式用例集（34 条），报告通过率；有用例失败时退出码非零，CI 每次推送都跑，生成器改动不会悄悄让提示词质量退步。
+- 🧪 **回归评测** —— `promptforge eval` 跑 [`evals/cases.json`](evals/cases.json) 里的声明式用例集（58 条），报告通过率；有用例失败时退出码非零，CI 每次推送都跑，生成器改动不会悄悄让提示词质量退步。
 - 🗂️ **批量 / 项目模式** —— `promptforge batch project.json -o out/ --cinematic` 把清单（JSON 或 Markdown 列表）变成一文件夹分镜：每条 Markdown + JSON，可选电影感提示词，外加 `index.html` 浏览页和 `index.json` 汇总。坏条目会被记录并跳过；文件本身写坏了则整轮停下。**v1.1**：段与段自动衔接——下一段的开场由上一段的切点与最终 end state 生成，状态链断了会自动补齐并记录。
 - ⚖️ **对比** —— `promptforge compare "想法"` 把本地分镜和电影感提示词并排展示（体量、体检分数、各自携带什么、何时用哪个）。全程离线。
 - 🧩 **本身也是一个 Agent Skill** —— [`skills/promptforge/SKILL.md`](skills/promptforge/SKILL.md) 加 `.claude-plugin/` 清单，可装进 Claude Code 等宿主；这个技能用自家体检器验过，**100/100（A 级）**。
