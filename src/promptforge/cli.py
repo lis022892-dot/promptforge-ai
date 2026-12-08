@@ -152,7 +152,7 @@ def main(argv: list[str] | None = None) -> int:
     qc.add_argument("--case-card", default=None,
                     help="also write a dated experiment case card (prompt points, deviations, lessons slot) to this Markdown path")
 
-    nc = sub.add_parser("narrative-check", help="run the N1-N5 narrative beat rules over a storyboard JSON or an auto package directory: spine completeness, single turn at 40-75% with a value flip, dead shots + opening/final mirror, hook gate, causality & payoff discipline — scored 0-100 next to the 18-item prompt lint; exit 1 when blocked")
+    nc = sub.add_parser("narrative-check", help="run the N1-N5 narrative beat rules over a storyboard JSON or an auto package directory: spine completeness, single turn at 40-75%% with a value flip, dead shots + opening/final mirror, hook gate, causality & payoff discipline — scored 0-100 next to the 18-item prompt lint; exit 1 when blocked")
     nc.add_argument("path", help="storyboard JSON file (promptforge storyboard ... --format json) or an auto package directory containing storyboard.json")
     nc.add_argument("--format", choices=["md", "json"], default="md")
 
