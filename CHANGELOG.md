@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.7.1 — 2026-12-08
+
+Skill safety checker v0.3 (learned from OpenClaw's skill model, MIT —
+structures adapted with attribution, no code copied):
+
+- Real frontmatter parsing (zero-dependency): unclosed frontmatter is
+  now an error; `name` must be a lowercase slug and must match the
+  skill folder name, so a skill cannot silently shadow another.
+- Declared-vs-actual requirements: binaries and environment variables
+  the skill actually uses are detected and reported; using them
+  without declaring them in frontmatter metadata is a warning.
+- Network egress inventory: every outbound host is listed in the
+  report; raw-IP and URL-shortener hosts warn.
+- Payload inventory: binary files, executable non-scripts, files over
+  5 MB, and symlinks escaping the skill folder are flagged.
+- Hidden-unicode detection: zero-width and bidi control characters in
+  markdown (an error in SKILL.md).
+- Unpinned download-and-run checks: pip/npm installs from URLs,
+  clone-and-run chains, download-then-chmod+x, credential-path
+  access, and env-reading files that also make network calls.
+- 12 new tests (404 total). Report gains `egress` and `requirements`
+  fields; scoring and the `check_skill` contract are unchanged.
+
 ## 1.7.0 — 2026-12-07
 
 Narrative beat layer (strengthening research round, direction 2 —
