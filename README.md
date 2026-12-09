@@ -7,7 +7,7 @@ Works fully offline with no API key; add any provider's API key and the same sto
 
 把一句话想法，变成能直接喂给 AI 视频工具的分镜表；把角色定妆锁死不串样；顺手还能给 Agent Skill 做带评分的安全体检。
 
-**English** | [中文版](README.zh.md)
+**English** | [中文版](README.zh.md) | [日本語版](README.ja.md)
 
 ![CI](https://github.com/lis022892-dot/promptforge-ai/actions/workflows/ci.yml/badge.svg)
 [![PyPI](https://img.shields.io/pypi/v/promptforge-video)](https://pypi.org/project/promptforge-video/)
