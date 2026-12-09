@@ -1224,6 +1224,8 @@ def lint_prompt(text: str, *, dialect: str | None = None,
     # failure modes measured in the wild without diluting the
     # 18-item score.
     warnings = quoted_action_text_warnings(text)
+    from .motion import motion_text_warnings
+    warnings += motion_text_warnings(text)
     warnings += spec_honesty_warnings(text, dialect=dialect)
     warnings += reference_dependency_warnings(text, has_refs=has_refs)
     warnings += action_density_warnings(text, seconds=seconds or 10.0)

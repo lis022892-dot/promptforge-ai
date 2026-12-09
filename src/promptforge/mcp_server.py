@@ -407,6 +407,34 @@ TOOLS = [
         },
     },
     {
+        "name": "camera_moves",
+        "description": "Camera-move library (v2.0): 29 structured moves with headings, speeds, prompt sentences and cautions, plus lighting/emotion/composition taxonomies. Give genre (and optionally emotion) for move suggestions, or moves (list of move names) to seam-check motion continuity: consecutive headings over 30 degrees warn, reversals need an occlusion/whip bridge. Returns JSON.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "genre": {"type": "string", "description": "Genre key for move suggestions (e.g. wuxia, product, romance)"},
+                "emotion": {"type": "string", "description": "Optional emotion tag (tension, loneliness, longing, awe, calm, grief, excitement, mystery, intimacy, triumph, dread, joy)"},
+                "moves": {"type": "array", "items": {"type": "string"}, "description": "Move names in shot order to seam-check (aliases like dolly-in accepted)"},
+                "category": {"type": "string", "description": "Optional category filter: basic, orbit_follow, impact_transition, focus_pov"},
+            },
+        },
+    },
+    {
+        "name": "motion_spec",
+        "description": "Motion design system (v2.1, quantified timing after LottieFiles' motion-design skill, MIT): four personalities (playful/premium/corporate/energetic — duration band, signature easing, overshoot range), easing and spring tables, emotion-to-motion map, and a Disney-quantified lint (linear-spatial ban, stagger ≤500 ms, overshoot budgets, secondary 30–50% at 50–100 ms, anticipation, follow-through, 1/3 rule, exit ratio 0.65–0.75). Query with personality/easing/emotion/genre, lint a spec dict, or apply a personality to a storyboard board. Returns JSON.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "personality": {"type": "string", "description": "playful / premium / corporate / energetic"},
+                "easing": {"type": "string", "description": "Easing name (e.g. md3-standard, gentle-float, remotion-standard)"},
+                "emotion": {"type": "string", "description": "joy / calm / urgency / sadness / surprise / elegance / playfulness"},
+                "genre": {"type": "string", "description": "Storyboard genre: returns its default personality"},
+                "spec": {"type": "object", "description": "Motion spec dict to lint against the quantified budgets"},
+                "board": {"type": "object", "description": "Storyboard board to apply a personality to (per-shot motion spec + quantified prompt sentence)"},
+            },
+        },
+    },
+    {
         "name": "resume_plan",
         "description": "Read a segment checkpoint state file and return per-segment status plus the resume plan: which segments to run (unfinished or checksum-stale), which are blocked after exhausting attempts, and the next segment. Done means the artifact exists and its SHA-256 still matches. Returns JSON.",
         "inputSchema": {
@@ -674,6 +702,56 @@ def handle(req: dict) -> dict | None:
                 route_genre(args.get("goal", ""),
                             monetization=args.get("monetization")),
                 ensure_ascii=False, indent=2)
+        elif name == "camera_moves":
+            from .cameramoves import (COMPOSITIONS, EMOTIONS, LIGHTING,
+                                      list_moves, seam_warnings,
+                                      suggest_moves)
+
+            payload: dict = {}
+            if args.get("moves"):
+                payload["seam_warnings"] = seam_warnings(list(args["moves"]))
+            if args.get("genre"):
+                payload["suggestions"] = suggest_moves(
+                    args["genre"], args.get("emotion"), limit=5)
+            if args.get("category") or not payload:
+                payload["moves"] = list_moves(args.get("category"),
+                                              args.get("genre"))
+            payload["taxonomies"] = {
+                "lighting": sorted(LIGHTING),
+                "emotions": sorted(EMOTIONS),
+                "compositions": sorted(COMPOSITIONS),
+            }
+            text = json.dumps(payload, ensure_ascii=False, indent=2)
+        elif name == "motion_spec":
+            from .motion import (apply_personality, easing,
+                                 emotion_motion, lint_motion,
+                                 list_personalities, personality,
+                                 personality_for_genre, shot_motion_spec)
+
+            payload = {}
+            if args.get("board") is not None:
+                updated = apply_personality(
+                    args["board"], args.get("personality"))
+                payload["board"] = updated
+                payload["motion_personality"] = updated.get(
+                    "motion_personality")
+            if args.get("spec") is not None:
+                payload["findings"] = lint_motion(args["spec"])
+            if args.get("personality"):
+                payload["personality"] = personality(args["personality"])
+                payload["shot_spec"] = shot_motion_spec(
+                    args["personality"], args.get("beat", ""))
+            if args.get("easing"):
+                payload["easing"] = easing(args["easing"])
+            if args.get("emotion"):
+                payload["emotion_motion"] = emotion_motion(args["emotion"])
+            if args.get("genre"):
+                payload["genre_personality"] = personality(
+                    personality_for_genre(args["genre"]))
+            if not payload:
+                payload["personalities"] = list_personalities()
+            text = json.dumps(payload, ensure_ascii=False, indent=2,
+                              default=list)
         elif name == "resume_plan":
             from .checkpoint import CheckpointState
 

@@ -36,6 +36,19 @@ Everything is local and deterministic: no network, no environment
 reads, no subprocess. Data loading is strict, mirroring the
 casebook: a malformed catalog raises at import time instead of
 degrading a match quietly.
+
+Motion design layer (v2.1): quantified timing for how things move
+— four personality archetypes, an easing/spring table, an
+emotion-to-motion map, and a Disney-principles lint with numeric
+budgets (stagger, overshoot, secondary motion, anticipation,
+follow-through, the 1/3 rule, exit ratios). The parameter system
+follows the motion-design skill by LottieFiles (MIT; studied
+2026-12-09), with the dual-clock rule from hairline (MIT, Lucas
+Marques) and the standard bezier / no-bounce spring from
+Remotion's published guidance. Storyboards carry a per-shot
+motion spec and a quantified motion sentence in every prompt, so
+generated movement has timing, not just direction. Pure data and
+pure functions; still no network, no environment reads.
 """
 from __future__ import annotations
 
@@ -534,4 +547,563 @@ def format_match_table(table: dict) -> str:
         lines.append(f"    why: {m.get('reason', '')}")
         lines.append(
             f"    fill: {', '.join(m.get('required_fields') or [])}")
+    return "\n".join(lines)
+
+
+# ------------------------------------------------------------------
+# Motion design layer (v2.1): quantified timing.
+#
+# Parameter system after LottieFiles' motion-design skill (MIT),
+# studied 2026-12-09; dual-clock after hairline (MIT); standard
+# bezier and damping-200 no-bounce spring after Remotion's
+# published guidance. Values are copied exactly; the tables are
+# the contract the lint enforces and the prompt text carries.
+# ------------------------------------------------------------------
+
+PERSONALITIES: dict[str, dict] = {
+    "playful": {
+        "duration_ms": (150, 300),
+        "easing": "ease-out-back",
+        "overshoot_pct": (10, 20),
+        "feel": "bouncy, friendly, arcs up",
+    },
+    "premium": {
+        "duration_ms": (350, 600),
+        "easing": "gentle-float",
+        "overshoot_pct": (0, 0),
+        "feel": "calm, expensive, long arcs, never overshoots",
+    },
+    "corporate": {
+        "duration_ms": (200, 400),
+        "easing": "md3-standard",
+        "overshoot_pct": (0, 3),
+        "feel": "precise, restrained, short arcs",
+    },
+    "energetic": {
+        "duration_ms": (100, 250),
+        "easing": "ease-out-expo",
+        "overshoot_pct": (15, 30),
+        "feel": "fast, punchy, radial bursts",
+    },
+}
+
+# Brand motion constants: one signature easing carries ~80% of a
+# film's animation, three duration bands (quick/standard/slow),
+# one entrance style. apply_personality stamps all three.
+BRAND_CONSTANTS = {
+    "signature_easing_share_pct": 80,
+    "duration_bands": ("quick", "standard", "slow"),
+    "entrance_styles": 1,
+}
+
+EASINGS: dict[str, dict] = {
+    "md3-standard": {"bezier": (0.2, 0, 0, 1), "family": "ease-in-out"},
+    "md3-emphasized": {"bezier": (0.05, 0.7, 0.1, 1), "family": "ease-out"},
+    "md3-accelerate": {"bezier": (0.3, 0, 1, 1), "family": "ease-in"},
+    "md3-decelerate": {"bezier": (0, 0, 0, 1), "family": "ease-out"},
+    "apple-hig": {"bezier": (0.25, 0.1, 0.25, 1), "family": "ease-in-out"},
+    "snappy-ui": {"bezier": (0.2, 0, 0, 1), "family": "ease-in-out"},
+    "gentle-float": {"bezier": (0.4, 0, 0.2, 1), "family": "ease-in-out"},
+    "bounce-settle": {"bezier": (0.175, 0.885, 0.32, 1.275),
+                      "family": "ease-out"},
+    "elastic-snap": {"bezier": (0.68, -0.55, 0.265, 1.55),
+                     "family": "ease-out"},
+    "remotion-standard": {"bezier": (0.16, 1, 0.3, 1), "family": "ease-out"},
+    "ease-out-back": {"bezier": (0.34, 1.56, 0.64, 1), "family": "ease-out"},
+    "ease-out-expo": {"bezier": (0.16, 1, 0.3, 1), "family": "ease-out"},
+    "hairline-discrete": {"bezier": (0.32, 0.72, 0, 1), "family": "ease-out"},
+    "sine": {"bezier": None, "family": "sine"},
+    "linear": {"bezier": (0, 0, 1, 1), "family": "linear"},
+}
+
+# Direction rules: which easing family a movement role takes.
+# Linear is legal only for rotation, progress bars and timers —
+# never for spatial movement.
+DIRECTION_RULES = {
+    "enter": "ease-out",
+    "exit": "ease-in",
+    "on_screen": "ease-in-out",
+    "loop": "sine",
+    "linear_allowed": ("rotation", "progress", "timer"),
+}
+
+SPRINGS: dict[str, dict] = {
+    "very-stiff": {"stiffness": (400, None), "damping": (25, 30)},
+    "standard": {"stiffness": (250, 350), "damping": (18, 24)},
+    "bouncy": {"stiffness": (150, 250), "damping": (10, 15)},
+    "very-bouncy": {"stiffness": (100, 200), "damping": (5, 10)},
+    "gentle": {"stiffness": (100, 150), "damping": (20, 25)},
+    "apple": {"stiffness": (300, 300), "damping": (20, 20)},
+    "hairline-pointer": {"stiffness": (100, 100), "damping": (18, 18),
+                         "mass": 1},
+    "remotion-no-bounce": {"stiffness": (None, None), "damping": (200, 200)},
+}
+
+EMOTIONS: dict[str, dict] = {
+    "joy": {"path": "arc up", "easing": "ease-out-back",
+            "duration_ms": (200, 400)},
+    "calm": {"path": "gentle sine drift", "easing": "sine",
+             "duration_ms": (500, 1000)},
+    "urgency": {"path": "straight line", "easing": "md3-decelerate",
+                "duration_ms": (100, 200)},
+    "sadness": {"path": "drooping curve", "easing": "gentle-float",
+                "duration_ms": (600, 1200)},
+    "surprise": {"path": "radial burst", "easing": "ease-out-expo",
+                 "duration_ms": (150, 300)},
+    "elegance": {"path": "long arc", "easing": "gentle-float",
+                 "duration_ms": (400, 700)},
+    "playfulness": {"path": "irregular arc", "easing": "ease-out-back",
+                    "duration_ms": (200, 350)},
+}
+
+# Element duration table (ms) and distance scaling.
+ELEMENT_DURATIONS_MS = {
+    "tooltip": (80, 120), "button": (120, 180), "icon": (150, 250),
+    "card": (200, 350), "modal": (300, 400), "page": (400, 600),
+    "dramatic_reveal": (600, 1200), "ambient": (2000, 20000),
+}
+DISTANCE_SCALE = {50: 0.8, 100: 1.0, 200: 1.3, 300: 1.5, 400: 1.6}
+EXIT_RATIO = (0.65, 0.75)  # exit takes 65-75% of entrance time
+
+# Disney-principles quantified budgets.
+OVERSHOOT_BUDGETS_PCT = {
+    "success": (5, 10), "error": (0, 0), "feedback": (2, 5),
+    "celebration": (15, 25), "premium": (0, 0),
+}
+STAGGER_BUDGETS_MS = {
+    "micro": {"step": (20, 40), "total_max": 200},
+    "standard": {"step": (50, 100), "total_max": 400},
+    "dramatic": {"step": (100, 200), "total_max": 600},
+    "wave": {"step": (30, 60), "total_max": 500},
+}
+STAGGER_TOTAL_MAX_MS = 500
+SECONDARY_MOTION = {"ratio_pct": (30, 50), "delay_ms": (50, 100)}
+ANTICIPATION = {"ms": (100, 200), "ratio_pct": (10, 20)}
+FOLLOW_THROUGH_DELAY_MS = (50, 150)
+THIRD_RULE = 1 / 3
+SQUASH = (1.2, 0.8)
+STRETCH = (0.85, 1.15)
+MATERIAL_MULTIPLIERS = {
+    "rigid": {"duration": 1.2, "overshoot_pct": (0, 0)},
+    "rubber": {"duration": 0.8, "overshoot_pct": (15, 25)},
+    "liquid": {"duration": 1.5, "overshoot_pct": (5, 5)},
+    "paper": {"duration": 1.0, "overshoot_pct": (3, 5)},
+    "gas": {"duration": 2.0, "overshoot_pct": (0, 0)},
+    "glass": {"duration": 0.9, "overshoot_pct": (0, 0)},
+}
+# Dual clock (hairline): discrete changes take a 700 ms ease-out,
+# continuous pointer-following takes a spring; never linear.
+DUAL_CLOCK = {"discrete_ms": 700, "discrete_easing": "hairline-discrete",
+              "continuous_spring": "hairline-pointer"}
+
+GENRE_PERSONALITY = {
+    "comedy": "playful", "kids": "playful", "pets": "playful",
+    "dance": "playful",
+    "product": "premium", "beauty": "premium", "romance": "premium",
+    "healing": "premium", "home": "premium", "food": "premium",
+    "travel": "premium",
+    "tech": "corporate", "knowledge": "corporate",
+    "education": "corporate", "workplace": "corporate",
+    "documentary": "corporate", "history": "corporate",
+    "mystery": "corporate", "noir": "corporate", "drama": "corporate",
+    "nature": "corporate", "asmr": "corporate",
+    "gaming": "energetic", "sports": "energetic",
+    "fitness": "energetic", "cars": "energetic", "music": "energetic",
+    "epic": "energetic", "wuxia": "energetic", "scifi": "energetic",
+    "cyberpunk": "energetic", "horror": "energetic",
+}
+
+_BEAT_BANDS = {"Hook": "quick", "Payoff": "standard", "Button": "slow"}
+_BEAT_OVERSHOOT_CONTEXT = {"Payoff": "celebration", "Button": "success"}
+
+
+def personality(name: str) -> dict:
+    """One personality archetype (duration band, signature easing,
+    overshoot range). Raises ValueError on an unknown name."""
+    key = str(name or "").strip().lower()
+    if key not in PERSONALITIES:
+        raise ValueError(
+            f"unknown motion personality {name!r}; "
+            f"expected one of {sorted(PERSONALITIES)}")
+    return {"name": key, **PERSONALITIES[key]}
+
+
+def list_personalities() -> list[dict]:
+    return [personality(name) for name in PERSONALITIES]
+
+
+def easing(name: str) -> dict:
+    """One easing entry (cubic-bezier control points + family)."""
+    key = str(name or "").strip().lower()
+    if key not in EASINGS:
+        raise ValueError(
+            f"unknown easing {name!r}; expected one of {sorted(EASINGS)}")
+    return {"name": key, **EASINGS[key]}
+
+
+def spring(name: str) -> dict:
+    """One spring preset (stiffness/damping ranges)."""
+    key = str(name or "").strip().lower()
+    if key not in SPRINGS:
+        raise ValueError(
+            f"unknown spring {name!r}; expected one of {sorted(SPRINGS)}")
+    return {"name": key, **SPRINGS[key]}
+
+
+def emotion_motion(emotion: str) -> dict:
+    """Emotion -> motion mapping (path shape, easing, duration)."""
+    key = str(emotion or "").strip().lower()
+    if key not in EMOTIONS:
+        raise ValueError(
+            f"unknown emotion {emotion!r}; "
+            f"expected one of {sorted(EMOTIONS)}")
+    return {"emotion": key, **EMOTIONS[key]}
+
+
+def personality_for_genre(genre: str | None) -> str:
+    """Default motion personality for a storyboard genre."""
+    return GENRE_PERSONALITY.get(str(genre or "").strip().lower(),
+                                 "corporate")
+
+
+def _band_ms(pers: dict, band: str) -> tuple[int, int]:
+    lo, hi = pers["duration_ms"]
+    mid = (lo + hi) // 2
+    if band == "quick":
+        return (lo, mid)
+    if band == "slow":
+        return (mid, hi)
+    return (lo, hi)
+
+
+def shot_motion_spec(personality_name: str, beat: str = "") -> dict:
+    """Per-shot motion spec: personality + easing + duration band +
+    overshoot budget + the quantified Disney defaults."""
+    pers = personality(personality_name)
+    band = _BEAT_BANDS.get(beat, "standard")
+    context = _BEAT_OVERSHOOT_CONTEXT.get(beat, "feedback")
+    # Overshoot is the personality range narrowed by the beat's
+    # context budget; when they do not intersect (premium never
+    # overshoots, even on a celebration beat) the personality wins.
+    budget = OVERSHOOT_BUDGETS_PCT[context]
+    olo = max(pers["overshoot_pct"][0], budget[0])
+    ohi = min(pers["overshoot_pct"][1], budget[1])
+    overshoot = [olo, ohi] if olo <= ohi else list(pers["overshoot_pct"])
+    return {
+        "personality": pers["name"],
+        "easing": pers["easing"],
+        "duration_band": band,
+        "duration_ms": list(_band_ms(pers, band)),
+        "overshoot_pct": overshoot,
+        "overshoot_context": context,
+        "secondary_motion": {
+            "ratio_pct": list(SECONDARY_MOTION["ratio_pct"]),
+            "delay_ms": list(SECONDARY_MOTION["delay_ms"]),
+        },
+        "anticipation": {
+            "ms": list(ANTICIPATION["ms"]),
+            "ratio_pct": list(ANTICIPATION["ratio_pct"]),
+        },
+        "follow_through_delay_ms": list(FOLLOW_THROUGH_DELAY_MS),
+        "exit_ratio": list(EXIT_RATIO),
+        "stagger_step_ms": list(STAGGER_BUDGETS_MS["wave"]["step"]),
+        "stagger_budget_ms": STAGGER_TOTAL_MAX_MS,
+    }
+
+
+def motion_prompt_text(spec: dict) -> str:
+    """The quantified motion sentence carried in prompt text."""
+    lo, hi = spec["duration_ms"]
+    olo, ohi = spec["overshoot_pct"]
+    overshoot = (f"{olo}–{ohi}% overshoot" if ohi > olo
+                 else f"{olo}% overshoot")
+    return (
+        f"Motion design: {spec['personality']} personality — "
+        f"{spec['easing']} entrances ({lo}–{hi} ms), {overshoot}, "
+        "secondary motion trailing 50–100 ms at 30–50% amplitude, "
+        "anticipation 100–200 ms at 10–20% of the main move, exits "
+        "at 65–75% of entrance time; no linear spatial movement.")
+
+
+def apply_personality(board: dict, name: str | None = None) -> dict:
+    """Return a copy of ``board`` with a motion personality applied:
+    board-level summary plus a per-shot motion spec and the
+    quantified motion sentence appended to each visual prompt
+    (idempotent — a prompt already carrying the sentence is left
+    alone). The input board is not mutated."""
+    import copy as _copy
+
+    out = _copy.deepcopy(board)
+    pers = personality(name or personality_for_genre(out.get("genre")))
+    out["motion_personality"] = {
+        "name": pers["name"],
+        "easing": pers["easing"],
+        "duration_ms": list(pers["duration_ms"]),
+        "overshoot_pct": list(pers["overshoot_pct"]),
+        "brand_constants": dict(BRAND_CONSTANTS),
+    }
+    for shot in out.get("shots") or []:
+        if not isinstance(shot, dict):
+            continue
+        spec = shot_motion_spec(pers["name"], str(shot.get("beat", "")))
+        shot["motion_design"] = spec
+        prompt = str(shot.get("visual_prompt", ""))
+        if prompt:
+            # Replace any motion sentence already carried (e.g. the
+            # genre default from make_storyboard) so re-applying a
+            # different personality re-times the prompt, not just
+            # the spec.
+            prompt = re.sub(
+                r"\s*Motion design:.*?no linear spatial movement\.",
+                "", prompt)
+            shot["visual_prompt"] = prompt + " " + motion_prompt_text(spec)
+    return out
+
+
+def _warn(rule: str, message: str, fix: str) -> dict:
+    return {"level": "warning", "rule": rule, "message": message,
+            "fix": fix}
+
+
+def _in_range(value, bounds) -> bool:
+    lo, hi = bounds
+    return lo <= value <= hi
+
+
+def lint_motion(spec: dict) -> list[dict]:
+    """Disney-quantified motion lint over a motion spec dict.
+
+    Only fields present are checked. Recognised fields: ``easing``
+    (name), ``spatial`` (bool, default True), ``stagger_ms`` (list
+    of per-element delays or a total), ``overshoot_pct`` +
+    ``overshoot_context``, ``secondary_motion`` {ratio_pct,
+    delay_ms}, ``anticipation`` {ms, ratio_pct},
+    ``follow_through_delay_ms``, ``travel_fraction`` +
+    ``keyframes`` (bool), ``simultaneous_fraction``, ``enter_ms`` +
+    ``exit_ms``. Range values may be scalars or [lo, hi] pairs
+    (a pair must sit inside the budget). Returns warning findings
+    in the motion.* rule family; empty means clean."""
+    findings: list[dict] = []
+    if not isinstance(spec, dict):
+        return [_warn("motion.spec", "motion spec is not a dict",
+                      "pass a spec dict from shot_motion_spec()")]
+
+    def check_pair(rule, label, value, bounds, fix):
+        if isinstance(value, (list, tuple)) and len(value) == 2:
+            ok = bounds[0] <= value[0] and value[1] <= bounds[1]
+            shown = f"{value[0]}–{value[1]}"
+        elif isinstance(value, (int, float)) and not isinstance(value, bool):
+            ok = _in_range(value, bounds)
+            shown = str(value)
+        else:
+            return
+        if not ok:
+            findings.append(_warn(
+                rule, f"{label} {shown} outside budget "
+                f"{bounds[0]}–{bounds[1]}", fix))
+
+    easing_name = str(spec.get("easing", "")).strip().lower()
+    spatial = spec.get("spatial", True)
+    if easing_name == "linear" and spatial:
+        findings.append(_warn(
+            "motion.linear-spatial",
+            "linear easing on spatial movement reads mechanical; "
+            "linear is only for rotation, progress bars and timers",
+            "enter ease-out, exit ease-in, on-screen ease-in-out, "
+            "loops sine"))
+    elif easing_name and easing_name not in EASINGS:
+        findings.append(_warn(
+            "motion.easing",
+            f"easing {easing_name!r} is not in the easing table",
+            f"use one of {sorted(EASINGS)}"))
+
+    stagger = spec.get("stagger_ms")
+    if isinstance(stagger, (list, tuple)):
+        total = sum(v for v in stagger
+                    if isinstance(v, (int, float))
+                    and not isinstance(v, bool))
+    elif isinstance(stagger, (int, float)) and not isinstance(stagger, bool):
+        total = stagger
+    else:
+        total = None
+    if total is not None and total > STAGGER_TOTAL_MAX_MS:
+        findings.append(_warn(
+            "motion.stagger-budget",
+            f"stagger total {total} ms exceeds the "
+            f"{STAGGER_TOTAL_MAX_MS} ms budget — the tail of the "
+            "cascade arrives after attention has moved on",
+            "shrink the step (micro 20–40 ms, standard 50–100 ms, "
+            "wave 30–60 ms) or split the cascade"))
+
+    context = str(spec.get("overshoot_context", "feedback")).lower()
+    budget = OVERSHOOT_BUDGETS_PCT.get(context)
+    pers_name = str(spec.get("personality", "")).strip().lower()
+    if budget is not None and pers_name in PERSONALITIES:
+        # A personality's own overshoot range governs film shots:
+        # the effective budget is its intersection with the context
+        # budget, or the personality range alone when the two do
+        # not intersect (premium never overshoots, even to
+        # celebrate; playful feedback still bounces 10–20%).
+        prange = PERSONALITIES[pers_name]["overshoot_pct"]
+        lo = max(prange[0], budget[0])
+        hi = min(prange[1], budget[1])
+        budget = (lo, hi) if lo <= hi else prange
+    if budget is not None and "overshoot_pct" in spec:
+        check_pair("motion.overshoot-budget",
+                   f"overshoot ({context})", spec["overshoot_pct"],
+                   budget,
+                   f"keep {context} overshoot inside "
+                   f"{budget[0]}–{budget[1]}%")
+
+    secondary = spec.get("secondary_motion")
+    if isinstance(secondary, dict):
+        if "ratio_pct" in secondary:
+            check_pair("motion.secondary", "secondary-motion amplitude",
+                       secondary["ratio_pct"],
+                       SECONDARY_MOTION["ratio_pct"],
+                       "secondary motion runs at 30–50% of the main "
+                       "move's amplitude")
+        if "delay_ms" in secondary:
+            check_pair("motion.secondary", "secondary-motion delay",
+                       secondary["delay_ms"],
+                       SECONDARY_MOTION["delay_ms"],
+                       "trailing parts lag 50–100 ms behind the main "
+                       "move and use a different easing")
+
+    anticipation = spec.get("anticipation")
+    if isinstance(anticipation, dict):
+        if "ms" in anticipation:
+            check_pair("motion.anticipation", "anticipation time",
+                       anticipation["ms"], ANTICIPATION["ms"],
+                       "a small reverse move 100–200 ms before the "
+                       "main action")
+        if "ratio_pct" in anticipation:
+            check_pair("motion.anticipation", "anticipation amplitude",
+                       anticipation["ratio_pct"],
+                       ANTICIPATION["ratio_pct"],
+                       "anticipation amplitude is 10–20% of the main "
+                       "move")
+
+    if "follow_through_delay_ms" in spec:
+        check_pair("motion.follow-through", "follow-through delay",
+                   spec["follow_through_delay_ms"],
+                   FOLLOW_THROUGH_DELAY_MS,
+                   "child parts trail 50–150 ms; trailing pieces "
+                   "stop 100–200 ms apart")
+
+    travel = spec.get("travel_fraction")
+    if isinstance(travel, (int, float)) and not isinstance(travel, bool) \
+            and travel > THIRD_RULE and not spec.get("keyframes"):
+        findings.append(_warn(
+            "motion.third-rule",
+            f"single move travels {travel:.2f} of the frame width "
+            "without keyframes — past the 1/3 rule it reads as a "
+            "slide, not a move",
+            "add keyframes or break the travel into beats under "
+            "1/3 of the frame"))
+    simultaneous = spec.get("simultaneous_fraction")
+    if isinstance(simultaneous, (int, float)) \
+            and not isinstance(simultaneous, bool) \
+            and simultaneous > THIRD_RULE:
+        findings.append(_warn(
+            "motion.third-rule",
+            f"{simultaneous:.2f} of elements move at once — past "
+            "1/3 the eye loses the lead action",
+            "stagger so at most 1/3 of elements move together"))
+
+    enter, exit_ = spec.get("enter_ms"), spec.get("exit_ms")
+    if isinstance(enter, (int, float)) and isinstance(exit_, (int, float)) \
+            and enter > 0:
+        ratio = exit_ / enter
+        if not _in_range(ratio, EXIT_RATIO):
+            findings.append(_warn(
+                "motion.exit-ratio",
+                f"exit/entrance ratio {ratio:.2f} outside "
+                f"{EXIT_RATIO[0]}–{EXIT_RATIO[1]} — exits should "
+                "take 65–75% of entrance time",
+                "shorten the exit or lengthen the entrance so the "
+                "ratio lands in 0.65–0.75"))
+    return findings
+
+
+_LINEAR_MOTION_RE = re.compile(
+    r"\blinear\b[^.]{0,40}\b(motion|movement|move|pan|tracking|"
+    r"easing|speed)\b|\bconstant[- ]speed\b[^.]{0,30}\b(move|"
+    r"movement|pan|tracking|motion)\b", re.I)
+_MOTION_CUE_RE = re.compile(
+    r"\b(moves?|moving|runs?|running|walks?|dances?|spins?|"
+    r"camera (pans?|tracks?|pushes|pulls|dollies)|push-in|"
+    r"tracking shot|motion)\b", re.I)
+_EASING_LANGUAGE_RE = re.compile(
+    r"ease|easing|cubic-bezier|spring|overshoot|anticipation|"
+    r"follow-through|secondary motion|squash|stretch|"
+    r"\d+\s*[–-]\s*\d+\s*ms|motion design", re.I)
+
+
+def motion_text_warnings(text: str) -> list[dict]:
+    """Warning-level motion-design checks over prompt text, in the
+    lint_prompt warning shape (rule/span/context/message/fix).
+    Score-neutral: flags linear spatial movement and movement
+    described with no timing language at all."""
+    warnings: list[dict] = []
+    m = _LINEAR_MOTION_RE.search(text or "")
+    if m:
+        warnings.append({
+            "rule": "motion.linear-spatial",
+            "span": m.group(0),
+            "context": "linear easing on spatial movement",
+            "message": (
+                "linear/constant-speed spatial movement reads "
+                "mechanical — linear is only for rotation, "
+                "progress bars and timers"),
+            "fix": ("enter ease-out, exit ease-in, on-screen "
+                    "ease-in-out; name the easing and its ms band"),
+        })
+    elif _MOTION_CUE_RE.search(text or "") \
+            and not _EASING_LANGUAGE_RE.search(text or ""):
+        warnings.append({
+            "rule": "motion.timing-missing",
+            "span": "movement without timing language",
+            "context": "no easing or timing vocabulary",
+            "message": (
+                "the prompt describes movement but never says how "
+                "it times — no easing, overshoot, anticipation or "
+                "ms band, so the generator defaults to flat "
+                "constant motion"),
+            "fix": ("add a motion-design line: personality, "
+                    "easing name, duration band in ms, overshoot "
+                    "budget (see: promptforge motion design)"),
+        })
+    return warnings
+
+
+def format_design_tables() -> str:
+    """Human-readable motion design tables for the CLI."""
+    lines = ["motion personalities:"]
+    for p in list_personalities():
+        lo, hi = p["duration_ms"]
+        olo, ohi = p["overshoot_pct"]
+        lines.append(
+            f"  {p['name']:<11} {lo}–{hi} ms · {p['easing']} · "
+            f"overshoot {olo}–{ohi}% · {p['feel']}")
+    lines.append("easings (cubic-bezier):")
+    for name, e in EASINGS.items():
+        bez = e["bezier"]
+        shown = ("sine" if bez is None
+                 else "(" + ", ".join(str(v) for v in bez) + ")")
+        lines.append(f"  {name:<19} {shown:<28} {e['family']}")
+    lines.append("springs (stiffness / damping):")
+    for name, s in SPRINGS.items():
+        lines.append(
+            f"  {name:<19} {s['stiffness']} / {s['damping']}")
+    lines.append("emotion -> motion:")
+    for name, e in EMOTIONS.items():
+        lo, hi = e["duration_ms"]
+        lines.append(
+            f"  {name:<13} {e['path']} · {e['easing']} · {lo}–{hi} ms")
+    lines.append(
+        "budgets: stagger total ≤500 ms · secondary 30–50% at "
+        "50–100 ms · anticipation 100–200 ms at 10–20% · "
+        "follow-through 50–150 ms · exits 65–75% of entrances · "
+        "1/3 rule · linear only for rotation/progress/timers")
     return "\n".join(lines)

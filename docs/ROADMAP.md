@@ -65,6 +65,13 @@ Built from the sgwer73 eight-repo study (`promptforge-research/sgwer73-8repos-ro
 
 Next candidates from the same study (not scheduled): a code-video station spec for explainer pipelines (Remotion/Manim patterns, external renderers only); GSAP-style labelled-timeline edit decisions; ClipForge word-level cut snapping + speaker-change cut points.
 
+## v2.1.0 (shipped)
+
+Built from the 20-tool motion study (Jonnyhlkw's Muse motion-studio list, 2026-12-09): the motion-design parameter system studied from LottieFiles' motion-design skill (MIT) landed as quantified timing across the pipeline.
+
+- [x] **Motion design layer** — four personalities, easing/spring tables, emotion map, Disney-quantified lint (`motion.*` warnings); storyboards carry per-shot `motion_design` specs + quantified prompt sentences; continuations inherit the personality.
+- [x] **Wiring** — score-neutral motion warnings in `lint-prompt`; vividness motion bonus/penalty; CLI `motion design|apply|lint`; MCP `motion_spec` (29 tools); eval kind `motion_design` (115 cases, 763 tests).
+
 ## Long term (exploratory, not scheduled)
 
 - **Template variable tables** — extend the genre data files with `{{variable}}` tables (hook/character/cliffhanger slots) on top of the current key/value packs, so packs read as fill-in templates.

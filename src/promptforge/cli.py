@@ -105,6 +105,10 @@ def main(argv: list[str] | None = None) -> int:
     sc.add_argument("--aspect", choices=["16:9", "9:16", "1:1", "2.39:1"], default="16:9")
     sc.add_argument("--format", choices=["text", "json"], default="text")
     sc.add_argument("--quickref", action="store_true", help="print the defect quick reference (effect -> light to place -> sentence to write) instead of a card")
+    sc.add_argument("--move", default=None, help="camera move from the move library (see: promptforge moves list), e.g. slow_push, half_orbit, fpv_dive")
+    sc.add_argument("--emotion", default=None, help="emotion tag (tension, loneliness, longing, awe, ...): suggests a move when --move is absent")
+    sc.add_argument("--composition", default=None, help="composition rule (scale_contrast, delayed_reveal, negative_space, ...)")
+    sc.add_argument("--lighting-setup", default=None, help="named lighting setup (sweep_light, practical_pool, golden_hour, ...) replacing the rig key light")
     sc.add_argument("--reference", default=None,
                     help="casebook reference case (id or free text): its lighting technique feeds the key light (explicit --key-light wins; see: promptforge cases list)")
 
@@ -133,6 +137,16 @@ def main(argv: list[str] | None = None) -> int:
     ac.add_argument("--from-json", required=True, help="storyboard JSON file")
     ac.add_argument("--max-seconds", type=float, default=10.0)
     ac.add_argument("--format", choices=["text", "json"], default="text")
+
+    mv = sub.add_parser("moves", help="camera-move library: 29 structured moves with headings, speeds and cautions; seam-check a storyboard's motion continuity (30-degree rule)")
+    mv_sub = mv.add_subparsers(dest="moves_cmd", required=True)
+    mvl = mv_sub.add_parser("list", help="list moves, optionally by category or genre")
+    mvl.add_argument("--category", default=None, help="basic, orbit_follow, impact_transition or focus_pov")
+    mvl.add_argument("--genre", default=None, help="only moves suited to this genre")
+    mvl.add_argument("--format", choices=["text", "json"], default="text")
+    mvs = mv_sub.add_parser("seam", help="check a storyboard JSON (or comma-separated move names) for motion-heading breaks over 30 degrees; exit 1 on warnings")
+    mvs.add_argument("source", help="storyboard JSON path, or comma-separated move names like slow_push,follow_front")
+    mvs.add_argument("--format", choices=["text", "json"], default="text")
 
     fp = sub.add_parser("fix-prompt", help="rebuild a naive video prompt as a five-stage cinematic prompt, with before/after lint scores")
     fp.add_argument("prompt", nargs="?", help="the naive prompt text (or use --file)")
@@ -432,6 +446,19 @@ def main(argv: list[str] | None = None) -> int:
     mol.add_argument("--format", choices=["text", "json"], default="text")
     mok = mo_sub.add_parser("looks", help="list look presets (palette, type voice, motion feel, genre affinity)")
     mok.add_argument("--format", choices=["text", "json"], default="text")
+    mod = mo_sub.add_parser("design", help="motion design tables (v2.1): personalities, easings, springs, emotion map and the quantified budgets; --personality/--easing/--emotion print one entry")
+    mod.add_argument("--personality", default=None, help="one personality: playful / premium / corporate / energetic")
+    mod.add_argument("--easing", default=None, help="one easing entry (e.g. md3-standard)")
+    mod.add_argument("--emotion", default=None, help="one emotion mapping (joy / calm / urgency / sadness / surprise / elegance / playfulness)")
+    mod.add_argument("--format", choices=["text", "json"], default="text")
+    moa = mo_sub.add_parser("apply", help="apply a motion personality to a storyboard JSON: per-shot motion spec + quantified motion sentence in every prompt (default personality from the board genre)")
+    moa.add_argument("board", help="storyboard JSON file")
+    moa.add_argument("--personality", default=None, help="playful / premium / corporate / energetic (default: the genre's)")
+    moa.add_argument("--out", default=None, metavar="JSON", help="write the updated board JSON to this file (default: print)")
+    moa.add_argument("--format", choices=["text", "json"], default="json")
+    moli = mo_sub.add_parser("lint", help="lint a motion spec JSON against the quantified budgets (stagger ≤500 ms, overshoot, secondary 30–50% at 50–100 ms, anticipation, follow-through, 1/3 rule, exit ratio); exit 1 on warnings")
+    moli.add_argument("spec", help="motion spec JSON file (or a storyboard JSON: every shot's motion_design is linted)")
+    moli.add_argument("--format", choices=["text", "json"], default="text")
 
     sub.add_parser("mcp", help="run the MCP server on stdio")
 
@@ -665,7 +692,10 @@ def main(argv: list[str] | None = None) -> int:
                                    lights=lights or None, defects=defects,
                                    action=args.action, dialogue=args.dialogue,
                                    aspect=args.aspect,
-                                   reference=args.reference)
+                                   reference=args.reference,
+                                   move=args.move, emotion=args.emotion,
+                                   composition=args.composition,
+                                   lighting_setup=args.lighting_setup)
         except ValueError as exc:
             print(f"promptforge: {exc}", file=sys.stderr)
             return 2
@@ -739,6 +769,38 @@ def main(argv: list[str] | None = None) -> int:
             if not problems:
                 print("act contract: OK")
         return 0 if not problems else 1
+    if args.cmd == "moves":
+        from .cameramoves import list_moves, moves_report, seam_warnings
+        if args.moves_cmd == "list":
+            if args.format == "json":
+                print(json.dumps(list_moves(args.category, args.genre),
+                                 ensure_ascii=False, indent=2))
+            else:
+                print(moves_report(args.category, args.genre))
+            return 0
+        # seam
+        src = args.source
+        if src.endswith(".json") or Path(src).exists():
+            from .preview import load_board_json
+            board = load_board_json(src)
+            warnings = seam_warnings(board)
+        else:
+            names = [n.strip() for n in src.split(",") if n.strip()]
+            try:
+                warnings = seam_warnings(names)
+            except ValueError as exc:
+                print(f"promptforge: {exc}", file=sys.stderr)
+                return 2
+        if args.format == "json":
+            print(json.dumps(warnings, ensure_ascii=False, indent=2))
+        elif warnings:
+            for w in warnings:
+                print(f"seam {w['seam']}: {w['from_move']} -> {w['to_move']} "
+                      f"({w['delta_deg']}deg, {w['severity']}) — {w['advice']}")
+        else:
+            print("motion continuity: OK (all seams within 30 degrees "
+                  "or reset by a transition/stopped frame)")
+        return 1 if warnings else 0
     if args.cmd == "fix-prompt":
         from .fixprompt import fix_prompt, format_fix_report
 
@@ -1356,6 +1418,99 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"{len(looks)} look(s) — pin one with "
                       f"motion match --look <id>")
             return 0
+        if args.motion_cmd in ("design", "apply", "lint"):
+            from .motion import (apply_personality, easing,
+                                 emotion_motion, format_design_tables,
+                                 lint_motion, personality)
+
+            try:
+                if args.motion_cmd == "design":
+                    if args.personality:
+                        entry = personality(args.personality)
+                    elif args.easing:
+                        entry = easing(args.easing)
+                    elif args.emotion:
+                        entry = emotion_motion(args.emotion)
+                    else:
+                        entry = None
+                    if entry is None:
+                        print(format_design_tables())
+                    elif args.format == "json":
+                        print(json.dumps(entry, ensure_ascii=False,
+                                         indent=2, default=list))
+                    else:
+                        for key, value in entry.items():
+                            print(f"{key}: {value}")
+                    return 0
+                if args.motion_cmd == "apply":
+                    board = load_board_json(args.board)
+                    updated = apply_personality(board, args.personality)
+                    payload = json.dumps(updated, ensure_ascii=False,
+                                         indent=2)
+                    if args.out:
+                        Path(args.out).write_text(payload + "\n",
+                                                  encoding="utf-8")
+                        print(f"wrote {args.out} "
+                              f"(personality: "
+                              f"{updated['motion_personality']['name']})")
+                    elif args.format == "json":
+                        print(payload)
+                    else:
+                        mp = updated["motion_personality"]
+                        print(f"personality: {mp['name']} "
+                              f"({mp['easing']}, "
+                              f"{mp['duration_ms'][0]}–"
+                              f"{mp['duration_ms'][1]} ms, overshoot "
+                              f"{mp['overshoot_pct'][0]}–"
+                              f"{mp['overshoot_pct'][1]}%)")
+                        for shot in updated.get("shots") or []:
+                            spec = shot.get("motion_design") or {}
+                            print(f"  shot {shot.get('index')} "
+                                  f"[{shot.get('beat', '')}] "
+                                  f"{spec.get('easing')} "
+                                  f"{spec.get('duration_ms')} ms "
+                                  f"({spec.get('duration_band')})")
+                    return 0
+                raw = json.loads(Path(args.spec).read_text(
+                    encoding="utf-8"))
+                specs = []
+                if isinstance(raw, dict) and isinstance(
+                        raw.get("shots"), list):
+                    for shot in raw["shots"]:
+                        if isinstance(shot, dict) and isinstance(
+                                shot.get("motion_design"), dict):
+                            specs.append((f"shot {shot.get('index')}",
+                                          shot["motion_design"]))
+                    if not specs:
+                        print("promptforge: board carries no "
+                              "motion_design specs — run "
+                              "motion apply first", file=sys.stderr)
+                        return 2
+                elif isinstance(raw, dict):
+                    specs = [("spec", raw)]
+                else:
+                    print("promptforge: spec JSON must be an object",
+                          file=sys.stderr)
+                    return 2
+                all_findings = []
+                for label, spec in specs:
+                    for finding in lint_motion(spec):
+                        all_findings.append({"where": label, **finding})
+                if args.format == "json":
+                    print(json.dumps(all_findings, ensure_ascii=False,
+                                     indent=2))
+                elif all_findings:
+                    for f in all_findings:
+                        print(f"  ⚠ [{f['rule']}] {f['where']}: "
+                              f"{f['message']}")
+                        print(f"      fix: {f['fix']}")
+                else:
+                    print("motion lint: clean — every spec inside "
+                          "the quantified budgets")
+                return 1 if all_findings else 0
+            except (OSError, ValueError, KeyError) as exc:
+                print(f"promptforge: {exc}", file=sys.stderr)
+                return 2
         try:
             board = load_board_json(args.board)
             table = match_motion(board, look=args.look)

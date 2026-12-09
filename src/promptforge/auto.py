@@ -301,14 +301,52 @@ _VIVIDNESS_CHECKS_ANIME = [
 VIVIDNESS_THRESHOLD = 80
 
 
+_MOTION_EASING_RE = re.compile(
+    r"ease-out|ease-in|easing|cubic-bezier|spring|overshoot|"
+    r"motion design|personality", re.I)
+_MOTION_CRAFT_RE = re.compile(
+    r"anticipation|follow-through|follow through|secondary motion|"
+    r"squash|stretch|trailing|inertia", re.I)
+_MOTION_LINEAR_RE = re.compile(
+    r"\blinear\b[^.]{0,40}\b(motion|movement|move|pan|tracking|"
+    r"easing|speed)\b|\bconstant[- ]speed\b", re.I)
+
+
 def vividness_score(text: str, style: str = "live") -> dict:
-    """Heuristic life-signs screen: six signals, ~17 points each."""
+    """Heuristic life-signs screen: six signals, ~17 points each,
+    plus a motion-design adjustment (v2.1): quantified timing
+    language earns up to +10, linear spatial movement costs 10.
+    The base screen and its 100-point ceiling are unchanged."""
     checks = _VIVIDNESS_CHECKS_ANIME if style == "anime" else _VIVIDNESS_CHECKS_LIVE
     hits, misses = [], []
     for name, pat, _sentence in checks:
         (hits if pat.search(text) else misses).append(name)
-    score = round(100 * len(hits) / len(checks))
-    return {"score": score, "max": 100, "hits": hits, "misses": misses}
+    base = round(100 * len(hits) / len(checks))
+    bonus = 0
+    if _MOTION_EASING_RE.search(text):
+        bonus += 5
+        hits.append("motion easing")
+    else:
+        misses.append("motion easing")
+    if _MOTION_CRAFT_RE.search(text):
+        bonus += 5
+        hits.append("motion craft")
+    else:
+        misses.append("motion craft")
+    penalty = 10 if _MOTION_LINEAR_RE.search(text) else 0
+    if penalty:
+        misses.append("linear spatial movement")
+    score = max(0, min(100, base + bonus - penalty))
+    return {"score": score, "max": 100, "hits": hits, "misses": misses,
+            "base_score": base, "motion_bonus": bonus,
+            "motion_penalty": penalty}
+
+
+_MOTION_TIMING_LINE = (
+    "Motion timing: ease-out entrances and ease-in exits with a "
+    "small anticipation before each main move, follow-through "
+    "trailing 50–100 ms, exits at 65–75% of entrance time; no "
+    "linear spatial movement.")
 
 
 def _vividness_block(style: str, compact: bool = False,
@@ -316,10 +354,11 @@ def _vividness_block(style: str, compact: bool = False,
     if compact:
         return (_SIGNATURE_SHORT + " Breathing, blinking, catchlights, "
                 "hair and cloth secondary motion, skin light flush, "
-                "micro-movements throughout.")
+                "micro-movements throughout. " + _MOTION_TIMING_LINE)
     life = _LIFE_LINES_ANIME if style == "anime" else _LIFE_LINES_LIVE
     return (life + "\nAction signature: "
-            + signature_to_text(signature or make_action_signature()) + ".")
+            + signature_to_text(signature or make_action_signature())
+            + ".\n" + _MOTION_TIMING_LINE)
 
 
 _ANIME_BLOCK = (
@@ -951,6 +990,9 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
             for name, _pat, sentence in checks:
                 if name in vivid["misses"]:
                     text += "\n" + sentence
+            if "motion easing" in vivid["misses"] \
+                    or "motion craft" in vivid["misses"]:
+                text += "\n" + _MOTION_TIMING_LINE
             text, report, extra = _lint_fix_loop(text)
             rounds += extra
             vivid = vividness_score(text, style)

@@ -405,13 +405,23 @@ def _character_lock(character) -> str:
 def build_shot_card(idea: str, genre: str = "epic", character=None,
                     lights: dict | None = None, defects: list | None = None,
                     action: str | None = None, dialogue: str | None = None,
-                    aspect: str = "16:9", reference=None) -> dict:
+                    aspect: str = "16:9", reference=None,
+                    move: str | None = None, emotion: str | None = None,
+                    composition: str | None = None,
+                    lighting_setup: str | None = None) -> dict:
     """Build one shot card as a dict (render with shot_card_to_text /
     shot_card_to_json). ``lights`` may override {setting, key, points};
     ``defects`` may name 2-3 of the five families. ``reference``
     (v1.9 casebook) feeds its lighting technique through the same
     override channel: an explicit ``lights`` value wins over the
-    case technique, which wins over the genre rig."""
+    case technique, which wins over the genre rig.
+
+    ``move`` / ``emotion`` / ``composition`` / ``lighting_setup``
+    (v2.0 camera-move library) name entries from cameramoves: the
+    move's concrete camera sentence joins the blocking, an emotion
+    without an explicit move suggests one, a composition adds its
+    framing rule, and a lighting setup replaces the key-light line
+    (an explicit ``lights`` key still wins)."""
     idea = " ".join(str(idea).split()).strip()
     if not idea:
         raise ValueError("idea is empty")
@@ -421,9 +431,13 @@ def build_shot_card(idea: str, genre: str = "epic", character=None,
     from .casebook import coerce_reference, technique_lines
     ref_case = coerce_reference(reference)
     ref_lighting = technique_lines(ref_case)["lighting"] if ref_case else ""
+    setup_key = ""
+    if lighting_setup:
+        from .cameramoves import get_lighting
+        setup_key = get_lighting(lighting_setup)["setup"]
     light_block = {
         "setting": (lights or {}).get("setting", rig["setting"]),
-        "key": (lights or {}).get("key", ref_lighting or rig["key"]),
+        "key": (lights or {}).get("key", setup_key or ref_lighting or rig["key"]),
         "points": list((lights or {}).get("points", rig["points"])),
         "fill": "no other fill light; anything not listed here does not light the scene",
     }
@@ -444,6 +458,35 @@ def build_shot_card(idea: str, genre: str = "epic", character=None,
     if genre in _BEAUTY_GENRES:
         guardrails += "; " + _BEAUTY_GUARDRAILS
 
+    move_entry = None
+    if move or emotion:
+        from .cameramoves import resolve_move, suggest_moves
+        if move:
+            move_entry = resolve_move(move)
+        else:
+            picks = suggest_moves(genre, emotion, limit=1)
+            move_entry = picks[0] if picks else None
+    comp_entry = None
+    if composition:
+        from .cameramoves import get_composition
+        comp_entry = get_composition(composition)
+
+    blocking = {
+        "shot": rig["shot"],
+        "action": action or f"{idea} — one clear action, played once, no posing for camera",
+        "dialogue": dialogue or "",
+        "frame_note": "reads as one frame lifted from a film, not a posed publicity shot",
+    }
+    if move_entry:
+        blocking["camera_move"] = move_entry["name"]
+        blocking["move_sentence"] = move_entry["prompt_en"]
+        blocking["move_avoid"] = move_entry["avoid"]
+        blocking["shot"] = (f"{move_entry['shot_sizes'][0]} shot; "
+                            f"{move_entry['prompt_en']}")
+    if comp_entry:
+        blocking["composition"] = comp_entry["name"]
+        blocking["composition_sentence"] = comp_entry["prompt_en"]
+
     card = {
         "format": "promptforge.shotcard/1",
         "idea": idea,
@@ -452,12 +495,7 @@ def build_shot_card(idea: str, genre: str = "epic", character=None,
         "character_lock": _character_lock(character),
         "lights": light_block,
         "defects": defect_block,
-        "blocking": {
-            "shot": rig["shot"],
-            "action": action or f"{idea} — one clear action, played once, no posing for camera",
-            "dialogue": dialogue or "",
-            "frame_note": "reads as one frame lifted from a film, not a posed publicity shot",
-        },
+        "blocking": blocking,
         "style_reference": STYLE_ANCHORS[rig["style"]],
         "guardrails": guardrails,
         "post_note": ("capture clean; add grain (per-frame, stronger in shadows), "
@@ -493,6 +531,13 @@ def shot_card_to_text(card: dict) -> str:
         f"Shot: {card['blocking']['shot']}.",
         f"Action: {card['blocking']['action']}.",
     ]
+    if card["blocking"].get("camera_move"):
+        lines.append(f"Move: {card['blocking']['camera_move']} — "
+                     f"{card['blocking']['move_sentence']}.")
+        lines.append(f"Move caution: {card['blocking']['move_avoid']}.")
+    if card["blocking"].get("composition"):
+        lines.append(f"Composition: {card['blocking']['composition']} — "
+                     f"{card['blocking']['composition_sentence']}.")
     if card["blocking"]["dialogue"]:
         lines.append(f"Dialogue: {card['blocking']['dialogue']}")
     lines += [

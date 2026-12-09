@@ -275,6 +275,69 @@ def format_qc(report: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def review_sampling_plan(board: dict, max_frames: int = 24) -> dict:
+    """Frame-sampling plan for semantic (vision) review of a render.
+
+    Our numeric QC (frame-diff, cadence, loudness) catches *that*
+    something changed; it cannot judge *what* the frame shows —
+    wrong face, melted prop, misread gesture. Semantic review needs
+    eyes on frames. This plan picks which frames to extract for a
+    vision pass (human or model): every shot contributes its first
+    frame, its cut-point frame (33-50% into the movement, where
+    match-on-action seams live) and its last frame, deduplicated
+    and capped, with extra weight on the beauty close-up. The plan
+    is pure data — extraction stays with the timeline station /
+    ffmpeg, and verdicts feed back through evaluate_qc
+    observations, so semantic review plugs into the existing QC
+    contract instead of forking it.
+
+    Cost note: a vision pass over ~24 frames is one contact-sheet
+    read; full-video understanding models cost per minute of video
+    and still misread gesture direction and voice gender (observed
+    in practitioner reports), so frames + targeted questions beat
+    "watch the whole video" for seam/identity checks. Highlight
+    detection (which seconds to clip) is the one job where
+    whole-video understanding earns its cost — see the study note.
+    """
+    shots = board.get("shots", [])
+    picks: list[dict] = []
+    seen: set[float] = set()
+
+    def add(t: float, shot_idx, why: str) -> None:
+        t = round(float(t), 2)
+        if t in seen:
+            return
+        seen.add(t)
+        picks.append({"time_s": t, "shot": shot_idx, "why": why})
+
+    for s in shots:
+        start = float(s.get("start", 0.0))
+        end = float(s.get("end", start + float(s.get("seconds", 0.0))))
+        idx = s.get("index")
+        add(start + 0.05, idx, "first frame — identity and framing vs prompt")
+        pct = float((s.get("cut_point") or {}).get("progress_pct", 40)) / 100.0
+        add(start + (end - start) * pct, idx,
+            "cut-point frame — action phase and seam overlap")
+        add(max(start, end - 0.05), idx, "last frame — end state vs next shot start")
+        if s.get("is_beauty_closeup"):
+            add(start + (end - start) * 0.5, idx,
+                "beauty close-up mid-hold — face quality at the peak")
+    picks.sort(key=lambda p: p["time_s"])
+    capped = picks[:max_frames] if max_frames > 0 else picks
+    return {
+        "frames": capped,
+        "total_candidates": len(picks),
+        "capped": len(capped) < len(picks),
+        "questions": [
+            "does the face match the identity lock in every sampled frame?",
+            "does each cut-point frame show the action mid-phase (not finished, not unstarted)?",
+            "does each last frame match the next shot's first frame state (prop, pose, gaze)?",
+            "any melted hands, extra people, readable text or logos?",
+        ],
+        "feed_back": "record answers as evaluate_qc observations per shot",
+    }
+
+
 def case_card(board: dict, report: dict, date: str = "") -> str:
     """A dated experiment case card from a QC report.
 

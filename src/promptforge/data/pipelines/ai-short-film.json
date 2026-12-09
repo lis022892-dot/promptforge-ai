@@ -28,9 +28,16 @@
       ],
       "success_criteria": [
         "narrative-check verdict is not blocked",
-        "state chain and SNAP chain validate"
+        "state chain and SNAP chain validate",
+        "brief states must-appear and cannot-appear, a budget cap, and 2-4 written pass criteria",
+        "rights check done: likeness authorised, no third-party trademarks/IP, product claims true",
+        "conflicting reference images removed — one outfit, one expression set, one light direction survives",
+        "opening 3 seconds carries the hook; every second has picture, action, overlay and sound assigned",
+        "one main action per segment, at most 3 space switches; no speed ramps asked of the model (post does speed)",
+        "segment seams written: how each segment ends and the next begins"
       ],
-      "director_gate": true
+      "director_gate": true,
+      "gate": "Gate 0 brief + Gate 1 script"
     },
     {
       "backends": [],
@@ -52,8 +59,11 @@
       ],
       "success_criteria": [
         "every shot prompt scores 18/18 or the misses are listed with reasons",
-        "dialect warnings reviewed, never silently rewritten"
-      ]
+        "dialect warnings reviewed, never silently rewritten",
+        "subject, scene and style paragraphs fixed once and copied verbatim into every prompt",
+        "each segment names the keyframes it hangs on; dialogue final, music accents placed"
+      ],
+      "gate": "Gate 1 script"
     },
     {
       "backends": [
@@ -81,14 +91,17 @@
       ],
       "success_criteria": [
         "budget guard verdict is OK or the overage is explicitly approved",
-        "ledger entries reserved per segment"
+        "ledger entries reserved per segment",
+        "total quote within budget cap and balance; every paid step quoted before it runs"
       ],
-      "director_gate": true
+      "director_gate": true,
+      "gate": "Gate 0 budget"
     },
     {
       "backends": [
         "seedance",
         "kling",
+        "minimax-h3",
         "veo",
         "sora",
         "generic-video",
@@ -112,8 +125,13 @@
       ],
       "success_criteria": [
         "every segment checkpoint is done with a matching checksum",
-        "actual spend reconciled in the ledger"
-      ]
+        "actual spend reconciled in the ledger",
+        "masters pass: same outfit/colour across views, natural proportions, fingers and joints clean, scene plates empty with light direction recorded",
+        "keyframes match the masters, subject readable at phone size, aspect matches the brief",
+        "stills rhythm (order, pacing, opening 3s) confirmed before video spend",
+        "video segments: no face swap or deformation, no baked-in text or music, seams join both ways, camera direction matches the script"
+      ],
+      "gate": "Gate 2 masters + Gate 3 keyframes + Gate 4 video"
     },
     {
       "backends": [
@@ -138,8 +156,13 @@
       ],
       "success_criteria": [
         "frame-diff and cadence checks pass",
-        "loudness measured at -14 LUFS with true peak <= -1.5 dBTP"
-      ]
+        "loudness measured at -14 LUFS with true peak <= -1.5 dBTP",
+        "full watch with sound completed — not frame sampling",
+        "beat accents land on the same frame as the picture; no early-reveal shots",
+        "colour consistent across segments; subtitles clear of platform buttons and title zones",
+        "mix peaks below 0 dB, no clipping; no unlicensed music or reused original audio"
+      ],
+      "gate": "Gate 5 full review"
     },
     {
       "backends": [
@@ -162,9 +185,11 @@
       ],
       "success_criteria": [
         "QC verdict ready or post_fix",
-        "residual defects disclosed in writing, not waved through"
+        "residual defects disclosed in writing, not waved through",
+        "the brief's written pass criteria checked item by item"
       ],
-      "director_gate": true
+      "director_gate": true,
+      "gate": "Gate 5 full review"
     },
     {
       "backends": [],
@@ -186,10 +211,15 @@
       ],
       "success_criteria": [
         "publish package complete with cost line",
-        "case card written for the film"
+        "case card written for the film",
+        "every platform aspect version checked for subject and subtitle placement; cover readable at thumbnail size",
+        "AI-content declaration ticked; publishing stops at the final human confirmation",
+        "review scheduled: anomalous metrics verified for paid traffic before any hit is copied; conclusions saved to project memory"
       ],
-      "director_gate": true
+      "director_gate": true,
+      "gate": "Gate 6 publish + Gate 7 review"
     }
   ],
-  "version": "1.0"
+  "version": "1.0",
+  "gate_source": "Gate labels map to the 8-gate SOP of lonely-dance-lab/one-person-video-studio (MIT; methods studied, criteria rewritten). Gate 0 brief, 1 script, 2 masters, 3 keyframes, 4 video, 5 full review, 6 publish-stop, 7 review."
 }

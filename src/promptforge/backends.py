@@ -28,7 +28,7 @@ from dataclasses import dataclass, field
 COST_UNITS = ("per_second", "per_clip", "per_image", "per_word",
               "per_track", "flat")
 
-BACKEND_KINDS = ("video", "image", "tts", "music", "stock", "render")
+BACKEND_KINDS = ("video", "image", "tts", "music", "stock", "render", "llm")
 
 
 @dataclass(frozen=True)
@@ -75,6 +75,20 @@ BACKENDS: dict[str, Backend] = {
         cost_unit="per_second", cost_usd=0.30, dialect="sora",
         capabilities=("text-to-video", "image-to-video", "storyboard"),
         license_note="commercial use per OpenAI terms"),
+    "minimax-h3": Backend(
+        name="minimax-h3", display="MiniMax H3 / Hailuo 3.0 (MiniMax)",
+        kind="video", cost_unit="per_second", cost_usd=0.13,
+        capabilities=("text-to-video", "image-to-video",
+                      "reference-to-video", "native-audio",
+                      "start-end-frame"),
+        price_basis="MiniMax first-party rate card $0.13/s at 2K "
+                    "(768p $0.09/s closed beta, not plannable); "
+                    "first 5 reference images free then $0.04 each; "
+                    "checked against public pricing 2026-12-09",
+        license_note="commercial use per MiniMax platform terms; "
+                     "marketed as open-weight but weights had not "
+                     "shipped at last public check — plan on API "
+                     "terms, not self-hosting"),
     "generic-video": Backend(
         name="generic-video", display="Generic video model (unspecified)",
         kind="video", cost_unit="per_clip", cost_usd=0.30,
@@ -139,6 +153,29 @@ BACKENDS: dict[str, Backend] = {
         license_note="public domain / CC0 items only — verify the "
                      "individual item's rights statement; some archive "
                      "items are merely 'no known restrictions'"),
+    # --- LLM tiers (agent brain; routed by task kind, see route_model) ---
+    "llm-fast": Backend(
+        name="llm-fast", display="Fast LLM tier (Flash-class / small models)",
+        kind="llm", cost_unit="flat", cost_usd=0.0,
+        capabilities=("mechanical-edit", "batch-transform", "formatting",
+                      "extraction", "first-pass-review"),
+        price_basis="tier placeholder, set 2026-12-09: routed for speed "
+                    "and token economy on mechanical work; token rates "
+                    "are provider-specific and no token counts are "
+                    "claimed — override with real per-token pricing",
+        license_note="provider terms apply; prompts may leave the "
+                     "machine — keep secrets and unreleased material out"),
+    "llm-strong": Backend(
+        name="llm-strong", display="Strong LLM tier (frontier reasoning models)",
+        kind="llm", cost_unit="flat", cost_usd=0.0,
+        capabilities=("writing", "judgment", "story-structure",
+                      "fact-check", "final-review"),
+        price_basis="tier placeholder, set 2026-12-09: routed where "
+                    "writing quality and judgment decide the outcome; "
+                    "token rates are provider-specific — override with "
+                    "real per-token pricing",
+        license_note="provider terms apply; prompts may leave the "
+                     "machine — keep secrets and unreleased material out"),
     # --- local rendering / post (our own stack) ---
     "ffmpeg-local": Backend(
         name="ffmpeg-local", display="FFmpeg + Forge timeline station (local)",
@@ -229,6 +266,68 @@ def estimate_cost(name: str, *, seconds: float = 0.0, count: float = 0.0,
         "free": backend.free or price == 0.0,
         "price_basis": ("project override" if overrides and name in overrides
                         else backend.price_basis),
+    }
+
+
+# Task-kind -> LLM tier routing (v2.0, method from Lonely__MH's
+# one-person studio workflow: the agent brain is routed by task —
+# a fast Flash-class model drives mechanical tool work for speed and
+# token economy, frontier models are reserved for writing and
+# judgment). His speed/token claims are qualitative (no token
+# numbers published; heavy agent use rate-limits frontier tiers
+# after roughly an hour per practitioner reports), so the routing
+# below encodes tiers, not savings figures.
+TASK_TIERS: dict[str, str] = {
+    # mechanical: the answer is determined by the input; speed wins
+    "mechanical_edit": "llm-fast",
+    "cutting": "llm-fast",
+    "formatting": "llm-fast",
+    "batch_transform": "llm-fast",
+    "extraction": "llm-fast",
+    "transcription_cleanup": "llm-fast",
+    "first_pass_review": "llm-fast",
+    "data_pull": "llm-fast",
+    # judgment: quality of the decision is the product
+    "writing": "llm-strong",
+    "story_structure": "llm-strong",
+    "topic_selection": "llm-strong",
+    "fact_check": "llm-strong",
+    "final_review": "llm-strong",
+    "diagnosis": "llm-strong",
+}
+
+_TIER_RATIONALE = {
+    "llm-fast": "mechanical work: output is determined by the input, "
+                "so route for speed and token economy; a fast tier "
+                "also survives long agent sessions that rate-limit "
+                "frontier tiers",
+    "llm-strong": "judgment work: writing quality and decision "
+                  "quality are the product; spend the strong tier "
+                  "here and keep mechanical volume off it",
+}
+
+
+def route_model(task_kind: str) -> dict:
+    """Route an agent task kind to an LLM tier backend.
+
+    Returns the backend name, tier rationale and the cost basis.
+    Unknown kinds raise with the known list — routing never guesses
+    a tier for work it cannot classify."""
+    try:
+        name = TASK_TIERS[task_kind]
+    except KeyError:
+        raise ValueError(
+            f"unknown task kind {task_kind!r}; known: {sorted(TASK_TIERS)}"
+        ) from None
+    backend = BACKENDS[name]
+    return {
+        "task_kind": task_kind,
+        "backend": backend.name,
+        "display": backend.display,
+        "tier": "fast" if name == "llm-fast" else "strong",
+        "rationale": _TIER_RATIONALE[name],
+        "capabilities": list(backend.capabilities),
+        "cost_basis": backend.price_basis,
     }
 
 

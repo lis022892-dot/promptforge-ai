@@ -266,7 +266,7 @@ def test_mcp_auto_package_tool():
     names = [t["name"] for t in listed["result"]["tools"]]
     assert "auto_package" in names
     assert "narrative_check" in names
-    assert len(names) == 27
+    assert len(names) == 29
     assert {"list_cases", "get_case", "dry_run_check"} <= set(names)
     assert "direct_voice" in names
     assert "continue_storyboard" in names

@@ -1,0 +1,1155 @@
+{
+ "compositions": [
+  {
+   "name": "scale_contrast",
+   "prompt_en": "the subject small against an enormous environment, scale read from the size gap",
+   "rule": "the smaller the person in frame, the bigger the world reads; open wide, then dive to the person",
+   "suits": [
+    "epic",
+    "nature",
+    "scifi",
+    "wuxia",
+    "travel"
+   ],
+   "zh": "尺度反差"
+  },
+  {
+   "name": "foreground_motion",
+   "prompt_en": "a foreground element sweeps close past the lens, the subject sharp behind it, depth layered front to back",
+   "rule": "something moves close to the lens (blade, steam, passing shoulder); depth appears instantly",
+   "suits": [
+    "wuxia",
+    "food",
+    "dance",
+    "documentary",
+    "pets"
+   ],
+   "zh": "前景动态"
+  },
+  {
+   "name": "delayed_reveal",
+   "prompt_en": "only hands and details at first, the face withheld until the final beat of the shot",
+   "rule": "hands, feet, jewellery first; the face arrives last and lands harder",
+   "suits": [
+    "romance",
+    "beauty",
+    "dance",
+    "drama",
+    "music"
+   ],
+   "zh": "延迟满足"
+  },
+  {
+   "name": "negative_space",
+   "prompt_en": "the subject held to one side, clean empty space reserved on the other side of the frame",
+   "rule": "reserve one side of the final frame empty for price, title or decision time",
+   "suits": [
+    "product",
+    "beauty",
+    "home",
+    "knowledge"
+   ],
+   "zh": "留白"
+  },
+  {
+   "name": "symmetry_return",
+   "prompt_en": "the final framing returns to the opening composition, same position, new meaning",
+   "rule": "end on the opening framing; the film closes its own circle",
+   "suits": [
+    "epic",
+    "history",
+    "romance",
+    "nature",
+    "dance"
+   ],
+   "zh": "首尾呼应"
+  },
+  {
+   "name": "occlusion_layer",
+   "prompt_en": "foreground occluders sweep across the frame, layers separating as the camera passes behind them",
+   "rule": "slide past pillars, trees, crowds; layers separate and scene changes hide in the pass",
+   "suits": [
+    "travel",
+    "home",
+    "documentary",
+    "drama"
+   ],
+   "zh": "遮挡层次"
+  },
+  {
+   "name": "low_angle_power",
+   "prompt_en": "low angle, the subject towering against the sky structure, horizon low in frame",
+   "rule": "camera low, subject against sky or architecture; stature is geometry",
+   "suits": [
+    "epic",
+    "wuxia",
+    "history",
+    "music",
+    "scifi"
+   ],
+   "zh": "仰拍气场"
+  },
+  {
+   "name": "frame_within_frame",
+   "prompt_en": "the subject framed inside a doorway opening, the dark frame edges holding the composition",
+   "rule": "doorways and windows frame the subject; crossing the frame changes the world",
+   "suits": [
+    "drama",
+    "horror",
+    "home",
+    "history",
+    "documentary"
+   ],
+   "zh": "框中框"
+  },
+  {
+   "name": "diagonal_lead",
+   "prompt_en": "a strong diagonal line of road and light leading the eye to the subject at its end",
+   "rule": "roads, rails, light shafts run diagonally to the subject; the eye rides the line",
+   "suits": [
+    "travel",
+    "cars",
+    "nature",
+    "sports",
+    "scifi"
+   ],
+   "zh": "对角引导"
+  },
+  {
+   "name": "centered_hero",
+   "prompt_en": "the subject centred symmetrically, surroundings balanced left and right, nothing competing",
+   "rule": "subject dead centre with symmetrical surroundings; ceremony and product hero shots",
+   "suits": [
+    "product",
+    "epic",
+    "beauty",
+    "knowledge",
+    "music"
+   ],
+   "zh": "中心主体"
+  }
+ ],
+ "emotions": [
+  {
+   "lighting": "practical_pool",
+   "move_guidance": "slow_push or dolly_zoom; hold the frame, let small actions carry it",
+   "name": "tension",
+   "shot_size": "close",
+   "zh": "紧张"
+  },
+  {
+   "lighting": "golden_hour",
+   "move_guidance": "follow_front or half_orbit at medium speed; camera shares the bounce",
+   "name": "joy",
+   "shot_size": "medium",
+   "zh": "喜悦"
+  },
+  {
+   "lighting": "soft_window",
+   "move_guidance": "slow_pull to wide — the person shrinks, space grows; end on crane_reveal",
+   "name": "loneliness",
+   "shot_size": "wide",
+   "zh": "孤独"
+  },
+  {
+   "lighting": "rim_backlight",
+   "move_guidance": "half_orbit arc plus slow_push; delayed reveal — detail first, face last",
+   "name": "longing",
+   "shot_size": "close",
+   "zh": "心动/思念"
+  },
+  {
+   "lighting": "silhouette",
+   "move_guidance": "low_angle_rise, then pedestal_up; scale contrast does the work",
+   "name": "awe",
+   "shot_size": "wide",
+   "zh": "敬畏/气场"
+  },
+  {
+   "lighting": "soft_window",
+   "move_guidance": "static or breath-float slow_push; one move only, nothing hurried",
+   "name": "calm",
+   "shot_size": "medium",
+   "zh": "治愈平静"
+  },
+  {
+   "lighting": "overcast_diffuse",
+   "move_guidance": "slow_pull away from the face; the camera leaves before the person does",
+   "name": "grief",
+   "shot_size": "medium",
+   "zh": "失落"
+  },
+  {
+   "lighting": "hard_raking",
+   "move_guidance": "fpv_skim, follow_side, bullet_time on the peak action only",
+   "name": "excitement",
+   "shot_size": "medium",
+   "zh": "燃/兴奋"
+  },
+  {
+   "lighting": "practical_pool",
+   "move_guidance": "slow_push toward the clue, rack_focus to transfer suspicion",
+   "name": "mystery",
+   "shot_size": "close",
+   "zh": "悬疑"
+  },
+  {
+   "lighting": "golden_hour",
+   "move_guidance": "gentle handheld_follow close, very slow push; micro-movements over big moves",
+   "name": "intimacy",
+   "shot_size": "close",
+   "zh": "亲密"
+  },
+  {
+   "lighting": "golden_hour",
+   "move_guidance": "crash_push to the face, then fast_pull_rise to the full scene",
+   "name": "triumph",
+   "shot_size": "close",
+   "zh": "胜利"
+  },
+  {
+   "lighting": "practical_pool",
+   "move_guidance": "handheld_follow creep-in; never whip — dread is slow",
+   "name": "dread",
+   "shot_size": "close",
+   "zh": "恐惧"
+  }
+ ],
+ "format": "promptforge.camera_moves/1",
+ "lighting": [
+  {
+   "avoid": "matte organic surfaces gain nothing",
+   "name": "sweep_light",
+   "setup": "one hard light travels along the product edge, metal and curves lighting up as it passes",
+   "suits": [
+    "product",
+    "cars",
+    "tech",
+    "beauty"
+   ],
+   "zh": "扫光"
+  },
+  {
+   "avoid": "product detail work — the front goes unreadable",
+   "name": "rim_backlight",
+   "setup": "low backlight near the horizon tracing hair and shoulder edges, face in soft shadow",
+   "suits": [
+    "epic",
+    "romance",
+    "dance",
+    "music"
+   ],
+   "zh": "逆光轮廓"
+  },
+  {
+   "avoid": "high-drama beats flatten out",
+   "name": "soft_window",
+   "setup": "soft overcast window light from frame-left, diffuse and even, no other fill",
+   "suits": [
+    "healing",
+    "home",
+    "pets",
+    "documentary",
+    "knowledge"
+   ],
+   "zh": "窗光柔光"
+  },
+  {
+   "avoid": "beauty close-ups — skin texture turns harsh",
+   "name": "hard_raking",
+   "setup": "one hard key raking across surface texture from frame-left, micro-relief casting micro-shadows",
+   "suits": [
+    "product",
+    "food",
+    "fitness",
+    "asmr"
+   ],
+   "zh": "硬侧光"
+  },
+  {
+   "avoid": "bright daytime stories",
+   "name": "practical_pool",
+   "setup": "a single practical source (lamp, tube, screen) pools light in a dark room, everything else falls off",
+   "suits": [
+    "horror",
+    "mystery",
+    "noir",
+    "drama"
+   ],
+   "zh": "点光源光池"
+  },
+  {
+   "avoid": "period and natural-history material",
+   "name": "neon_spill",
+   "setup": "coloured neon from frame-right spilling onto wet surfaces, haze in the light path",
+   "suits": [
+    "cyberpunk",
+    "scifi",
+    "gaming",
+    "music"
+   ],
+   "zh": "霓虹溢光"
+  },
+  {
+   "avoid": "clinical tech and product-on-white",
+   "name": "golden_hour",
+   "setup": "low warm sun raking from frame-right, long shadows, dust visible in the beams",
+   "suits": [
+    "travel",
+    "nature",
+    "romance",
+    "cars",
+    "epic"
+   ],
+   "zh": "黄金时刻低光"
+  },
+  {
+   "avoid": "needs a named accent source or the frame goes flat",
+   "name": "overcast_diffuse",
+   "setup": "bright overcast sky as one giant soft source, shadows faint, colours quiet",
+   "suits": [
+    "documentary",
+    "healing",
+    "kids",
+    "home"
+   ],
+   "zh": "阴天漫射"
+  },
+  {
+   "avoid": "fast action scenes — two motions compete",
+   "name": "moving_highlight",
+   "setup": "light itself moves across a still subject — dappled leaves, passing reflections, a slow highlight sweep",
+   "suits": [
+    "product",
+    "beauty",
+    "food",
+    "asmr",
+    "nature"
+   ],
+   "zh": "光斑游走"
+  },
+  {
+   "avoid": "dialogue and product explanation",
+   "name": "silhouette",
+   "setup": "subject between camera and a bright background, features withheld, shape carries the read",
+   "suits": [
+    "epic",
+    "wuxia",
+    "mystery",
+    "music",
+    "nature"
+   ],
+   "zh": "剪影逆光"
+  },
+  {
+   "avoid": "beauty portraits",
+   "name": "top_light",
+   "setup": "hard light from directly above, eye sockets shadowed, tabletop pool of light",
+   "suits": [
+    "mystery",
+    "food",
+    "product",
+    "horror"
+   ],
+   "zh": "顶光"
+  },
+  {
+   "avoid": "commercial brightness expectations",
+   "name": "bounce_only",
+   "setup": "faces lit only by bounce from the one named key source; no unnamed fill anywhere",
+   "suits": [
+    "noir",
+    "documentary",
+    "drama",
+    "history"
+   ],
+   "zh": "反光补光"
+  }
+ ],
+ "move_aliases": {
+  "dolly-in": "slow_push",
+  "dolly-out": "slow_pull",
+  "handheld": "handheld_follow",
+  "orbit": "half_orbit",
+  "pan": "pan",
+  "pull-back": "slow_pull",
+  "push-in": "slow_push",
+  "static": "static",
+  "tracking": "follow_back",
+  "升降": "pedestal_up",
+  "拉": "slow_pull",
+  "推": "slow_push",
+  "摇": "pan",
+  "环绕": "half_orbit",
+  "移": "truck",
+  "跟": "follow_back"
+ },
+ "moves": [
+  {
+   "avoid": "a fully still subject reads as a photograph",
+   "category": "basic",
+   "does": "camera locked; only the subject moves",
+   "easing": "none",
+   "genres": [
+    "product",
+    "asmr",
+    "knowledge",
+    "education",
+    "drama",
+    "kids",
+    "workplace"
+   ],
+   "heading_deg": null,
+   "name": "static",
+   "pitch_deg": 0,
+   "prompt_en": "locked-off camera, frame perfectly stable, only the subject moves",
+   "prompt_zh": "固定机位，画面稳定不晃，只有主体在动",
+   "shot_sizes": [
+    "close",
+    "medium",
+    "wide"
+   ],
+   "source": "dictionary",
+   "speed": "still",
+   "transition": false,
+   "zh": "固定机位"
+  },
+  {
+   "avoid": "pushing close on a low-resolution first frame goes soft",
+   "category": "basic",
+   "does": "dolly in slowly; attention narrows to one point, emotion rises",
+   "easing": "ease-in-out",
+   "genres": [
+    "romance",
+    "drama",
+    "mystery",
+    "beauty",
+    "history",
+    "tech",
+    "noir",
+    "workplace",
+    "kids"
+   ],
+   "heading_deg": 0,
+   "name": "slow_push",
+   "pitch_deg": 0,
+   "prompt_en": "the camera pushes in slowly and steadily, focus locked on the subject, ending one size tighter",
+   "prompt_zh": "镜头平稳缓慢向前推进，焦点锁定主体，结尾景别收紧一档",
+   "shot_sizes": [
+    "medium",
+    "close"
+   ],
+   "source": "dictionary",
+   "speed": "slow",
+   "transition": false,
+   "zh": "缓慢推进"
+  },
+  {
+   "avoid": "healing or lyrical scenes — the rhythm is too aggressive",
+   "category": "basic",
+   "does": "fast push to a close-up; impact and hook energy",
+   "easing": "ease-out",
+   "genres": [
+    "comedy",
+    "gaming",
+    "product",
+    "sports",
+    "music"
+   ],
+   "heading_deg": 0,
+   "name": "crash_push",
+   "pitch_deg": 0,
+   "prompt_en": "the camera rushes forward fast into a close-up and settles dead still on the final frame",
+   "prompt_zh": "镜头快速向前猛推到特写，结尾稳住不动",
+   "shot_sizes": [
+    "close"
+   ],
+   "source": "dictionary",
+   "speed": "fast",
+   "transition": false,
+   "zh": "急推"
+  },
+  {
+   "avoid": "messy frame edges get exposed as the frame widens",
+   "category": "basic",
+   "does": "dolly out slowly; space opens, environment or ending revealed",
+   "easing": "ease-in-out",
+   "genres": [
+    "romance",
+    "healing",
+    "nature",
+    "travel",
+    "drama",
+    "history",
+    "noir"
+   ],
+   "heading_deg": 180,
+   "name": "slow_pull",
+   "pitch_deg": 0,
+   "prompt_en": "the camera pulls back evenly from the subject, gradually revealing the whole scene",
+   "prompt_zh": "镜头从主体近景匀速向后拉远，逐渐露出全景",
+   "shot_sizes": [
+    "medium",
+    "wide"
+   ],
+   "source": "dictionary",
+   "speed": "slow",
+   "transition": false,
+   "zh": "缓慢拉远"
+  },
+  {
+   "avoid": "starting from a face close-up deforms features",
+   "category": "basic",
+   "does": "whip back and rise; scale contrast, closing reveal",
+   "easing": "ease-out",
+   "genres": [
+    "epic",
+    "travel",
+    "nature",
+    "scifi",
+    "comedy"
+   ],
+   "heading_deg": 180,
+   "name": "fast_pull_rise",
+   "pitch_deg": 25,
+   "prompt_en": "the camera pulls back fast while rising, the whole environment entering the frame at once",
+   "prompt_zh": "镜头猛地向后拉开并升高，整个环境进入画面",
+   "shot_sizes": [
+    "wide"
+   ],
+   "source": "dictionary",
+   "speed": "fast",
+   "transition": false,
+   "zh": "急速拉远升高"
+  },
+  {
+   "avoid": "foreground pillars tear; vertical video: do not move fast",
+   "category": "basic",
+   "does": "lateral slide at constant height; scans a row of subjects",
+   "easing": "linear",
+   "genres": [
+    "travel",
+    "home",
+    "product",
+    "food",
+    "documentary",
+    "cyberpunk",
+    "workplace"
+   ],
+   "heading_deg": 90,
+   "name": "truck",
+   "pitch_deg": 0,
+   "prompt_en": "the camera trucks sideways at constant height like a slider, foreground sliding faster than the background",
+   "prompt_zh": "镜头保持高度平稳横移，像滑轨一样，前景比背景滑得快",
+   "shot_sizes": [
+    "medium",
+    "wide"
+   ],
+   "source": "dictionary",
+   "speed": "medium",
+   "transition": false,
+   "zh": "横移"
+  },
+  {
+   "avoid": "a tilt with no landing subject ends empty",
+   "category": "basic",
+   "does": "camera fixed, view tilts up; reveals height",
+   "easing": "ease-in-out",
+   "genres": [
+    "travel",
+    "epic",
+    "architecture",
+    "nature"
+   ],
+   "heading_deg": 0,
+   "name": "tilt_up",
+   "pitch_deg": 30,
+   "prompt_en": "camera fixed in place, the view tilts slowly upward from the subject to the top of the scene",
+   "prompt_zh": "机位不动，镜头由下往上缓慢摇，落点停在高处主体",
+   "shot_sizes": [
+    "wide",
+    "medium"
+   ],
+   "source": "dictionary",
+   "speed": "slow",
+   "transition": false,
+   "zh": "上摇"
+  },
+  {
+   "avoid": "a tilt with no landing subject ends empty",
+   "category": "basic",
+   "does": "camera fixed, view tilts down from sky to subject",
+   "easing": "ease-in-out",
+   "genres": [
+    "travel",
+    "nature",
+    "epic",
+    "documentary"
+   ],
+   "heading_deg": 0,
+   "name": "tilt_down",
+   "pitch_deg": -30,
+   "prompt_en": "camera fixed in place, the view tilts slowly downward from the sky and lands on the subject",
+   "prompt_zh": "机位不动，镜头由上往下缓慢摇，落点停在主体身上",
+   "shot_sizes": [
+    "wide",
+    "medium"
+   ],
+   "source": "dictionary",
+   "speed": "slow",
+   "transition": false,
+   "zh": "下摇"
+  },
+  {
+   "avoid": "rotating past 90 degrees makes the model invent new background",
+   "category": "basic",
+   "does": "camera fixed, view rotates; gaze passes from A to B",
+   "easing": "ease-in-out",
+   "genres": [
+    "documentary",
+    "travel",
+    "home",
+    "education"
+   ],
+   "heading_deg": 45,
+   "name": "pan",
+   "pitch_deg": 0,
+   "prompt_en": "camera fixed in place, the view pans slowly sideways, attention passing from the first subject to the second",
+   "prompt_zh": "机位不动，镜头原地向一侧转，视线从第一个主体过渡到第二个",
+   "shot_sizes": [
+    "medium",
+    "wide"
+   ],
+   "source": "dictionary",
+   "speed": "slow",
+   "transition": false,
+   "zh": "左右摇"
+  },
+  {
+   "avoid": "low indoor ceilings",
+   "category": "basic",
+   "does": "camera rises vertically, view level; subject to full scene",
+   "easing": "ease-in-out",
+   "genres": [
+    "epic",
+    "nature",
+    "travel",
+    "music"
+   ],
+   "heading_deg": 0,
+   "name": "pedestal_up",
+   "pitch_deg": 20,
+   "prompt_en": "the camera rises straight up keeping a level view, the scenery behind the subject opening up",
+   "prompt_zh": "镜头保持水平视角垂直向上抬升，背后的景色露出来",
+   "shot_sizes": [
+    "wide"
+   ],
+   "source": "dictionary",
+   "speed": "slow",
+   "transition": false,
+   "zh": "垂直升起"
+  },
+  {
+   "avoid": "a subject at the very top of frame gets cut out",
+   "category": "basic",
+   "does": "camera descends vertically toward the subject",
+   "easing": "ease-in-out",
+   "genres": [
+    "epic",
+    "travel",
+    "nature",
+    "sports"
+   ],
+   "heading_deg": 0,
+   "name": "pedestal_down",
+   "pitch_deg": -20,
+   "prompt_en": "the camera descends smoothly from above, level view, closing on the subject below",
+   "prompt_zh": "镜头从高处垂直向下平稳降落，靠近主体",
+   "shot_sizes": [
+    "wide",
+    "medium"
+   ],
+   "source": "dictionary",
+   "speed": "slow",
+   "transition": false,
+   "zh": "垂直下降"
+  },
+  {
+   "avoid": "product text on the front face becomes unreadable; full 360 risks the back of the head",
+   "category": "orbit_follow",
+   "does": "180-degree arc around one subject; front to side, subject stays centred",
+   "easing": "ease-in-out",
+   "genres": [
+    "romance",
+    "beauty",
+    "dance",
+    "product",
+    "wuxia",
+    "music"
+   ],
+   "heading_deg": 90,
+   "name": "half_orbit",
+   "pitch_deg": 0,
+   "prompt_en": "the camera arcs 180 degrees around the subject at constant distance, the subject never deforming, background sweeping past",
+   "prompt_zh": "镜头围绕主体做 180 度弧形移动，主体保持不变形，背景扫过",
+   "shot_sizes": [
+    "medium",
+    "close"
+   ],
+   "source": "dictionary",
+   "speed": "slow",
+   "sweep_deg": 180,
+   "transition": false,
+   "zh": "半环绕"
+  },
+  {
+   "avoid": "groups and moving people — backs of heads collapse; interrogation feel at speed",
+   "category": "orbit_follow",
+   "does": "full circle around a still subject; hero showcase",
+   "easing": "linear",
+   "genres": [
+    "product",
+    "epic",
+    "cars",
+    "scifi"
+   ],
+   "heading_deg": 180,
+   "name": "orbit_360",
+   "pitch_deg": 0,
+   "prompt_en": "the camera circles the subject once at constant distance and height, smooth and even",
+   "prompt_zh": "以主体为圆心平稳环绕一圈，距离和高度不变",
+   "shot_sizes": [
+    "medium",
+    "wide"
+   ],
+   "source": "dictionary",
+   "speed": "medium",
+   "sweep_deg": 360,
+   "transition": false,
+   "zh": "360度环绕"
+  },
+  {
+   "avoid": "when the face and expression must be seen",
+   "category": "orbit_follow",
+   "does": "camera follows one metre behind the subject at matched speed; immersion",
+   "easing": "linear",
+   "genres": [
+    "travel",
+    "sports",
+    "wuxia",
+    "scifi",
+    "documentary",
+    "gaming",
+    "kids",
+    "cyberpunk"
+   ],
+   "heading_deg": 0,
+   "name": "follow_back",
+   "pitch_deg": 0,
+   "prompt_en": "the camera follows directly behind the subject at matched speed, about one metre back, same heading throughout",
+   "prompt_zh": "镜头紧跟在人物正后方约一米，同速前进，方向全程一致",
+   "shot_sizes": [
+    "medium",
+    "wide"
+   ],
+   "source": "dictionary",
+   "speed": "medium",
+   "transition": false,
+   "zh": "后跟拍"
+  },
+  {
+   "avoid": "fast running legs tangle — add motion blur and pull the camera back a little",
+   "category": "orbit_follow",
+   "does": "camera retreats in front of the subject; face and momentum",
+   "easing": "linear",
+   "genres": [
+    "sports",
+    "comedy",
+    "dance",
+    "fitness",
+    "music"
+   ],
+   "heading_deg": 180,
+   "name": "follow_front",
+   "pitch_deg": 0,
+   "prompt_en": "the camera retreats in front of the subject at matched speed, subject size constant, face readable throughout",
+   "prompt_zh": "镜头在人物正前方同步倒退，人物大小保持稳定，脸全程可读",
+   "shot_sizes": [
+    "medium",
+    "close"
+   ],
+   "source": "dictionary",
+   "speed": "medium",
+   "transition": false,
+   "zh": "前跟拍"
+  },
+  {
+   "avoid": "on a still subject it degenerates into a plain truck",
+   "category": "orbit_follow",
+   "does": "camera travels parallel to the subject; speed against a blurred background",
+   "easing": "linear",
+   "genres": [
+    "sports",
+    "cars",
+    "wuxia",
+    "fitness",
+    "travel"
+   ],
+   "heading_deg": 90,
+   "name": "follow_side",
+   "pitch_deg": 0,
+   "prompt_en": "the camera moves parallel to the subject at the same speed, background streaking with motion blur",
+   "prompt_zh": "镜头与主体平行同速横向移动，背景动态模糊",
+   "shot_sizes": [
+    "medium",
+    "wide"
+   ],
+   "source": "dictionary",
+   "speed": "medium",
+   "transition": false,
+   "zh": "侧跟拍"
+  },
+  {
+   "avoid": "commercial product films — reads unprofessional and cheap",
+   "category": "orbit_follow",
+   "does": "slight handheld float following close; documentary realism",
+   "easing": "organic",
+   "genres": [
+    "documentary",
+    "horror",
+    "comedy",
+    "travel",
+    "pets",
+    "cyberpunk",
+    "noir"
+   ],
+   "heading_deg": 0,
+   "name": "handheld_follow",
+   "pitch_deg": 0,
+   "prompt_en": "gentle handheld float, camera close to the subject, natural unsteady follow, breathing amplitude only",
+   "prompt_zh": "轻微手持晃动，贴近人物自然跟拍，幅度只有呼吸感",
+   "shot_sizes": [
+    "medium",
+    "close"
+   ],
+   "source": "dictionary",
+   "speed": "medium",
+   "transition": false,
+   "zh": "手持跟拍"
+  },
+  {
+   "avoid": "written too fast the terrain flickers and tears; real geography will not survive",
+   "category": "impact_transition",
+   "does": "FPV dive from altitude past structures; opening scale",
+   "easing": "ease-in",
+   "genres": [
+    "epic",
+    "travel",
+    "scifi",
+    "sports",
+    "cars",
+    "gaming"
+   ],
+   "heading_deg": 0,
+   "name": "fpv_dive",
+   "pitch_deg": -60,
+   "prompt_en": "FPV drone view diving from high altitude, skimming past the structures, speed ramping slow to fast, landing on the subject",
+   "prompt_zh": "FPV 穿越机第一视角，从高空向下俯冲贴着建筑掠过，速度由慢到快，落到主体身上",
+   "shot_sizes": [
+    "wide"
+   ],
+   "source": "dictionary",
+   "speed": "ramp",
+   "transition": false,
+   "zh": "穿越机俯冲"
+  },
+  {
+   "avoid": "crowds and dense obstacles clip through each other",
+   "category": "impact_transition",
+   "does": "low FPV skim at ground/vehicle height through a complex space",
+   "easing": "linear",
+   "genres": [
+    "sports",
+    "cars",
+    "scifi",
+    "gaming",
+    "wuxia"
+   ],
+   "heading_deg": 0,
+   "name": "fpv_skim",
+   "pitch_deg": 0,
+   "prompt_en": "FPV camera skimming low at ground height at matched speed, scenery rushing past on both sides",
+   "prompt_zh": "FPV 低空贴着地面同速飞行，两侧景物飞速后退",
+   "shot_sizes": [
+    "wide",
+    "medium"
+   ],
+   "source": "dictionary",
+   "speed": "fast",
+   "transition": false,
+   "zh": "穿越机贴飞"
+  },
+  {
+   "avoid": "narrow dark openings stall the model halfway",
+   "category": "impact_transition",
+   "does": "camera flies through an open door/window; interior-exterior one-take transition",
+   "easing": "ease-in-out",
+   "genres": [
+    "home",
+    "travel",
+    "drama",
+    "horror",
+    "documentary"
+   ],
+   "heading_deg": 0,
+   "name": "through_door",
+   "pitch_deg": 0,
+   "prompt_en": "the camera flies forward through the open doorway, passing from outside to inside in one continuous move",
+   "prompt_zh": "镜头向前飞行，直接穿过打开的门，从室外过渡到室内",
+   "shot_sizes": [
+    "medium",
+    "wide"
+   ],
+   "source": "dictionary",
+   "speed": "medium",
+   "transition": true,
+   "zh": "穿过门窗"
+  },
+  {
+   "avoid": "mid-segment use breaks the action — place at segment tails; next segment must enter from the same direction",
+   "category": "impact_transition",
+   "does": "hold, then whip sideways with heavy blur; segment transition",
+   "easing": "snap",
+   "genres": [
+    "comedy",
+    "music",
+    "gaming",
+    "sports",
+    "drama"
+   ],
+   "heading_deg": 90,
+   "name": "whip_pan",
+   "pitch_deg": 0,
+   "prompt_en": "the camera holds steady one second, then whips sideways at extreme speed with strong horizontal motion blur, landing sharp on the new subject",
+   "prompt_zh": "镜头先稳住一秒，然后向一侧极速甩动，强烈横向模糊，落在新主体上变清晰",
+   "shot_sizes": [
+    "medium",
+    "wide"
+   ],
+   "source": "dictionary",
+   "speed": "fast",
+   "transition": true,
+   "zh": "甩镜头"
+  },
+  {
+   "avoid": "light everyday scenes turn into a thriller",
+   "category": "impact_transition",
+   "does": "push in while zooming out; subject size constant, background stretches — shock",
+   "easing": "ease-in-out",
+   "genres": [
+    "mystery",
+    "horror",
+    "drama",
+    "scifi"
+   ],
+   "heading_deg": 0,
+   "name": "dolly_zoom",
+   "pitch_deg": 0,
+   "prompt_en": "the camera pushes toward the subject while the lens zooms out, subject size unchanged, the background stretching away behind them",
+   "prompt_zh": "镜头向前推进的同时背景向后拉远，主体大小不变，空间被拉长",
+   "shot_sizes": [
+    "medium",
+    "close"
+   ],
+   "source": "dictionary",
+   "speed": "medium",
+   "transition": false,
+   "zh": "希区柯克变焦"
+  },
+  {
+   "avoid": "complex action breaks; slow motion is safer in post",
+   "category": "impact_transition",
+   "does": "action freezes/slows while the camera arcs fast; climax accent",
+   "easing": "snap",
+   "genres": [
+    "sports",
+    "wuxia",
+    "music",
+    "scifi",
+    "fitness"
+   ],
+   "heading_deg": 90,
+   "name": "bullet_time",
+   "pitch_deg": 0,
+   "prompt_en": "the action slows to near-freeze at its peak while the camera arcs quickly halfway around the subject, then normal speed resumes",
+   "prompt_zh": "动作在最高点定格放慢，镜头绕主体快速移动半圈后恢复正常速度",
+   "shot_sizes": [
+    "medium",
+    "wide"
+   ],
+   "source": "dictionary",
+   "speed": "ramp",
+   "sweep_deg": 180,
+   "transition": false,
+   "zh": "子弹时间"
+  },
+  {
+   "avoid": "both planes must be lit and readable or the pull lands on mush",
+   "category": "focus_pov",
+   "does": "focus pulls from foreground detail to the face behind; gaze transfer without a cut",
+   "easing": "ease-in-out",
+   "genres": [
+    "romance",
+    "drama",
+    "beauty",
+    "mystery",
+    "product",
+    "noir"
+   ],
+   "heading_deg": null,
+   "name": "rack_focus",
+   "pitch_deg": 0,
+   "prompt_en": "focus pulls smoothly from the foreground detail to the face behind it, the camera itself still, attention travelling with the focus",
+   "prompt_zh": "焦点从前景细节平滑落到后面的脸上，机位不动，视线跟着焦点走",
+   "shot_sizes": [
+    "close",
+    "medium"
+   ],
+   "source": "article",
+   "speed": "slow",
+   "transition": false,
+   "zh": "焦点切换"
+  },
+  {
+   "avoid": "dialogue scenes where the speaker's face carries the beat",
+   "category": "focus_pov",
+   "does": "camera is the protagonist's eyes; maximum identification",
+   "easing": "organic",
+   "genres": [
+    "travel",
+    "gaming",
+    "comedy",
+    "horror",
+    "food",
+    "kids"
+   ],
+   "heading_deg": 0,
+   "name": "pov",
+   "pitch_deg": 0,
+   "prompt_en": "first-person view at head height, the camera is the protagonist's eyes, natural head movement, hands entering frame only to act",
+   "prompt_zh": "第一视角，镜头是主角的眼睛，头部高度自然移动，手只在做事时入画",
+   "shot_sizes": [
+    "medium",
+    "close"
+   ],
+   "source": "article",
+   "speed": "medium",
+   "transition": false,
+   "zh": "第一视角"
+  },
+  {
+   "avoid": "the occluder must fully cover the frame at the swap instant or the change shows",
+   "category": "focus_pov",
+   "does": "lateral move behind a foreground occluder; depth layers and hidden scene change",
+   "easing": "linear",
+   "genres": [
+    "home",
+    "travel",
+    "documentary",
+    "drama",
+    "product",
+    "noir",
+    "cyberpunk"
+   ],
+   "heading_deg": 90,
+   "name": "occlusion_truck",
+   "pitch_deg": 0,
+   "prompt_en": "the camera trucks sideways behind a foreground pillar, the pillar sweeping across the frame and revealing the subject beyond it",
+   "prompt_zh": "镜头从柱子后面横移滑过，前景遮挡扫过画面，露出后面的主体",
+   "shot_sizes": [
+    "medium",
+    "wide"
+   ],
+   "source": "article",
+   "speed": "medium",
+   "transition": true,
+   "zh": "遮挡横移"
+  },
+  {
+   "avoid": "moving the bottle or cup while liquid moves doubles the motion and breaks the calm",
+   "category": "focus_pov",
+   "does": "locked macro frame; the material itself moves (liquid, steam, ice)",
+   "easing": "none",
+   "genres": [
+    "asmr",
+    "food",
+    "beauty",
+    "product"
+   ],
+   "heading_deg": null,
+   "name": "macro_static",
+   "pitch_deg": 0,
+   "prompt_en": "locked macro frame, camera perfectly still, only the material moves inside the frame — liquid, steam and light doing the work",
+   "prompt_zh": "微距固定机位，镜头完全不动，只有材质本身在动，液体蒸汽和光在做事",
+   "shot_sizes": [
+    "close"
+   ],
+   "source": "article",
+   "speed": "still",
+   "transition": false,
+   "zh": "微距固定"
+  },
+  {
+   "avoid": "comedy and intimacy beats — the power angle fights them",
+   "category": "focus_pov",
+   "does": "low camera looking up at the subject; stature and pressure",
+   "easing": "ease-in-out",
+   "genres": [
+    "epic",
+    "wuxia",
+    "history",
+    "scifi",
+    "music"
+   ],
+   "heading_deg": 0,
+   "name": "low_angle_rise",
+   "pitch_deg": 25,
+   "prompt_en": "low camera angle looking up at the subject, the figure towering against the sky structure, slow push-in holding the power",
+   "prompt_zh": "镜头放低往上拍，人物衬着天空结构显得高大，缓慢推近稳住气场",
+   "shot_sizes": [
+    "medium",
+    "wide"
+   ],
+   "source": "article",
+   "speed": "slow",
+   "transition": false,
+   "zh": "仰拍亮相"
+  },
+  {
+   "avoid": "mid-film use spends the ending early",
+   "category": "focus_pov",
+   "does": "pull back turning into a rise; the frame closes itself",
+   "easing": "ease-out",
+   "genres": [
+    "epic",
+    "nature",
+    "travel",
+    "romance",
+    "history"
+   ],
+   "heading_deg": 180,
+   "name": "crane_reveal",
+   "pitch_deg": 20,
+   "prompt_en": "the camera pulls back slowly and the retreat becomes a rise, the subject shrinking into the whole scene as the film settles",
+   "prompt_zh": "镜头缓慢后退，后退变成上升，主体缩进整个场景，画面自己收住",
+   "shot_sizes": [
+    "wide"
+   ],
+   "source": "article",
+   "speed": "slow",
+   "transition": false,
+   "zh": "升起拉远收尾"
+  }
+ ],
+ "source_note": "Taxonomy distilled from Lonely__MH's camera-move tutorial + ai-camera-director skill dictionary (MIT; methods studied, phrasing rewritten). heading_deg = camera travel direction at segment end, subject-relative (0 = toward/with the subject, 180 = retreating, 90 = lateral). pitch_deg = vertical tilt of travel/view. Seam rule: consecutive headings should stay within 30 degrees unless a transition device or a stopped frame resets inertia."
+}

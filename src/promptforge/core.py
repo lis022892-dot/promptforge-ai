@@ -363,6 +363,12 @@ class Shot:
     prop_action: str = ""
     # Dance choreography (v1.5, dance genre only): bar/phrase/accent.
     choreography: dict = None
+    # Motion design (v2.1): quantified timing spec — personality,
+    # easing, duration band, overshoot budget, Disney defaults.
+    # The same numbers ride in visual_prompt as a Motion design
+    # sentence; make_storyboard fills both from the genre's
+    # default personality.
+    motion_design: dict = None
     # Narrative beat layer (v1.7): the shot's story job — role, McKee
     # value charge, causal link, information gap, setup/payoff refs
     # and micro-reward times. Defaults keep hand-built boards valid;
@@ -1683,6 +1689,11 @@ def make_continuation(prev_board: dict, idea: str, total_seconds: int = 15,
                       if prev_board.get("prop_lock") else None),
         "action_signature": (dict(prev_board["action_signature"])
                              if prev_board.get("action_signature") else None),
+        # v2.1: the motion personality crosses the seam too — a
+        # film does not change its timing character mid-story.
+        "motion_personality": (dict(prev_board["motion_personality"])
+                               if prev_board.get("motion_personality")
+                               else None),
         "dance": ({"style": prev_dance.get("style"),
                    "tempo": prev_dance.get("tempo")} if prev_dance else None),
         "dance_bars": int(prev_dance.get("bars", 0)) if prev_dance else 0,
@@ -2165,6 +2176,18 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
             signature["force_sequence"] = resolve_force_sequence(force_sequence)
     else:
         signature = signature_with_force(force_sequence, force_sequence_text)
+    # Motion design (v2.1): the genre's default personality gives
+    # every shot quantified timing — signature easing, duration
+    # band, overshoot budget — carried in the prompt text next to
+    # the action signature. A continuation inherits the previous
+    # segment's personality verbatim, like the signature.
+    from .motion import (motion_prompt_text as _motion_prompt_text,
+                         personality as _personality,
+                         personality_for_genre as _personality_for_genre,
+                         shot_motion_spec as _shot_motion_spec)
+    _cont_personality = (cont.get("motion_personality") or {}).get("name")
+    motion_personality = _personality(
+        _cont_personality or _personality_for_genre(genre_name))
     # Prop lock: one signature prop with a structured state chain. A
     # continuation inherits the previous segment's prop lock and its
     # final prop state verbatim, exactly like the character lock.
@@ -2357,6 +2380,8 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
         elif character:
             visual_prompt += f" @C01 identity lock — {character_lock}."
         visual_prompt += f" Action signature: {signature_to_text(signature)}."
+        motion_spec = _shot_motion_spec(motion_personality["name"], beat)
+        visual_prompt += " " + _motion_prompt_text(motion_spec)
         visual_prompt += " " + prop_lock_line(prop_label, prop_is_fixed,
                                               prop_states, i)
         for _extra in _extra_locks:
@@ -2430,6 +2455,7 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
                 end_prop_state=dict(prop_states[i]["end"]),
                 prop_action=prop_states[i]["action"],
                 choreography=choreography,
+                motion_design=motion_spec,
                 beat_role=_nf["beat_role"],
                 value_name=_nf["value_name"],
                 value_before=_nf["value_before"],
@@ -2506,6 +2532,12 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
         "character_lock": character_lock,
         "lights": lights,
         "action_signature": signature,
+        "motion_personality": {
+            "name": motion_personality["name"],
+            "easing": motion_personality["easing"],
+            "duration_ms": list(motion_personality["duration_ms"]),
+            "overshoot_pct": list(motion_personality["overshoot_pct"]),
+        },
         "prop_lock": {"prop": "P01", "label": prop_label, "fixed": prop_is_fixed},
         "axis": axis,
         "spare_insert": {

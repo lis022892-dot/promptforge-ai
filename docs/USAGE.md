@@ -455,6 +455,35 @@ promptforge preview --from-json board.json --grid 9 -o grid.html
 promptforge preview --from-json board.json --grid 6 --review review.json -o grid6.html
 ```
 
+## 6c. Motion design: quantified timing (v2.1)
+
+Every storyboard now carries a **motion personality** — playful
+(150–300 ms, ease-out-back, 10–20% overshoot), premium (350–600 ms,
+gentle-float, 0%), corporate (200–400 ms, md3-standard, 0–3%) or
+energetic (100–250 ms, ease-out-expo, 15–30%) — chosen from the
+genre (comedy→playful, product→premium, history→corporate,
+gaming→energetic) and inherited verbatim by continuations. Each
+shot gets a `motion_design` spec and a quantified sentence in its
+prompt ("Motion design: playful personality — ease-out-back
+entrances (150–225 ms), 10–20% overshoot, secondary motion
+trailing 50–100 ms at 30–50% amplitude, …"), so generated movement
+has timing, not just direction. Parameter system after
+LottieFiles' motion-design skill (MIT).
+
+```bash
+promptforge motion design                       # all tables
+promptforge motion design --personality premium --format json
+promptforge motion design --emotion joy
+promptforge motion apply board.json --personality energetic --out board2.json
+promptforge motion lint board2.json             # exit 1 on warnings
+promptforge motion lint spec.json               # or lint one spec
+```
+
+`lint-prompt` also warns (score-neutral) on linear spatial
+movement and on movement described with no timing language; the
+auto vividness screen pays up to +10 for quantified timing
+language and −10 for linear phrasing.
+
 ## 7. MCP server
 
 See [MCP.md](MCP.md). The MCP server exposes the same pipeline as

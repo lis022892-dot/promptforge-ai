@@ -454,6 +454,54 @@ def _run_case(case: dict) -> list[str]:
             if errors:
                 failures.append(f"motion table invalid: {[f['rule'] for f in errors]}")
 
+    elif kind == "motion_design":
+        from .core import make_storyboard
+        from .motion import (apply_personality, emotion_motion,
+                             lint_motion, shot_motion_spec)
+
+        if case.get("emotion"):
+            mapped = emotion_motion(case["emotion"])
+            if "easing" in expect and mapped["easing"] != expect["easing"]:
+                failures.append(f"emotion easing {mapped['easing']!r} != expected {expect['easing']!r}")
+            if "duration_ms" in expect and list(mapped["duration_ms"]) != expect["duration_ms"]:
+                failures.append(f"emotion duration {mapped['duration_ms']} != expected {expect['duration_ms']}")
+        if case.get("spec") is not None:
+            findings = lint_motion(case["spec"])
+            rules = [f["rule"] for f in findings]
+            for rule in expect.get("lint_rules_contains", []):
+                if rule not in rules:
+                    failures.append(f"expected lint rule {rule!r}, got {rules}")
+            if expect.get("lint_clean") and findings:
+                failures.append(f"expected clean lint, got {rules}")
+        if case.get("generated_spec"):
+            gen = case["generated_spec"]
+            findings = lint_motion(shot_motion_spec(
+                gen["personality"], gen.get("beat", "")))
+            if findings:
+                failures.append(f"generated spec not lint-clean: {[f['rule'] for f in findings]}")
+        if case.get("idea") or case.get("board") is not None:
+            board = case.get("board") or make_storyboard(
+                case["idea"], case.get("seconds", 25),
+                case.get("shots", 5), case.get("platform", "short"),
+                genre=case.get("genre"))
+            if case.get("apply"):
+                board = apply_personality(board, case.get("personality"))
+            mp = board.get("motion_personality") or {}
+            if "personality" in expect and mp.get("name") != expect["personality"]:
+                failures.append(f"motion personality {mp.get('name')!r} != expected {expect['personality']!r}")
+            joined = "\n".join(str(s.get("visual_prompt", ""))
+                               for s in board.get("shots") or [])
+            _check_text(failures, joined, expect)
+            if expect.get("specs_lint_clean"):
+                for shot in board.get("shots") or []:
+                    spec = shot.get("motion_design")
+                    if not isinstance(spec, dict):
+                        failures.append(f"shot {shot.get('index')} carries no motion_design spec")
+                        continue
+                    bad = lint_motion(spec)
+                    if bad:
+                        failures.append(f"shot {shot.get('index')} spec not lint-clean: {[f['rule'] for f in bad]}")
+
     else:
         failures.append(f"unknown case kind {kind!r}")
     return failures

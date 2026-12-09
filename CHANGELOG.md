@@ -1,11 +1,75 @@
 # Changelog
 
+## 2.1.0 — 2026-12-09
+
+Motion design layer: movement gets quantified timing. Four
+personality archetypes (playful / premium / corporate /
+energetic — duration band, signature easing, overshoot range),
+easing and spring tables, an emotion-to-motion map, and a
+Disney-quantified lint with numeric budgets. Every storyboard
+carries its genre's personality: per-shot `motion_design` specs
+plus a quantified motion sentence in each prompt; continuations
+inherit the personality verbatim. 763 tests pass; eval suite at
+115 cases.
+
+Parameter system after LottieFiles' motion-design skill (MIT,
+studied 2026-12-09), with the dual-clock rule from hairline
+(MIT, Lucas Marques) and the standard bezier / damping-200
+no-bounce spring from Remotion's published guidance. Pure data
+and pure functions in `motion.py`; zero new dependencies, zero
+new network egress.
+
+- **Tables** (`motion.py`): `PERSONALITIES` (playful 150–300 ms /
+  ease-out-back / 10–20%; premium 350–600 / gentle-float / 0%;
+  corporate 200–400 / md3-standard / 0–3%; energetic 100–250 /
+  ease-out-expo / 15–30%), `EASINGS` (MD3 ×4, Apple HIG, Snappy,
+  Gentle, Bounce, Elastic, Remotion standard (0.16,1,0.3,1),
+  hairline discrete (0.32,0.72,0,1), sine, linear) with
+  direction rules (enter ease-out / exit ease-in / on-screen
+  ease-in-out / loop sine / linear only for rotation, progress,
+  timers), `SPRINGS` (five stiffness/damping bands + Apple
+  300/20 + hairline pointer k100·c18·m1 + Remotion damping 200),
+  `EMOTIONS` (joy/calm/urgency/sadness/surprise/elegance/
+  playfulness → path + easing + ms band), element durations,
+  distance scale, overshoot budgets (success 5–10% / error 0% /
+  feedback 2–5% / celebration 15–25% / premium 0%), stagger
+  budgets (total ≤500 ms), material multipliers, dual clock.
+- **API**: `personality()`, `easing()`, `spring()`,
+  `emotion_motion()`, `personality_for_genre()` (all 32 genres
+  mapped), `shot_motion_spec()` (beat-aware band + overshoot
+  narrowed by context budget), `apply_personality()` (board
+  copy with per-shot specs; re-applying re-times the prompt
+  sentence), `lint_motion()` (`motion.*` warnings:
+  linear-spatial, stagger-budget, overshoot-budget, secondary,
+  anticipation, follow-through, third-rule, exit-ratio),
+  `motion_text_warnings()` for prompt text.
+- **Pipeline wiring**: `make_storyboard` stamps
+  `motion_personality` on the board and `motion_design` on every
+  shot, and appends the quantified motion sentence to each
+  visual prompt (all dialects/exports inherit it);
+  `make_continuation` inherits the personality across the seam.
+  `lint_prompt` gains score-neutral motion warnings (linear
+  spatial movement; movement with no timing language) — the
+  18-item score and max are untouched. The auto vividness screen
+  pays +5/+5 for easing and craft language and −10 for linear
+  phrasing, and the vividness block now carries a motion-timing
+  line so generated prompts earn it.
+- **CLI**: `motion design` (tables / `--personality` /
+  `--easing` / `--emotion`), `motion apply` (personality onto a
+  board JSON), `motion lint` (spec or board; exit 1 on
+  warnings). **MCP**: `motion_spec` tool (29 tools total).
+- **Eval**: new `motion_design` kind + 7 cases (personality by
+  genre, apply/re-time, lint hits, generated-spec cleanliness,
+  emotion map) — 115/115.
+
 ## 2.0.0 — 2026-12-09
 
 Motion catalog layer: storyboards now get a packaging plan, not
 just generation prompts. UGC matrix layer: hook×demo ad production
-with locked ordinary-person faces. 725 tests pass; eval suite at
-108 cases.
+with locked ordinary-person faces. Camera-move layer: a structured
+move taxonomy with motion-seam continuity checks, plus an 8-gate
+production SOP mapped into the pipeline presets. 747 tests pass;
+eval suite at 108 cases.
 
 Method note: the catalog-and-match structure — shots chosen from a
 template catalog under one whole-film look, instead of packaging
@@ -38,6 +102,29 @@ ships; standard library only, zero new network egress.
   `verify-specs` ffprobe claim-vs-actual verification. Study
   numbers are practitioner measurements, cited as such; all
   code is original.
+- **Camera-move library + 8-gate SOP** (`cameramoves.py`,
+  `data/moves/camera_moves.json`): 29 structured moves in four
+  categories (basic, orbit/follow, impact/transition, focus/POV),
+  each with subject-relative travel heading, pitch, speed/easing
+  defaults, bilingual prompt sentences, cautions and genre fit;
+  12 lighting setups, 12 emotion tags (push/pull direction rules)
+  and 10 composition rules. `seam_warnings` encodes the Forge
+  motion-continuity gate — consecutive headings within 30 degrees,
+  reversals flagged for an occlusion/whip bridge, transition
+  devices and stopped frames reset inertia (complements, and is
+  distinct from, the coverage 30-degree rule). Shot cards accept
+  `--move/--emotion/--composition/--lighting-setup`; CLI `moves
+  list|seam` and MCP `camera_moves` expose the library.
+  `route_model(task_kind)` routes agent work by tier (mechanical
+  → fast, writing/judgment → strong; tiers only, no token claims).
+  The ai-short-film pipeline maps the 8-gate SOP (brief → script
+  → masters → keyframes → video → full review → publish-stop →
+  review) into stage gates and success criteria.
+  `qc.review_sampling_plan` picks first/cut-point/last frames per
+  shot for semantic vision review feeding the existing QC
+  contract. Methods distilled from Lonely__MH's camera-move
+  tutorial and MIT one-person-video-studio SOP; all phrasing and
+  code original.
 - **Motion template catalog** (`data/motion/templates.json`): 24
   packaging-shot templates in six categories — hook-title,
   data-chart, chapter-card, product-ui, steps-proof, end-cta.

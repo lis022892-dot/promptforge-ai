@@ -303,3 +303,264 @@ def test_cli_dry_run_motion_flag(tmp_path, capsys):
     report = json.loads(capsys.readouterr().out)
     assert any(f["rule"] == "motion.template"
                for f in report["findings"])
+
+
+# ------------------------------------------------------------------
+# Motion design layer (v2.1): quantified timing tables, Disney
+# lint, personality application, prompt/lint/vividness wiring.
+# ------------------------------------------------------------------
+
+from promptforge.motion import (  # noqa: E402
+    DIRECTION_RULES, EASINGS, EMOTIONS, GENRE_PERSONALITY,
+    OVERSHOOT_BUDGETS_PCT, PERSONALITIES, SPRINGS, STAGGER_TOTAL_MAX_MS,
+    apply_personality, easing, emotion_motion, lint_motion,
+    motion_prompt_text, motion_text_warnings, personality,
+    personality_for_genre, shot_motion_spec, spring)
+
+
+def test_personality_table_exact_values():
+    assert PERSONALITIES["playful"]["duration_ms"] == (150, 300)
+    assert PERSONALITIES["playful"]["easing"] == "ease-out-back"
+    assert PERSONALITIES["playful"]["overshoot_pct"] == (10, 20)
+    assert PERSONALITIES["premium"]["duration_ms"] == (350, 600)
+    assert PERSONALITIES["premium"]["overshoot_pct"] == (0, 0)
+    assert PERSONALITIES["corporate"]["duration_ms"] == (200, 400)
+    assert PERSONALITIES["corporate"]["easing"] == "md3-standard"
+    assert PERSONALITIES["energetic"]["duration_ms"] == (100, 250)
+    assert PERSONALITIES["energetic"]["overshoot_pct"] == (15, 30)
+
+
+def test_easing_and_spring_tables_exact_values():
+    assert easing("md3-standard")["bezier"] == (0.2, 0, 0, 1)
+    assert easing("md3-emphasized")["bezier"] == (0.05, 0.7, 0.1, 1)
+    assert easing("bounce-settle")["bezier"] == (0.175, 0.885, 0.32, 1.275)
+    assert easing("elastic-snap")["bezier"] == (0.68, -0.55, 0.265, 1.55)
+    assert easing("remotion-standard")["bezier"] == (0.16, 1, 0.3, 1)
+    assert spring("apple")["stiffness"] == (300, 300)
+    assert spring("apple")["damping"] == (20, 20)
+    assert spring("remotion-no-bounce")["damping"] == (200, 200)
+    assert DIRECTION_RULES["enter"] == "ease-out"
+    assert DIRECTION_RULES["exit"] == "ease-in"
+    assert DIRECTION_RULES["linear_allowed"] == (
+        "rotation", "progress", "timer")
+
+
+def test_design_api_rejects_unknown_names():
+    for fn, bad in ((personality, "wild"), (easing, "wobbly"),
+                    (spring, "loose"), (emotion_motion, "meh")):
+        try:
+            fn(bad)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"{fn.__name__}({bad!r}) did not raise")
+
+
+def test_emotion_motion_map():
+    joy = emotion_motion("joy")
+    assert joy["easing"] == "ease-out-back"
+    assert joy["duration_ms"] == (200, 400)
+    assert emotion_motion("calm")["easing"] == "sine"
+    assert emotion_motion("urgency")["duration_ms"] == (100, 200)
+    assert set(EMOTIONS) == {"joy", "calm", "urgency", "sadness",
+                             "surprise", "elegance", "playfulness"}
+
+
+def test_genre_personality_covers_every_genre():
+    from promptforge.core import GENRES
+
+    assert set(GENRE_PERSONALITY) == set(GENRES)
+    assert personality_for_genre("comedy") == "playful"
+    assert personality_for_genre("product") == "premium"
+    assert personality_for_genre("history") == "corporate"
+    assert personality_for_genre("gaming") == "energetic"
+    assert personality_for_genre("unknown") == "corporate"
+
+
+def test_generated_specs_lint_clean_for_all_personalities():
+    for name in PERSONALITIES:
+        for beat in ("Hook", "Setup", "Payoff", "Button", ""):
+            spec = shot_motion_spec(name, beat)
+            assert lint_motion(spec) == [], (name, beat, lint_motion(spec))
+
+
+def test_lint_motion_rules_fire():
+    rules = [f["rule"] for f in lint_motion(
+        {"easing": "linear", "spatial": True})]
+    assert rules == ["motion.linear-spatial"]
+    # linear stays legal for rotation/progress/timers
+    assert lint_motion({"easing": "linear", "spatial": False}) == []
+    rules = [f["rule"] for f in lint_motion(
+        {"easing": "md3-standard", "stagger_ms": [200, 200, 200]})]
+    assert rules == ["motion.stagger-budget"]
+    assert STAGGER_TOTAL_MAX_MS == 500
+    rules = [f["rule"] for f in lint_motion(
+        {"overshoot_pct": 40, "overshoot_context": "error"})]
+    assert rules == ["motion.overshoot-budget"]
+    assert OVERSHOOT_BUDGETS_PCT["error"] == (0, 0)
+    rules = [f["rule"] for f in lint_motion(
+        {"secondary_motion": {"ratio_pct": 80, "delay_ms": 300}})]
+    assert rules == ["motion.secondary", "motion.secondary"]
+    rules = [f["rule"] for f in lint_motion(
+        {"anticipation": {"ms": 500, "ratio_pct": 60}})]
+    assert rules == ["motion.anticipation", "motion.anticipation"]
+    rules = [f["rule"] for f in lint_motion(
+        {"follow_through_delay_ms": 400})]
+    assert rules == ["motion.follow-through"]
+    rules = [f["rule"] for f in lint_motion(
+        {"travel_fraction": 0.6})]
+    assert rules == ["motion.third-rule"]
+    assert lint_motion({"travel_fraction": 0.6,
+                        "keyframes": True}) == []
+    rules = [f["rule"] for f in lint_motion(
+        {"enter_ms": 200, "exit_ms": 300})]
+    assert rules == ["motion.exit-ratio"]
+    assert lint_motion({"enter_ms": 200, "exit_ms": 140}) == []
+
+
+def test_apply_personality_stamps_specs_and_prompt():
+    board = make_storyboard("a cat learns to skateboard",
+                            total_seconds=20, shots=3, genre="comedy")
+    updated = apply_personality(board, "energetic")
+    assert updated["motion_personality"]["name"] == "energetic"
+    for shot in updated["shots"]:
+        spec = shot["motion_design"]
+        assert spec["personality"] == "energetic"
+        assert spec["easing"] == "ease-out-expo"
+        assert "Motion design: energetic personality" in \
+            shot["visual_prompt"]
+        assert "ease-out-expo" in shot["visual_prompt"]
+    # idempotent: applying again does not double the sentence
+    again = apply_personality(updated, "energetic")
+    for shot in again["shots"]:
+        assert shot["visual_prompt"].count("Motion design:") == 1
+    # input board not mutated into the new personality
+    assert board["motion_personality"]["name"] == "playful"
+
+
+def test_storyboard_carries_motion_design_by_genre():
+    board = make_storyboard("a perfume bottle turns on marble",
+                            total_seconds=15, shots=3, genre="product")
+    assert board["motion_personality"]["name"] == "premium"
+    assert board["motion_personality"]["overshoot_pct"] == [0, 0]
+    for shot in board["shots"]:
+        assert shot["motion_design"]["easing"] == "gentle-float"
+        assert "0% overshoot" in shot["visual_prompt"]
+        assert lint_motion(shot["motion_design"]) == []
+
+
+def test_continuation_inherits_motion_personality():
+    from promptforge.core import make_continuation
+
+    board = make_storyboard("a cat learns to skateboard",
+                            total_seconds=20, shots=3, genre="comedy")
+    cont = make_continuation(board, "the cat enters a race",
+                             total_seconds=15, shots=3)
+    assert cont["motion_personality"]["name"] == "playful"
+    assert all(s["motion_design"]["personality"] == "playful"
+               for s in cont["shots"])
+
+
+def test_motion_prompt_text_is_quantified():
+    text = motion_prompt_text(shot_motion_spec("playful", "Hook"))
+    assert "playful personality" in text
+    assert "ease-out-back" in text
+    assert "ms" in text and "overshoot" in text
+    assert "no linear spatial movement" in text
+
+
+def test_motion_text_warnings():
+    rules = [w["rule"] for w in motion_text_warnings(
+        "the camera tracks in a linear motion across the room")]
+    assert rules == ["motion.linear-spatial"]
+    rules = [w["rule"] for w in motion_text_warnings(
+        "a cat runs across the field, camera tracking shot")]
+    assert rules == ["motion.timing-missing"]
+    assert motion_text_warnings(
+        "a cat runs with ease-out entrances and secondary motion "
+        "trailing 50–100 ms") == []
+
+
+def test_lint_prompt_motion_warnings_are_score_neutral():
+    from promptforge.cinematic import lint_prompt
+
+    plain = lint_prompt("a cat runs across the field")
+    rules = [w["rule"] for w in plain["warnings"]]
+    assert "motion.timing-missing" in rules
+    timed = lint_prompt(
+        "a cat runs across the field, ease-out entrances, "
+        "secondary motion trailing 50–100 ms")
+    assert "motion.timing-missing" not in [
+        w["rule"] for w in timed["warnings"]]
+    assert plain["max"] == timed["max"] == 18
+
+
+def test_vividness_motion_bonus_and_penalty():
+    from promptforge.auto import vividness_score
+
+    base_text = ("a woman by the sea at dusk, breathing softly, "
+                 "blinking with bright catchlights, hair in "
+                 "flowing locks, skin light flush")
+    plain = vividness_score(base_text)
+    assert plain["score"] > 10
+    timed = vividness_score(
+        base_text + ", ease-out entrances, anticipation before "
+        "each move, follow-through trailing")
+    assert timed["motion_bonus"] == 10
+    assert timed["score"] > plain["score"]
+    linear = vividness_score(
+        base_text + ", linear motion at constant speed")
+    assert linear["motion_penalty"] == 10
+    assert linear["score"] < plain["score"]
+
+
+def test_cli_motion_design_apply_lint(tmp_path, capsys):
+    from promptforge.cli import main
+
+    assert main(["motion", "design"]) == 0
+    out = capsys.readouterr().out
+    assert "playful" in out and "md3-standard" in out
+    assert main(["motion", "design", "--personality", "premium",
+                 "--format", "json"]) == 0
+    entry = json.loads(capsys.readouterr().out)
+    assert entry["overshoot_pct"] == [0, 0]
+    assert main(["motion", "design", "--easing", "nope"]) == 2
+    capsys.readouterr()
+
+    board = make_storyboard("a cat learns to skateboard",
+                            total_seconds=20, shots=3, genre="comedy")
+    board_path = tmp_path / "board.json"
+    board_path.write_text(json.dumps(board, ensure_ascii=False),
+                          encoding="utf-8")
+    out_path = tmp_path / "board-motion.json"
+    assert main(["motion", "apply", str(board_path),
+                 "--personality", "energetic",
+                 "--out", str(out_path)]) == 0
+    capsys.readouterr()
+    updated = json.loads(out_path.read_text(encoding="utf-8"))
+    assert updated["motion_personality"]["name"] == "energetic"
+    assert main(["motion", "lint", str(out_path)]) == 0
+    assert "clean" in capsys.readouterr().out
+
+    spec_path = tmp_path / "spec.json"
+    spec_path.write_text(json.dumps(
+        {"easing": "linear", "stagger_ms": 900}), encoding="utf-8")
+    assert main(["motion", "lint", str(spec_path)]) == 1
+    out = capsys.readouterr().out
+    assert "motion.linear-spatial" in out
+    assert "motion.stagger-budget" in out
+
+
+def test_mcp_motion_spec_tool():
+    from promptforge.mcp_server import handle
+
+    resp = handle({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+    names = [t["name"] for t in resp["result"]["tools"]]
+    assert "motion_spec" in names
+    resp = handle({"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                   "params": {"name": "motion_spec",
+                              "arguments": {"emotion": "joy",
+                                            "spec": {"easing": "linear"}}}})
+    payload = json.loads(resp["result"]["content"][0]["text"])
+    assert payload["emotion_motion"]["easing"] == "ease-out-back"
+    assert payload["findings"][0]["rule"] == "motion.linear-spatial"
