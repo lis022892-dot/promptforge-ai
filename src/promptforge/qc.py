@@ -30,7 +30,7 @@ from __future__ import annotations
 from .core import state_to_text, validate_snapshot_chain, validate_state_chain
 
 CHECK_KINDS = ("first_frame", "last_frame", "identity", "continuity",
-               "guardrails", "voiceover")
+               "guardrails", "voiceover", "safe_area", "upscale_plan")
 
 # Four-level review verdict (v1.3; structure after the review
 # contract in masonmosen/muse-video-prompt-skill's integration notes,
@@ -38,7 +38,12 @@ CHECK_KINDS = ("first_frame", "last_frame", "identity", "continuity",
 # post (blur the text, re-record the line, fix subtitle timing);
 # identity/frame/continuity failures need the segment regenerated;
 # a structurally broken plan is rejected before frames are judged.
-POST_FIXABLE = ("guardrails", "voiceover")
+# safe_area (subject straying into a declared typography zone) and
+# upscale_plan (delivery resolution above the generated source) are
+# post-fixable too: reframe/down-shift with backdrop extension, and
+# an upscale pass before interpolation (v2.2, Karloeb0 15-repo round:
+# milk-wave safe-area lesson + Real-ESRGAN station).
+POST_FIXABLE = ("guardrails", "voiceover", "safe_area", "upscale_plan")
 REGENERATE_CHECKS = ("first_frame", "last_frame", "identity", "continuity")
 
 # What frame inspection can never verify. Printed on every QC run so
@@ -50,6 +55,54 @@ UNVERIFIABLE = [
     "motion smoothness between frames (judder, sudden speed changes)",
     "subtle morphing inside fast motion that stills cannot show",
 ]
+
+
+_SAFE_AREA_KEYWORDS = ("typography", "title-safe", "title safe",
+                       "text overlay", "safe area", "safe-area",
+                       "安全区", "排版区", "字幕区")
+
+
+def _declared_safe_area(board: dict, shot: dict) -> str:
+    """The typography safe-area a shot must respect, or '' if none.
+
+    Declared explicitly (shot/board ``safe_area``) or implied by the
+    shot's prompt/restrictions mentioning a typography zone. The
+    milk-wave production proved generators cannot hold a safe area
+    by prompt alone (spray crossed the 26% line in 152/240 frames),
+    so the contract is checked on frames and fixed in post.
+    """
+    for src in (shot.get("safe_area"), board.get("safe_area")):
+        if isinstance(src, dict) and src:
+            return "; ".join(f"{k}: {v}" for k, v in src.items())
+        if isinstance(src, str) and src.strip():
+            return src.strip()
+    hay = " ".join([str(shot.get("visual_prompt", "")),
+                    " ".join(shot.get("restrictions", []) or [])]).lower()
+    if any(k in hay for k in _SAFE_AREA_KEYWORDS):
+        return "declared in prompt (typography zone)"
+    return ""
+
+
+def _res_height(res: object) -> int:
+    if isinstance(res, dict):
+        return int(res.get("height", 0) or 0)
+    if isinstance(res, str) and "x" in res.lower():
+        try:
+            return int(res.lower().split("x")[1].strip())
+        except (ValueError, IndexError):
+            return 0
+    return 0
+
+
+def _upscale_expectation(board: dict, shot: dict) -> tuple[str, str] | None:
+    """(source, delivery) when delivery resolution exceeds the source."""
+    delivery = shot.get("delivery_resolution") or board.get("delivery_resolution")
+    source = shot.get("source_resolution") or board.get("source_resolution")
+    if not delivery or not source:
+        return None
+    if _res_height(delivery) > _res_height(source) > 0:
+        return (str(source), str(delivery))
+    return None
 
 
 def build_qc_checklist(board: dict) -> dict:
@@ -120,6 +173,31 @@ def build_qc_checklist(board: dict) -> dict:
                             "and fits the shot's seconds without rushing."),
             "expect": s.get("voiceover_en", ""),
         })
+        safe_zone = _declared_safe_area(board, s)
+        if safe_zone:
+            checks.append({
+                "shot": n, "check": "safe_area",
+                "snapshot_id": s.get("end_snapshot_id"),
+                "instruction": (f"Typography safe area ({safe_zone}): subject, "
+                                "action and spray/particles must stay out of the "
+                                "zone in first, mid and last frames. Generators "
+                                "do not hold safe areas reliably — a fail is "
+                                "fixed in post (reframe/down-shift + backdrop "
+                                "extension), not by regenerating blindly."),
+                "expect": safe_zone,
+            })
+        upscale = _upscale_expectation(board, s)
+        if upscale:
+            checks.append({
+                "shot": n, "check": "upscale_plan",
+                "snapshot_id": None,
+                "instruction": (f"Delivery {upscale[1]} exceeds generated source "
+                                f"{upscale[0]}: run an upscale/restore pass "
+                                "(Real-ESRGAN class) BEFORE any frame "
+                                "interpolation, then re-check frame-to-frame "
+                                "flicker — per-frame upscaling can shimmer."),
+                "expect": f"{upscale[0]} -> {upscale[1]}",
+            })
     # Frame-extraction commands (text only — PromptForge never runs
     # external tools): first frame, last frame, and the ±1s seam
     # frames around each boundary, per shot clip.

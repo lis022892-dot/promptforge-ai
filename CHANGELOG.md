@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.2.0 — 2026-12-10
+
+Frame QC learns two post-production contracts. `safe_area`:
+shots that declare a typography zone (explicitly or via prompt
+keywords) get a per-shot check that subject, action and spray
+stay out of it — with the fix route stated up front (reframe in
+post, not blind regeneration; generators held a 26% typography
+line in only 88/240 frames on our milk-wave commercial).
+`upscale_plan`: when delivery resolution exceeds the generated
+source, QC requires an upscale/restore pass before frame
+interpolation plus a flicker re-check. Both failures classify as
+post-fixable in the four-level verdict. 768 tests pass.
+
+From the Karloeb0 15-repo study round (2026-12-10): the
+safe-area rule is our own milk-wave production lesson; the
+upscale station follows Real-ESRGAN's (BSD-3) place in that
+stack. Zero new dependencies, zero new network egress.
+
 ## 2.1.0 — 2026-12-09
 
 Motion design layer: movement gets quantified timing. Four
