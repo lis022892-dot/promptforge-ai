@@ -313,7 +313,7 @@ promptforge eval
 
 ## Changelog
 
-See [CHANGELOG.md](CHANGELOG.md). Current version: **1.9.0** (draft, unreleased).
+See [CHANGELOG.md](CHANGELOG.md). Current version: **1.9.0**.
 
 ## License
 
