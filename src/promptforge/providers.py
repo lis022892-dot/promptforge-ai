@@ -444,6 +444,8 @@ def make_storyboard_with_provider(
     opener=None,
     environ: dict | None = None,
     timeout: float = DEFAULT_TIMEOUT,
+    assets: list[dict] | None = None,
+    reference=None,
 ) -> tuple[dict, list[str]]:
     """Generate a storyboard, optionally enhanced by an LLM provider.
 
@@ -456,7 +458,8 @@ def make_storyboard_with_provider(
     """
     from .core import make_storyboard
 
-    board = make_storyboard(idea, total_seconds, shots, platform)
+    board = make_storyboard(idea, total_seconds, shots, platform,
+                            assets=assets, reference=reference)
     requested = normalize_provider(provider)
     if requested == "local":
         return board, []

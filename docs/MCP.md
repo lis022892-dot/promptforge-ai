@@ -117,18 +117,26 @@ mcp-publisher publish        # reads ./server.json
 
 | Tool | Input | Returns |
 |------|-------|---------|
-| `make_storyboard` | `idea`, optional `total_seconds`, `shots`, `platform`, `provider`, `model` | Storyboard in Markdown |
-| `storyboard_srt` | `idea`, optional `total_seconds`, `shots`, `provider`, `model` | SRT subtitle text |
+| `make_storyboard` | `idea`, optional `total_seconds`, `shots`, `platform`, `provider`, `model`, `reference` (casebook case, v1.9) | Storyboard in Markdown |
+| `storyboard_srt` | `idea`, optional `total_seconds`, `shots`, `provider`, `model`, `reference` | SRT subtitle text |
 | `make_character_sheet` | `name`, `appearance`, `outfit`, optional `palette`, `personality` | Character sheet in Markdown |
 | `check_skill` | `path` | JSON safety report with score and grade (read-only) |
-| `preview_storyboard` | `idea`, optional `total_seconds`, `shots`, `platform`, `provider`, `model` | The storyboard as one self-contained HTML preview page (v0.6) |
+| `preview_storyboard` | `idea`, optional `total_seconds`, `shots`, `platform`, `provider`, `model`, `reference`, `grid` (6/9), `review_json` | The storyboard as one self-contained HTML preview page (v0.6); with `grid`, the print-ready panel grid with review badges (v1.9) |
 | `fix_prompt` | `prompt`, optional `genre`, `duration`, `aspect`, `camera` | Before/after lint scores plus the rebuilt five-stage cinematic prompt (v0.6) |
 | `qc_storyboard` | `board_json`, optional `observations_json` | Per-shot snapshot frame-QC checklist, or the scored four-level verdict (ready / post_fix / regenerate_segment / reject) when observations are given (v1.3) |
 | `narrative_check` | `board_json` or `board` | N1–N5 narrative beat rules over a storyboard: spine completeness, single turn at 40–75% with a value flip, dead-shot + opening/final mirror check, hook gate, causality & payoff discipline — 0–100 score over four dimensions, findings with severities, metrics, stranger-retell sentence (v1.7) |
 | `make_subtitles` | `transcript_json`, optional `format` (`srt`/`json`), `max_chars`, `max_seconds`, `speaker_labels` | Regrouped subtitle cues from WhisperX/Whisper word timings (v1.3) |
-| `make_shot_card` | `idea`, optional `genre`, `character`, `defects` (2–3 of light/lens/medium/focus/air), `action`, `dialogue`, `aspect`, `format` (`text`/`json`) | Compositor shot-card prompt: character lock → light list → imperfection list → blocking (v1.3) |
-| `share_card` | `idea`, optional `total_seconds`, `shots`, `platform`, `provider`, `model` | The storyboard as a 1200×630 share-card HTML page (v1.3) |
-| `auto_package` | `idea`, optional `model` (`generic`/`seedance`/`kling`/`veo`/`sora`), `seconds`, `aspect`, `genre`, `style` (`live`/`anime`) | A complete production package as text: MANIFEST (every score + known limit) plus every per-shot prompt, lint-checked to 18/18 |
+| `make_shot_card` | `idea`, optional `genre`, `character`, `defects` (2–3 of light/lens/medium/focus/air), `action`, `dialogue`, `aspect`, `format` (`text`/`json`), `reference` | Compositor shot-card prompt: character lock → light list → imperfection list → blocking (v1.3) |
+| `share_card` | `idea`, optional `total_seconds`, `shots`, `platform`, `provider`, `model`, `reference` | The storyboard as a 1200×630 share-card HTML page (v1.3) |
+| `auto_package` | `idea`, optional `model` (`generic`/`seedance`/`kling`/`veo`/`sora`), `seconds`, `aspect`, `genre`, `style` (`live`/`anime`), `reference`, `dry_run_gate` | A complete production package as text: MANIFEST (every score + known limit) plus every per-shot prompt, lint-checked to 18/18; with `dry_run_gate`, a blocked dry run withholds the shot prompts (v1.9) |
+| `estimate_budget` | `board_json` or `board`, optional `backend`, `attempts`, `images_per_shot`, `total_usd`, `threshold_usd`, `mode` | Budget-guard estimate: per-shot line items with retry buffer, low–high range, sample cost, guard verdict vs cap + approval threshold (v1.8) |
+| `list_backends` | optional `kind` (`video`/`image`/`tts`/`music`/`stock`/`render`) | Backend registry: capabilities, dialect bindings, planning cost models with stated price basis, license notes (v1.8) |
+| `pipeline_info` | optional `name` | Pipeline preset list, or one preset plus its validation report (artifact chain, backends, gates) (v1.8) |
+| `check_assets` | `ledger_json` or `ledger`, optional `board_json` or `board` | Asset license ledger validation + summary; stock/licensed/public-domain assets without provenance block publishing (v1.8). With a board, also the asset reference-chain check: unregistered `@ID` mentions are errors (v1.9) |
+| `resume_plan` | `state_path` | Segment checkpoint status + resume plan: segments to run, blocked segments, next segment (v1.8) |
+| `list_cases` | optional `genre` | Casebook technique library summaries `{id, title, genres, tags}` (v1.9) |
+| `get_case` | `case_id` (exact id or free text) | One case in full: technique dimensions, evidence, applies_when/avoid_when (v1.9) |
+| `dry_run_check` | `board_json` or `board`, optional `prompts`, `target`, `strict`, `ledger_json` | Compilation dry run verdict `{ok, findings, scores, summary, formatted}` — any error means do not generate (v1.9) |
 
 ## Protocol notes
 

@@ -71,6 +71,22 @@ _GENRE_CUES: list[tuple[str, tuple[str, ...]]] = [
     ("romance", ("love", "couple", "kiss", "wedding", "恋", "情侣")),
     ("food", ("cook", "kitchen", "recipe", "restaurant", "吃", "美食")),
     ("sports", ("run", "race", "football", "basketball", "跑", "比赛")),
+    ("drama", ("短剧", "逆袭", "霸总", "豪门", "short drama", "micro drama")),
+    ("wuxia", ("武侠", "江湖", "侠客", "古装", "剑客", "wuxia", "swordsman")),
+    ("history", ("三国", "历史", "古代", "朝代", "将军", "dynasty", "ancient china")),
+    ("pets", ("宠物", "猫咪", "狗狗", "萌宠", "kitten", "puppy", "cat", "dog")),
+    ("asmr", ("解压", "助眠", "白噪音", "asmr", "satisfying")),
+    ("beauty", ("美妆", "化妆", "穿搭", "护肤", "makeup", "skincare", "outfit")),
+    ("fitness", ("健身", "瑜伽", "减肥", "workout", "gym", "yoga")),
+    ("knowledge", ("口播", "干货", "观点", "认知", "talking head", "explainer")),
+    ("mystery", ("悬疑", "推理", "案件", "线索", "凶手", "whodunit", "mystery")),
+    ("scifi", ("科幻", "太空", "星舰", "外星", "sci-fi", "spaceship")),
+    ("home", ("家居", "装修", "房间改造", "软装", "renovation", "makeover")),
+    ("cars", ("汽车", "驾驶", "赛车", "跑车", "driving", "automotive")),
+    ("music", ("音乐", "歌曲", "歌手", "乐队", "music video", "singer")),
+    ("nature", ("自然", "野生", "森林", "雪山", "极光", "wildlife", "forest")),
+    ("workplace", ("职场", "办公室", "上班", "打工人", "workplace", "office life")),
+    ("gaming", ("游戏", "电竞", "开黑", "gaming", "esports", "gameplay")),
 ]
 
 # Grade by genre mood (v1.4): fresh genres must stay clean and
@@ -78,9 +94,10 @@ _GENRE_CUES: list[tuple[str, tuple[str, ...]]] = [
 # genres take contrast. Learned from a seaside cut rejected for a
 # yellow cast.
 _FRESH_GENRES = {"travel", "healing", "kids", "romance", "comedy",
-                 "education", "food", "sports", "product", "tech", "dance"}
-_WARM_GENRES = {"documentary"}
-_GRITTY_GENRES = {"noir", "horror", "cyberpunk", "epic"}
+                 "education", "food", "sports", "product", "tech", "dance",
+                 "drama", "pets", "asmr", "beauty", "fitness", "knowledge", "home", "cars", "music", "nature", "workplace", "gaming"}
+_WARM_GENRES = {"documentary", "history", "wuxia"}
+_GRITTY_GENRES = {"noir", "horror", "cyberpunk", "epic", "mystery", "scifi"}
 
 EXPRESSION_LINE = ("Expressions: natural calm expressions, soft gentle "
                    "smiles, eyes on the subject and the scene; "
@@ -392,7 +409,8 @@ def _shot_prompt(idea: str, genre: str, aspect: str, shot: dict,
                  total_shots: int, card: dict, dialogue_line: str | None,
                  model: str = "generic", style: str = "live",
                  closeup: bool = False,
-                 board: dict | None = None) -> str:
+                 board: dict | None = None,
+                 reference=None) -> str:
     duration = generation_seconds(shot["seconds"], model)
     clean_idea = temporalize(_strip_filler(idea))
     board = board or {}
@@ -438,7 +456,8 @@ def _shot_prompt(idea: str, genre: str, aspect: str, shot: dict,
         signature_override=signature,
         prop_state_line=shot_prop_line if model == "kling" else None,
         dance_cont=dance_cont,
-        compact_locks=model == "kling")
+        compact_locks=model == "kling",
+        reference=reference)
     lights = card["lights"]
     defects = "; ".join(
         f"{d['label']}: {' '.join(d['sentences'])}" for d in card["defects"])
@@ -823,12 +842,21 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
                        force_sequence_text: str = "",
                        dance_style: str | None = None,
                        tempo: str | None = None,
-                       narrative_segment: str = "full") -> dict:
+                       narrative_segment: str = "full",
+                       reference=None,
+                       dry_run_gate: bool = False) -> dict:
     """Build the full production package for one idea.
 
     Returns {"files": {relative_path: content}, "manifest": {...},
     "summary": str}. With write=True (CLI default) files are also
     written under out_dir (default ./promptforge-package/).
+
+    ``dry_run_gate`` (v1.9, default off — existing behaviour is
+    unchanged): run the compilation dry run over the board and the
+    compiled per-shot prompts before anything is written. A blocked
+    verdict withholds every ``shots/*.txt`` generation prompt (the
+    package carries only the dry-run report and the planning files)
+    so a failing pack can never be spent on generation by mistake.
     """
     idea = " ".join(str(idea).split()).strip()
     if not idea:
@@ -851,7 +879,8 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
         from .core import make_continuation
         board = make_continuation(from_board, idea, total_seconds=seconds,
                                   shots=shots, platform=platform,
-                                  time_skip=time_skip, character=character)
+                                  time_skip=time_skip, character=character,
+                                  reference=reference)
         genre = board["genre"]
     else:
         board = make_storyboard(idea, total_seconds=seconds, shots=shots,
@@ -861,9 +890,13 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
                                 force_sequence_text=force_sequence_text,
                                 dance_style=dance_style, tempo=tempo,
                                 genre=genre,
-                                narrative_segment=narrative_segment)
+                                narrative_segment=narrative_segment,
+                                reference=reference)
     board["genre"] = genre
     board["aspect_ratio"] = aspect
+    from .casebook import load_case as _load_case
+    _ref = board.get("reference_case") or {}
+    ref_case = _load_case(_ref["id"]) if _ref.get("id") else None
 
     # Dialogue: quoted lines win; a dialogue cue without quotes gets
     # editable placeholder lines on the middle shots.
@@ -891,6 +924,7 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
                   "and the imperfection list picks 2-3 families it can "
                   "actually produce.", ""]
     dialect_warnings: list[str] = []
+    compiled_prompts: list[str] = []
     for shot in board["shots"]:
         card = build_shot_card(
             idea, genre=genre,
@@ -898,14 +932,15 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
             f"the character from the idea — {_strip_filler(idea)}",
             lights=board.get("lights"),
             action=f"{shot['beat']} beat: {shot['note']}",
-            dialogue=dialogue.get(shot["index"]), aspect=aspect)
+            dialogue=dialogue.get(shot["index"]), aspect=aspect,
+            reference=ref_case)
         cards_text += [f"## Shot {shot['index']} — {shot['beat']}", "",
                        shot_card_to_text(card), ""]
         text = _shot_prompt(idea, genre, aspect, shot, shots, card,
                             dialogue.get(shot["index"]), model=model,
                             style=style,
                             closeup=(shot["index"] == closeup_idx),
-                            board=board)
+                            board=board, reference=ref_case)
         text, report, rounds = _lint_fix_loop(text)
         # Vividness repair: below threshold, append the missing
         # life-sign sentences and re-lint (max 2 rounds).
@@ -952,6 +987,7 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
             report = lint_prompt(text)
             vivid = vividness_score(text, style)
         aes = aesthetic_score(text)
+        compiled_prompts.append(text)
         files[f"shots/shot-{shot['index']:02d}.txt"] = text + "\n"
         if model in ("kling", "veo"):
             files[f"shots/shot-{shot['index']:02d}.negative.txt"] = (
@@ -990,6 +1026,22 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
 
     from .narrative import narrative_check as _narrative_check
     _nrep = _narrative_check(board)
+
+    # Dry-run gate (v1.9, opt-in): check the compiled pack before
+    # anything is written to disk. Compiled prompts (not the draft
+    # board prompts) are linted strictly; a blocked verdict withholds
+    # the generation prompts and ships only the report.
+    dry_report = None
+    if dry_run_gate:
+        from .dryrun import dry_run as _dry_run, format_dry_run
+        dry_report = _dry_run(board, prompts=compiled_prompts,
+                              target=model if model != "generic" else "none",
+                              strict_lint=True)
+        files["dry-run-report.txt"] = format_dry_run(dry_report) + "\n"
+        if not dry_report["ok"]:
+            for rel in [r for r in files if r.startswith("shots/")]:
+                del files[rel]
+
     manifest = {
         "idea": idea,
         "genre": genre,
@@ -1009,6 +1061,7 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
         },
         "dance": board.get("dance"),
         "continuation": bool(from_board),
+        "reference_case": (board.get("reference_case") or {}).get("id"),
         "narrative": {
             "shape": (board.get("narrative") or {}).get("shape"),
             "segment": (board.get("narrative") or {}).get("segment"),
@@ -1037,8 +1090,18 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
             for r in shot_reports],
         "dialect_warnings": dialect_warnings,
         "capability_card": capability,
+        "dry_run": ({"ok": dry_report["ok"],
+                     "errors": dry_report["summary"]["errors"],
+                     "warnings": dry_report["summary"]["warnings"],
+                     "lint_min": dry_report["scores"]["lint_min"],
+                     "findings": dry_report["findings"]}
+                    if dry_report is not None else None),
         "files": sorted([*files, "MANIFEST.md", "manifest.json", "LEARN.md"]),
     }
+    # Stage traceability (v1.9): the manifest carries the same _meta
+    # block as boards and ledgers.
+    from .meta import stamp as _stamp
+    _stamp(manifest, stage="manifest", source="build_auto_package")
     files["MANIFEST.md"] = _manifest_md(manifest, files)
     files["manifest.json"] = json.dumps(manifest, ensure_ascii=False,
                                         indent=2, sort_keys=True) + "\n"
@@ -1086,6 +1149,15 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
         summary_lines.append(
             f"Dialect warnings for {model}: {len(dialect_warnings)} "
             "(listed in MANIFEST.md)")
+    if dry_report is not None:
+        if dry_report["ok"]:
+            summary_lines.append(
+                "Dry-run gate: PASS — compiled prompts cleared to "
+                "generate (see dry-run-report.txt)")
+        else:
+            summary_lines.append(
+                "DRY-RUN GATE BLOCKED — shots/*.txt withheld; fix "
+                "the errors in dry-run-report.txt and rebuild")
     if _nrep["blocked"]:
         summary_lines.append(
             "NARRATIVE BLOCKED — N1-N5 errors must be fixed before "
@@ -1107,6 +1179,7 @@ _FILE_PURPOSES = {
     "qc-checklist.md": "four-level QC: technical veto, aesthetic ranking, seam acceptance",
     "preview.html": "self-contained storyboard preview page",
     "share-card.html": "1200x630 share card (screenshot and post)",
+    "dry-run-report.txt": "compilation dry-run verdict (v1.9 gate): errors block generation",
     "MANIFEST.md": "this file: parameters, scores, warnings, known limits",
     "manifest.json": "machine-readable manifest (input for `promptforge learn`)",
     "LEARN.md": "self-review: repairs, weak shots, next-time suggestions",

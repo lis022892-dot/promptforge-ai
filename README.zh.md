@@ -5,7 +5,7 @@
 **本地优先的 AI 视频工具箱：分镜生成器、角色定妆表、Agent Skill 安全体检、MCP 服务器——外加可选的多家大模型增强（Grok、OpenAI、Claude、Gemini、DeepSeek、OpenRouter，或任意 OpenAI 兼容接口）。**
 没有 API key 也能全程离线工作；填上任意一家厂商的 key，同一套分镜会被该厂商的模型增强。纯 Python 标准库，零依赖，两种模式都是。
 
-把一句话想法，变成能直接喂给 AI 视频工具的分镜表；把角色定妆锁死不串样；顺手还能给 Agent Skill 做带评分的安全体检。v1.7 起分镜自带叙事节拍层（故事脊柱+每镜节拍角色与价值翻转+N1–N5 五条规则 0–100 分），「只有画面没有变化」的片子在生成前就会被拦下。
+把一句话想法，变成能直接喂给 AI 视频工具的分镜表；把角色定妆锁死不串样；顺手还能给 Agent Skill 做带评分的安全体检。v1.7 起分镜自带叙事节拍层（故事脊柱+每镜节拍角色与价值翻转+N1–N5 五条规则 0–100 分），「只有画面没有变化」的片子在生成前就会被拦下。v1.8 起生产层也有了护栏：后端注册表（`promptforge backends`，每个生成/渲染后端声明能力、方言与成本模型，价格都标注依据、可按项目覆盖）；成本守卫（`promptforge budget`，按镜估算生成成本、带 1.3 倍重抽缓冲与成本区间，估算→预留→对账三步走，超单次审批阈值（默认 $0.50）或超项目上限直接拒绝并给出可读原因，台账最后产出可贴进发布包的成本行）；五条流水线预设（`promptforge pipeline`：AI 短片全流程、免费素材纪实片、长视频切条、播客拆段、翻译+重配音，阶段产物契约、人工门禁、评审焦点与过关标准全是数据，`pipeline validate` 先验计划再花钱）；素材授权台账（`promptforge assets`，每件素材记提供方/授权/原始链接/用途，缺授权证据不许发布）；分段检查点（`promptforge checkpoint`，每段状态+产物 SHA-256，失败只重跑失败段、每段最多 3 次，改一帧不重做全片）。方法借鉴 OpenMontage 的预算治理/流水线/检查点纪律（AGPL-3.0，只学方法、未复制代码）。v1.9 起再加一层：六条自家实测案例做成可注入的技法库（`--reference`），全部校验器编成一道编译干跑门（错误即拦截生成、auto 门禁拦截时不写镜头提示词），素材升级为 `@ID` 注册表引用链，预览新增 6/9 宫格定版与审核徽标，分镜/清单/台账带 `_meta` 追溯戳与导演审核 ≤2 轮门禁；方法借鉴 LuoJiangYong/muse-video-skill（MIT，只学结构、实现自研）。
 
 ![CI](https://github.com/lis022892-dot/promptforge-ai/actions/workflows/ci.yml/badge.svg)
 [![PyPI](https://img.shields.io/pypi/v/promptforge-video)](https://pypi.org/project/promptforge-video/)
@@ -79,12 +79,22 @@ promptforge eval
 promptforge batch project.json -o out/ --cinematic
 ```
 
-完整指南（英文）：[docs/USAGE.md](docs/USAGE.md) · 配方集：[docs/COOKBOOK.md](docs/COOKBOOK.md) · MCP 细节：[docs/MCP.md](docs/MCP.md) · 路线图：[docs/ROADMAP.md](docs/ROADMAP.md)
+```bash
+# 11) 案例技法库 + 编译干跑（v1.9）
+promptforge cases list
+promptforge storyboard "牛奶浪慢动作产品镜头" --reference milk-wave-slow-motion --format json > board.json
+promptforge dry-run board.json                       # 仅分镜时 lint 为建议级，错误仍拦截
+promptforge auto "牛奶浪慢动作产品镜头" --reference milk-wave-slow-motion --dry-run-gate
+promptforge preview --from-json board.json --grid 9 -o grid.html   # 宫格定版 + 审核徽标
+promptforge assets check-refs board.json             # 未登记的 @ID 引用退出码 1
+```
+
+完整指南（英文）：[docs/USAGE.md](docs/USAGE.md) · 配方集：[docs/COOKBOOK.md](docs/COOKBOOK.md) · MCP 细节：[docs/MCP.md](docs/MCP.md) · 路线图：[docs/ROADMAP.md](docs/ROADMAP.md) · 机制治理：[docs/mechanism-retirement-review.md](docs/mechanism-retirement-review.md)
 
 ## 功能
 
 - 🎬 **分镜生成器** —— 一句话想法 → 带画面提示词、负面提示词、运镜、时间戳、配乐方向和英文台词的分镜表。
-  - **16 种题材**，中英双语识别：治愈 · 搞笑 · 史诗 · 爱情 · 产品广告 · 教程科普 · 旅行 · 恐怖 · 儿童 · 科技 · 黑色电影 · 赛博朋克 · 纪录片 · 美食 · 运动 · 舞蹈
+  - **32 种题材**，中英双语识别：治愈 · 搞笑 · 史诗 · 爱情 · 产品广告 · 教程科普 · 旅行 · 恐怖 · 儿童 · 科技 · 黑色电影 · 赛博朋克 · 纪录片 · 美食 · 运动 · 舞蹈 · 历史科普 · 剧情短剧 · 萌宠 · 解压 · 美妆穿搭 · 武侠古装 · 健身 · 知识口播 · 悬疑推理 · 科幻 · 家居装修 · 汽车 · 音乐MV · 自然风光 · 职场 · 游戏（v1.8 新增后十六种，按创作者需求证据选取；识别按关键词命中数计分，具体题材优先于泛题材）
   - **平台预设**：`short` / `douyin` / `tiktok`（9:16）、`youtube` / `bilibili`（16:9）、`square`（1:1），各带制作说明
   - **10 个故事节拍**：Hook → Setup → Build → Turn → Escalation → Detail → Reaction → Payoff → Callback → Button
   - **导出**：Markdown、JSON、**SRT 字幕**、**CSV 分镜表**
@@ -92,12 +102,13 @@ promptforge batch project.json -o out/ --cinematic
   - **动作连续性（v1.1）**：每拍带**动作切点**（动作名、50% 进度、下一拍视角、续接点）和**首尾状态链**——第 n+1 拍的 `start_state` 与第 n 拍的 `end_state` 逐字相同（姿态、运动方向/速度、视线、呼吸/衣物动态），30 秒处接的是第 29 秒的动作，而不是每段从静止雕像重新开始；`batch` 跨段自动传递
 - 🧍 **角色定妆表** —— AI 视频最大的痛点是角色跨镜头串样。生成一次锁定提示词，外加 6 张转面图和 6 张表情图提示词，贴进每个镜头。**v1.1**：锁定升级为三段式**身份锁**（@C01 令牌 + 逐项继承清单 + 禁继承清单 + 跨镜头条款），并带**动作签名**——这个角色独有的动法（重心高低、发力顺序、速度曲线、惯用侧、呼吸模式、收势习惯），锁的不只是脸，还有动作本身。
 - 🛡️ **Agent Skill 体检** —— 校验 `SKILL.md` 结构，扫描硬编码密钥（OpenAI / GitHub / AWS / Google / Slack / JWT / 私钥）、危险命令、管道执行远程脚本、动态代码执行和提示词注入话术。输出 **0–100 安全分 + A–F 评级**，以及供 GitHub 代码扫描用的 **SARIF** 格式。**只读，绝不执行被检的技能。** `--full`（v1.1）把分数 + 问题 + 每条问题的具体修法合并成一个三合一输出。
-- 🎥 **五段式电影感提示词** —— `promptforge cinematic "想法"` 按一线 AI 短片创作者的五段结构写可直接投喂模型（Sora / Veo / Kling / Seedance / Runway）的提示词：核心主题标签 → 带刻意瑕疵的人物与场景 → 真实相机/镜头锚定 → 呼吸感手持规则 → 逐秒分镜与留白结尾。16 个题材包和 4 张相机锚定卡都是数据文件（`src/promptforge/data/genres/`、`src/promptforge/data/cameras/`）。**v1.1**：`--format json` 输出结构化分键 JSON（镜头/主体/场景/摄影分键，音频拆 ambient/tempo/vocal_style，`dialogue.subtitles: false` 显式布尔位），`--shot N` 只生成单个镜头，题材包带**风格排除清单**，非结尾拍以 **50% 动作切点**收尾并链式衔接 start state。**`promptforge lint-prompt`** 按同一张 15 项清单给任意提示词（文本或 JSON）打分——朴素提示词通常 0–3/15，生成的提示词自检 15/15。
+- 🎥 **五段式电影感提示词** —— `promptforge cinematic "想法"` 按一线 AI 短片创作者的五段结构写可直接投喂模型（Sora / Veo / Kling / Seedance / Runway）的提示词：核心主题标签 → 带刻意瑕疵的人物与场景 → 真实相机/镜头锚定 → 呼吸感手持规则 → 逐秒分镜与留白结尾。32 个题材包和 4 张相机锚定卡都是数据文件（`src/promptforge/data/genres/`、`src/promptforge/data/cameras/`）。**v1.1**：`--format json` 输出结构化分键 JSON（镜头/主体/场景/摄影分键，音频拆 ambient/tempo/vocal_style，`dialogue.subtitles: false` 显式布尔位），`--shot N` 只生成单个镜头，题材包带**风格排除清单**，非结尾拍以 **50% 动作切点**收尾并链式衔接 start state。**`promptforge lint-prompt`** 按同一张 18 项清单给任意提示词（文本或 JSON）打分——朴素提示词通常 2/18，生成的提示词自检 18/18。
 - 🔧 **提示词自动修复** —— `promptforge fix-prompt` 用同一套五段式机器重写朴素提示词，并打印修复前后的真实分数（自带示例：**0/15 → 15/15**）。
-- 🌐 **HTML 分镜预览** —— `promptforge preview "想法" -o plan.html` 把分镜渲染成**一个自包含 HTML 页面**：只有内联 CSS、无任何外部资源，离线可开、单文件可分享。也能渲染已有的分镜 JSON（`--from-json`）。
-- 🔌 **MCP 服务器** —— 6 个工具（`make_storyboard`、`storyboard_srt`、`make_character_sheet`、`check_skill`、`preview_storyboard`、`fix_prompt`），stdio JSON-RPC，任何 MCP 客户端可用。仓库自带符合官方注册表 schema 的 [`server.json`](server.json) 和分宿主安装指南（[docs/MCP.md](docs/MCP.md)）。
+- 🌐 **HTML 分镜预览** —— `promptforge preview "想法" -o plan.html` 把分镜渲染成**一个自包含 HTML 页面**：只有内联 CSS、无任何外部资源，离线可开、单文件可分享。也能渲染已有的分镜 JSON（`--from-json`）。`--grid 6|9` 渲染可打印的**宫格定版**（3×2 / 3×3，每格含描述/相机/灯光/美术/提示词/审核六栏与审核徽标，`--review` 喂审核数据）。
+- 📚 **案例技法库 + 编译干跑（v1.9）** —— 六条自家实测案例（牛奶浪、水袖、西藏女孩/日照金山、咖啡厅对白、固定杯子）结构化成六维技法（相机/灯光/构图/运动/护栏/后期）+ 实测证据，`promptforge cases list|show` 查看，`--reference` 注入 storyboard/cinematic/shotcard/auto。**编译干跑**（`promptforge dry-run`、`auto --dry-run-gate`）把全部校验器编成一道门：方言限制、18 项 lint、静态词禁令、连续性契约、N1–N5、必填字段、素材台账、孤儿字幕，任一错误即拦截生成（退出码 1），门禁拦截的 auto 包不写 `shots/*.txt`、只出报告。素材升级为类型化**注册表**（`assets register` / `assets check-refs`，`@ID` 引用未登记即硬错误）；分镜/清单/台账带 `_meta` 追溯戳（阶段、导演审核轮次 ≤2、批准位）。方法借鉴 LuoJiangYong/muse-video-skill（MIT，只学结构、实现自研，案例自家实测）；护栏本身每季度按[机制退役审查](docs/mechanism-retirement-review.md)复判去留。
+- 🔌 **MCP 服务器** —— 24 个工具（分镜/定妆/体检/预览/修复/QC/字幕/镜头卡/分享卡/auto 全套包/续写/配音指导/叙事检查/预算/后端/流水线/素材台账/断点续跑，外加 v1.9 的 `list_cases`、`get_case`、`dry_run_check`），stdio JSON-RPC，任何 MCP 客户端可用。仓库自带符合官方注册表 schema 的 [`server.json`](server.json) 和分宿主安装指南（[docs/MCP.md](docs/MCP.md)）。
 - 🎯 **模型方言校验** —— `storyboard` / `cinematic` 加 `--model-target seedance|kling|veo|sora`，按目标模型**官方文档记录的限制**校验产物（时长、画幅、参考图数量、负面词字段位置等）。不合规只打印精确警告，绝不偷偷改写输出。方言表在 `src/promptforge/data/dialects/`。
-- 🧪 **回归评测** —— `promptforge eval` 跑 [`evals/cases.json`](evals/cases.json) 里的声明式用例集（58 条），报告通过率；有用例失败时退出码非零，CI 每次推送都跑，生成器改动不会悄悄让提示词质量退步。
+- 🧪 **回归评测** —— `promptforge eval` 跑 [`evals/cases.json`](evals/cases.json) 里的声明式用例集（98 条，含 v1.9 新增的 dryrun 干跑放行/拦截与 case_ref 技法注入），报告通过率；有用例失败时退出码非零，CI 每次推送都跑，生成器改动不会悄悄让提示词质量退步。
 - 🗂️ **批量 / 项目模式** —— `promptforge batch project.json -o out/ --cinematic` 把清单（JSON 或 Markdown 列表）变成一文件夹分镜：每条 Markdown + JSON，可选电影感提示词，外加 `index.html` 浏览页和 `index.json` 汇总。坏条目会被记录并跳过；文件本身写坏了则整轮停下。**v1.1**：段与段自动衔接——下一段的开场由上一段的切点与最终 end state 生成，状态链断了会自动补齐并记录。
 - ⚖️ **对比** —— `promptforge compare "想法"` 把本地分镜和电影感提示词并排展示（体量、体检分数、各自携带什么、何时用哪个）。全程离线。
 - 🧩 **本身也是一个 Agent Skill** —— [`skills/promptforge/SKILL.md`](skills/promptforge/SKILL.md) 加 `.claude-plugin/` 清单，可装进 Claude Code 等宿主；这个技能用自家体检器验过，**100/100（A 级）**。

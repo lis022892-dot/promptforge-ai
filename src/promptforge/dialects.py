@@ -172,7 +172,7 @@ def capability_card(target: str) -> dict:
     the vendors' documented behaviour summarised in the dialect sheets.
     """
     d = get_dialect(target)
-    return {
+    card = {
         "target": d.name,
         "display": d.display,
         "measured": d.measured,
@@ -188,6 +188,22 @@ def capability_card(target: str) -> dict:
         "failure_modes": list(d.failure_modes),
         "upgrade_to": d.upgrade_to,
     }
+    # Cost model from the shared backend registry (v1.8): the card says
+    # whether to use the model; the registry says what it costs. One
+    # table, read by both the card and the budget guard.
+    from .backends import BACKENDS
+
+    backend = BACKENDS.get(d.name)
+    if backend is not None:
+        card["cost_model"] = {
+            "backend": backend.name,
+            "cost_unit": backend.cost_unit,
+            "cost_usd": backend.cost_usd,
+            "clip_seconds": backend.clip_seconds,
+            "price_basis": backend.price_basis,
+            "license_note": backend.license_note,
+        }
+    return card
 
 
 _FACE_LOCK_DEMAND = re.compile(

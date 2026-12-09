@@ -1,5 +1,136 @@
 # Changelog
 
+## 1.9.0 — 2026-12-09
+
+Combined release: the 1.8 production layer and 32-genre expansion
+ship together with the 1.9 technique library and pre-generation
+gate as one version. 602 tests pass; eval suite at 98 cases.
+
+Technique library + pre-generation gate: methods adapted from
+LuoJiangYong/muse-video-skill (MIT — field structures and validation
+discipline studied with attribution; all implementation is
+PromptForge's own, standard library only, zero new network egress).
+Case texts are written from our own production cards, not copied.
+
+- **Case technique library** (`promptforge cases list|show`, MCP
+  `list_cases` / `get_case`): six structured cases from real
+  productions (milk-wave slow motion, watersleeve dance, Tibetan
+  documentary/POV, cafe dialogue, mug continuity), each carrying six
+  technique dimensions (camera / lighting / composition / motion /
+  guardrails+negative / post), measured evidence, and
+  applies_when / avoid_when. `--reference <id or free text>` injects
+  a case into `storyboard`, `cinematic`, `shotcard` and `auto`
+  (each consumer reads only the dimensions it owns); unknown
+  references fail loudly instead of silently producing an
+  un-referenced prompt.
+- **Compilation dry run** (`promptforge dry-run`, MCP
+  `dry_run_check`, `auto --dry-run-gate`): every validator in one
+  battery with one release semantics — dialect limits, the 18-item
+  lint, the static-word ban (negation-aware: "no still frame"
+  instructs motion and does not flag), continuity contracts, N1–N5
+  narrative, required fields, the asset ledger, orphan subtitles.
+  Any error blocks generation (exit 1); board-only runs treat lint
+  as advisory because storyboard visual_prompts are drafts, and say
+  so. With `--dry-run-gate`, a blocked auto package withholds
+  `shots/*.txt` and ships only the report.
+- **Asset registry + reference chain** (`promptforge assets register
+  | check-refs`, MCP `check_assets` with a board): typed asset ids
+  (C/S/P/PRD/KF/REF) with reference path/scope, lock text and a
+  canonical flag; `@ID` mentions in shot text resolve against the
+  registry and an unregistered mention is a hard error.
+  `storyboard --assets registry.json` pre-registers assets into a
+  board; the license ledger's scaffold now back-links every entry
+  to its registry id.
+- **Panel-grid preview** (`preview --grid 6|9 [--review review.json]`,
+  MCP `preview_storyboard` grid/review_json): print-ready 3×2 / 3×3
+  pages; every panel carries description, camera, lighting, art
+  direction, prompt and review sections with a review badge
+  (unreviewed shots say so), plus keyframe slots from the registry.
+- **Traceability + director gate**: boards, auto manifests and asset
+  ledgers now carry a `_meta` stamp (stage, review round, source,
+  director approval, version, UTC timestamp). Pipeline stages accept
+  `director_gate` / `max_review_rounds` (1–2; more is a validation
+  error) and checkpoints record director verdicts — a reject at
+  round 2 blocks instead of looping, and round 3 does not exist.
+- Eval suite grows to 98 cases (new `dryrun` and `case_ref` kinds);
+  602 tests pass. New governance doc: [mechanism retirement
+  review](docs/mechanism-retirement-review.md) — every guardrail is
+  re-judged quarterly on effect evidence, cost and its retirement
+  condition.
+
+Genre expansion (from the 1.8 line, shipped in this release):
+16 → 32 genres, chosen by creator-demand evidence
+(short-drama volume on Douyin, pet/ASMR Shorts medians, history
+long-form RPM, beauty/fitness/home commerce categories, and our own
+三国 history series proving the history gap):
+
+- Sixteen new packs, each production-grade across all five surfaces:
+  storyboard genre (bilingual detection keys, style, cameras, music),
+  cinematic pack (tags/flaws/mid/ending/style exclusions), narrative
+  seed (value/goal/obstacle/need/stakes/turn), shot-card lighting
+  rig, and grade mood — history, drama, pets, asmr, beauty, wuxia,
+  fitness, knowledge, mystery, scifi, home, cars, music, nature,
+  workplace, gaming. Deferred with reasons: finance and news
+  (compliance/fact-check burden, overlap knowledge), parenting
+  (overlaps kids), wedding (overlaps romance), real estate
+  (overlaps home), rural (overlaps travel/food/documentary).
+- Detection now scores key hits instead of first-match: a specific
+  pack outranks a generic one （化妆教程 → beauty, not education;
+  swordsman duel → wuxia, not epic). Single-hit ideas keep the
+  historical behaviour; the auto cue table gains the new genres.
+- nature and asmr join the kishotenketsu shapes; history/wuxia grade
+  warm (nostalgic), mystery/scifi grade gritty, the rest fresh.
+- 36 new eval cases and 51 new genre tests (release totals: 98
+  eval cases, 602 tests):
+  every new genre detects bilingually, builds a lint 18/18 prompt,
+  and produces a valid storyboard with its own narrative seed.
+- Docs synced: README EN/ZH genre lists and counts, eval counts,
+  shot-card rig count, SKILL.md lint total (16 → 18).
+
+Production layer (methods adapted from OpenMontage's budget
+governance, pipeline manifests and checkpoint discipline,
+AGPL-3.0 — method studied, no code copied; all implementation is
+PromptForge's own, zero-dependency, no new network egress):
+
+- **Backend registry** (`promptforge backends`, MCP `list_backends`):
+  one declarative table for video/image/TTS/music/stock/render
+  backends — capabilities, dialect binding, cost model, free flag,
+  license note. Every price is a planning default that states its
+  basis and date; projects override per backend. Dialect capability
+  cards now read their cost model from the same registry.
+- **Budget guard** (`promptforge budget`, MCP `estimate_budget`):
+  estimate -> reserve -> reconcile -> refund over a JSON cost
+  ledger. Three gates: single-action approval threshold (default
+  $0.50), first-paid-use approval per backend, project cap minus a
+  10% reserve holdback (default $10); observe/warn/cap modes.
+  Board estimation itemizes per shot with a 1.3x retry buffer, a
+  low-high range and a first-two-shots sample cost; blocked actions
+  exit non-zero with the reason in plain language. `budget summary`
+  emits the cost line for the publish package.
+- **Pipeline presets** (`promptforge pipeline`, MCP `pipeline_info`):
+  five production flows as JSON data — ai-short-film,
+  stock-documentary, clip-factory (planning layer; cutting executes
+  via ClipForge), podcast-clips, localize-dub. Stages declare
+  inputs/outputs, backends, checkpoint + human-gate flags, review
+  focus, success criteria and retry caps. `pipeline validate`
+  checks artifact-chain continuity, registry backend names, budget
+  and gate sanity before any spend.
+- **Asset license ledger** (`promptforge assets`, MCP
+  `check_assets`): per-asset source/provider/license/original-URL/
+  usage/cost. Stock, licensed and public-domain assets without
+  license evidence are errors — the project is not publishable
+  until provenance is complete. `assets scaffold` builds the
+  ledger skeleton from a storyboard.
+- **Segment checkpoints** (`promptforge checkpoint`, MCP
+  `resume_plan`): per-segment state with artifact SHA-256s. A
+  segment is done only while its artifact verifies; resume runs
+  only unfinished, missing or stale segments, at most 3 attempts
+  each (the Forge reshoot cap, made executable). The Forge
+  timeline station reads/writes the same state format per clip.
+- 25 new tests for the production layer (registry, guard gates,
+  pipeline validation, ledger provenance, checkpoint resume,
+  CLI + MCP surface).
+
 ## 1.7.1 — 2026-12-08
 
 Skill safety checker v0.3 (learned from OpenClaw's skill model, MIT —

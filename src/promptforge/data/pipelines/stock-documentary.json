@@ -1,0 +1,160 @@
+{
+  "budget_default_usd": 1.0,
+  "category": "documentary",
+  "description": "Retrieval-first documentary montage from free stock and public-domain archives. The edit is planned as slots (one narrative beat each); every picked clip enters the asset ledger with provider, license and original URL before it may be used. Near-zero generation cost; the budget guards music/TTS extras.",
+  "external_inputs": [
+    "thematic_brief"
+  ],
+  "name": "stock-documentary",
+  "stages": [
+    {
+      "backends": [],
+      "checkpoint": true,
+      "human_gate": true,
+      "inputs": [
+        "thematic_brief"
+      ],
+      "max_retries": 3,
+      "name": "brief",
+      "outputs": [
+        "brief"
+      ],
+      "purpose": "Fix the thematic question in one sentence, the tone register, duration, music plan and end-tag plan.",
+      "review_focus": [
+        "thematic question is one sentence",
+        "music plan present (silence only by explicit opt-out)"
+      ],
+      "success_criteria": [
+        "brief names duration, tone and music source"
+      ],
+      "director_gate": true
+    },
+    {
+      "backends": [],
+      "checkpoint": true,
+      "human_gate": true,
+      "inputs": [
+        "brief"
+      ],
+      "max_retries": 3,
+      "name": "slot_plan",
+      "outputs": [
+        "slot_plan"
+      ],
+      "purpose": "Break the brief into slots: concrete noun-and-adjective descriptions, 2-3 search queries each, target hold seconds summing to the duration.",
+      "review_focus": [
+        "slot descriptions are searchable, not abstract",
+        "at least two hero slots marked"
+      ],
+      "success_criteria": [
+        "sum of target holds within 10% of the brief duration"
+      ],
+      "director_gate": true
+    },
+    {
+      "backends": [
+        "stock-pexels",
+        "stock-pixabay",
+        "public-domain-archive"
+      ],
+      "checkpoint": true,
+      "human_gate": true,
+      "inputs": [
+        "slot_plan"
+      ],
+      "max_retries": 3,
+      "name": "sourcing",
+      "outputs": [
+        "asset_ledger"
+      ],
+      "purpose": "Fill each slot from free libraries; record provenance for every pick and the reason for every pass. No clip fills two slots.",
+      "review_focus": [
+        "every asset carries provider, license and original URL",
+        "rejected picks keep their reasons (the pool is evidence, not waste)"
+      ],
+      "success_criteria": [
+        "assets validate passes with zero errors",
+        "one picked clip per slot, no reuse across slots"
+      ],
+      "director_gate": true
+    },
+    {
+      "backends": [
+        "cloud-music",
+        "stock-pixabay",
+        "kokoro-local",
+        "chatterbox-local"
+      ],
+      "checkpoint": true,
+      "human_gate": false,
+      "inputs": [
+        "asset_ledger",
+        "brief"
+      ],
+      "max_retries": 3,
+      "name": "audio_plan",
+      "outputs": [
+        "audio_plan"
+      ],
+      "purpose": "Music and optional narration: scene-intensity map first (strong open, weak build, climax climb, resolving tail), then source or generate to the map.",
+      "review_focus": [
+        "music has rises and falls matched to beats, never a flat pad",
+        "generated music license verified for the intended use"
+      ],
+      "success_criteria": [
+        "audio plan covers every slot",
+        "music license recorded in the asset ledger"
+      ]
+    },
+    {
+      "backends": [
+        "ffmpeg-local"
+      ],
+      "checkpoint": true,
+      "human_gate": false,
+      "inputs": [
+        "asset_ledger",
+        "slot_plan",
+        "audio_plan"
+      ],
+      "max_retries": 3,
+      "name": "edit",
+      "outputs": [
+        "edit"
+      ],
+      "purpose": "Arrange clips by narrative beat with music sync and a uniform grade across mixed-era footage; end card rendered locally.",
+      "review_focus": [
+        "cuts land on musical accents",
+        "mixed-era footage graded to one world, not pasted together"
+      ],
+      "success_criteria": [
+        "frame-diff check passes",
+        "loudness measured at -14 LUFS, true peak <= -1.5 dBTP"
+      ]
+    },
+    {
+      "backends": [],
+      "checkpoint": true,
+      "human_gate": true,
+      "inputs": [
+        "edit",
+        "asset_ledger"
+      ],
+      "max_retries": 1,
+      "name": "publish",
+      "outputs": [
+        "publish_package"
+      ],
+      "purpose": "Publish with the asset ledger attached: every clip's license is auditable from the package alone.",
+      "review_focus": [
+        "attribution lines present where a license asks for them",
+        "cost line attached (near-zero is still a number)"
+      ],
+      "success_criteria": [
+        "publish package includes the validated asset ledger"
+      ],
+      "director_gate": true
+    }
+  ],
+  "version": "1.0"
+}

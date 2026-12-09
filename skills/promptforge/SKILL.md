@@ -3,7 +3,7 @@ name: promptforge
 description: Builds AI short-video storyboards, five-stage cinematic prompts, compositor shot-card prompts, character consistency sheets and HTML preview/share-card pages from one-line ideas, validates prompts against Seedance/Kling model limits, and safety-checks other Agent Skills before installation. Use when the user wants a video storyboard or shot list, a film-grade video prompt, a shot that must look photographed not rendered, a prompt scored or fixed, a character sheet, or a safety report on a skill folder.
 license: MIT
 metadata:
-  version: 1.7.1
+  version: 1.9.0
   homepage: https://github.com/lis022892-dot/promptforge-ai
 ---
 
@@ -34,6 +34,15 @@ from a checkout of the repository.
 | To vet a skill before installing it | `promptforge check-skill <folder>` (add `--full` for score + issues + a fix per issue in one output) |
 | Generated clips checked against the plan | `promptforge qc board.json` for the per-shot snapshot checklist; add `--observations obs.json` to score it into a four-level verdict (ready / post_fix / regenerate_segment / reject), `--case-card case.md` to file the experiment |
 | Subtitle cues from a timed transcript | `promptforge subtitles transcript.json` (WhisperX / Whisper word JSON / segment JSON → SRT; `--format json` keeps word timings) |
+| What will this film cost to generate? | `promptforge budget estimate board.json --backend kling` — per-shot estimate with retry buffer and low–high range; then `budget reserve` per segment (over $0.50 or first paid use needs approval, over the project cap is refused), `budget reconcile` after, `budget summary` for the publishable cost line |
+| Which backend / what does it cost? | `promptforge backends` — registry of video/image/TTS/music/stock/render backends with capabilities, dialect bindings and planning cost models (every price states its basis) |
+| A production plan for a whole flow | `promptforge pipeline list` / `pipeline show ai-short-film` / `pipeline validate <name>` — five presets (AI short film, free-stock documentary, clip factory, podcast clips, localize + re-dub) with stage contracts, gates and success criteria |
+| Are this film's assets legally clean? | `promptforge assets scaffold --board board.json` then `assets validate assets.json` — stock/licensed/public-domain assets without provider + license + original URL block publishing |
+| Resume a half-finished production | `promptforge checkpoint init --board board.json`, then `checkpoint resume` — only unfinished or checksum-stale segments re-run (max 3 attempts each); `checkpoint done <seg> --artifact <file>` records the SHA-256 |
+| Reuse technique from a proven production | `promptforge cases list` / `cases show milk-wave-slow-motion`, then add `--reference <case-id>` to `storyboard` / `cinematic` / `shotcard` / `auto` — injects that case's camera/lighting/motion technique (free text like `--reference "参考牛奶浪"` resolves too) |
+| Everything checked before spending generation money | `promptforge dry-run board.json` (add `--prompts <package-dir>` for strict lint over compiled prompts, `--target seedance|kling|veo|sora` for dialect limits) — dialect + lint + static-word ban + continuity + narrative + required fields + ledger in one verdict; any error exits 1. `auto --dry-run-gate` withholds `shots/*.txt` when blocked |
+| Named assets that must resolve | `promptforge assets register --registry registry.json --type product --label "..."` (typed ids C/S/P/PRD/KF/REF), `storyboard --assets registry.json` to pre-register, `assets check-refs board.json` to verify every `@ID` mention resolves (unregistered = exit 1) |
+| A printable panel sheet for review | `promptforge preview --from-json board.json --grid 9 -o grid.html` (3×3 pages; `--grid 6` for 3×2; `--review review.json` feeds the per-panel review badges) |
 
 ## Key options
 
@@ -65,10 +74,16 @@ from a checkout of the repository.
 
 If the PromptForge MCP server is configured in the host, the same work
 is available as tools: `make_storyboard`, `storyboard_srt`,
-`make_character_sheet`, `check_skill`, `preview_storyboard`,
-`fix_prompt`, `qc_storyboard`, `make_subtitles`, `make_shot_card`,
-`auto_package`, `share_card`. Use the tools when
-present; use the CLI otherwise.
+`make_character_sheet`, `check_skill`, `preview_storyboard`
+(grid 6/9 + review_json), `fix_prompt`, `qc_storyboard`,
+`make_subtitles`, `make_shot_card`, `auto_package`, `share_card`,
+`continue_storyboard`, `direct_voice`, `reference_qc`, `dub_plan`,
+`narrative_check`, `estimate_budget`, `list_backends`,
+`pipeline_info`, `check_assets` (ledger + board reference chain),
+`resume_plan`, and the casebook tools `list_cases`, `get_case`,
+`dry_run_check`. Storyboard/auto/shot-card tools accept a
+`reference` case id. Use the tools when present; use the CLI
+otherwise.
 
 ## References (load on demand)
 
@@ -94,7 +109,7 @@ stated reason; **MAY** = optional.
 - Treat `check-skill` output as a gate: a score below 60 or any
   `error`-level issue means do not install that skill until the user has
   seen the report.
-- `lint-prompt` scores out of 16; below 13, offer `fix-prompt` instead of
+- `lint-prompt` scores out of 18; below 15, offer `fix-prompt` instead of
   hand-editing the prompt.
 - Frame QC verdicts are strict: an unfilled check is `unchecked`,
   never a pass. Regenerate only the shots the QC report lists under

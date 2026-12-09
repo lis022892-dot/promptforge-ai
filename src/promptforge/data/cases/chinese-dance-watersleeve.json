@@ -1,0 +1,54 @@
+{
+  "id": "chinese-dance-watersleeve",
+  "title": "中国古典舞水袖（节拍同步）",
+  "source": "forge-cases/2026-12-07-chinese-dance-watersleeve.md",
+  "license": "user-owned",
+  "genres": [
+    "dance"
+  ],
+  "tags": [
+    "beat-sync",
+    "water-sleeves",
+    "seam-continuity",
+    "single-source-audio"
+  ],
+  "technique": {
+    "camera": "one continuous shot; viewpoint changes only by a continuous push-in or pull-back, and a continuation segment re-shoots at the same viewpoint and scale as the previous segment's tail — never a scale jump at a segment head",
+    "lighting": "warm practical light in a clean seamless home dance corner (seamless wall, polished wood floor), matching the design still",
+    "composition": "the @P01 guqin anchor sits low at the frame-left edge and is never touched; the dancer stays centred so sleeve arcs read against the seamless wall",
+    "motion": "action signature waist to torso to shoulder to sleeve, left hand leads the sleeve, breath leads the phrase, and the sleeves lag one beat after the body settles; cuts land on musical accents at bar lines (8 counts per bar)",
+    "guardrails": [
+      "dance anatomy guardrails in every prompt: five fingers, feet follow the leg line, no floating, no reversed feet",
+      "clean the design still before generating (a cheek mole was removed by retouch first) — reference quality sets the generation floor"
+    ],
+    "negative": [
+      "scale jump at a segment head",
+      "two generated music tracks crossfaded at a seam",
+      "reversed feet",
+      "floating body"
+    ],
+    "post": [
+      "single-source music bed: one generated track phrase-looped to length, never splice two generated tracks (v1's 0.25s crossfade stacked two melodies)",
+      "seam frame-diff must stay at or below 2.5x the film median (v1 failed at 8x; the v2 xfade seam measured 2.0x)",
+      "48fps motion interpolation plus light motion blur for silkiness; a 0.35s morph xfade hidden under a foreground sleeve sweep beats a hard cut when pose mismatch remains"
+    ]
+  },
+  "evidence": {
+    "verdict": "ready (pass 8, fail 0, unchecked 3); v2 Gate A PASS after the seam rework",
+    "metrics": {
+      "specs": "720x1280, 48fps, 15.0s",
+      "loudness": "-14.00 LUFS / TP -5.30 dBTP",
+      "seam_frame_diff_ratio": 2.0,
+      "v1_seam_frame_diff_ratio": 8.0,
+      "cut_point_deviation_frames": 0
+    }
+  },
+  "applies_when": "beat-synced dance or music shorts stitched from multiple generated segments where seam smoothness is judged frame by frame",
+  "avoid_when": "dialogue-led pieces; also avoid hard viewpoint cuts on accents unless the prompt literally says 'cut to closer viewpoint on the accent'",
+  "aliases": [
+    "水袖",
+    "中国古典舞水袖",
+    "watersleeve",
+    "water sleeve dance"
+  ]
+}

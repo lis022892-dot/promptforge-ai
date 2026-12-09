@@ -1,0 +1,195 @@
+{
+  "budget_default_usd": 3.0,
+  "category": "ai-short",
+  "description": "Full AI short-film flow: one-line idea to a finished, QC-passed vertical/horizontal short. PromptForge directs (storyboard, prompts, edit decisions, QC); generation backends shoot; the Forge timeline station cuts. Every stage leaves a checkpoint so a failed segment never restarts the film.",
+  "external_inputs": [
+    "idea",
+    "character_reference"
+  ],
+  "name": "ai-short-film",
+  "stages": [
+    {
+      "backends": [],
+      "checkpoint": true,
+      "human_gate": true,
+      "inputs": [
+        "idea"
+      ],
+      "max_retries": 3,
+      "name": "storyboard",
+      "outputs": [
+        "storyboard"
+      ],
+      "purpose": "Turn the idea into a retellable story spine and a shot board with state/SNAP chains.",
+      "review_focus": [
+        "story sentence retells in one breath",
+        "turn lands at 40-75% with a value flip",
+        "every shot has a story sentence (who does what, why)"
+      ],
+      "success_criteria": [
+        "narrative-check verdict is not blocked",
+        "state chain and SNAP chain validate"
+      ],
+      "director_gate": true
+    },
+    {
+      "backends": [],
+      "checkpoint": true,
+      "human_gate": false,
+      "inputs": [
+        "storyboard"
+      ],
+      "max_retries": 3,
+      "name": "prompt_pack",
+      "outputs": [
+        "prompt_pack"
+      ],
+      "purpose": "Per-shot generation prompts that pass the 18-item lint, with dialect adaptation for the target model.",
+      "review_focus": [
+        "identity lock written once, never re-described",
+        "one continuous action per segment",
+        "cut points sit 0.3-0.5s after the action climax"
+      ],
+      "success_criteria": [
+        "every shot prompt scores 18/18 or the misses are listed with reasons",
+        "dialect warnings reviewed, never silently rewritten"
+      ]
+    },
+    {
+      "backends": [
+        "seedance",
+        "kling",
+        "veo",
+        "sora",
+        "generic-video",
+        "generic-image"
+      ],
+      "checkpoint": true,
+      "human_gate": true,
+      "inputs": [
+        "prompt_pack"
+      ],
+      "max_retries": 1,
+      "name": "cost_plan",
+      "outputs": [
+        "cost_plan"
+      ],
+      "purpose": "Price the shoot before spending: per-shot estimates with a retry buffer, reserved against the project budget.",
+      "review_focus": [
+        "attempts budget is honest (rejected takes are normal)",
+        "sample cost of the first two shots is acceptable before committing"
+      ],
+      "success_criteria": [
+        "budget guard verdict is OK or the overage is explicitly approved",
+        "ledger entries reserved per segment"
+      ],
+      "director_gate": true
+    },
+    {
+      "backends": [
+        "seedance",
+        "kling",
+        "veo",
+        "sora",
+        "generic-video",
+        "generic-image"
+      ],
+      "checkpoint": true,
+      "human_gate": false,
+      "inputs": [
+        "prompt_pack",
+        "cost_plan"
+      ],
+      "max_retries": 3,
+      "name": "generation",
+      "outputs": [
+        "segments"
+      ],
+      "purpose": "Shoot segments on the chosen backend; reshoot anchors must contain every face; same-context continuation preserves identity.",
+      "review_focus": [
+        "candidate selection: technical rejection first, then aesthetics",
+        "appearance never compensates for broken motion"
+      ],
+      "success_criteria": [
+        "every segment checkpoint is done with a matching checksum",
+        "actual spend reconciled in the ledger"
+      ]
+    },
+    {
+      "backends": [
+        "ffmpeg-local"
+      ],
+      "checkpoint": true,
+      "human_gate": false,
+      "inputs": [
+        "segments",
+        "storyboard"
+      ],
+      "max_retries": 3,
+      "name": "edit",
+      "outputs": [
+        "edit"
+      ],
+      "purpose": "Assemble per the written edit decisions: seams, sound bridges, single-source music bed, two-pass loudnorm.",
+      "review_focus": [
+        "edit decisions written before rendering, not improvised",
+        "music rises and falls with the picture beats; transitions land on accents",
+        "render runtime locked at proposal time, never silently swapped"
+      ],
+      "success_criteria": [
+        "frame-diff and cadence checks pass",
+        "loudness measured at -14 LUFS with true peak <= -1.5 dBTP"
+      ]
+    },
+    {
+      "backends": [
+        "ffmpeg-local"
+      ],
+      "checkpoint": true,
+      "human_gate": true,
+      "inputs": [
+        "edit"
+      ],
+      "max_retries": 3,
+      "name": "qc",
+      "outputs": [
+        "qc_report"
+      ],
+      "purpose": "Frame-level QC plus the stranger-retelling test; a technically clean film with no story still fails.",
+      "review_focus": [
+        "seam acceptance: cut-point reverse check within 2 frames",
+        "a stranger can retell the story after one viewing"
+      ],
+      "success_criteria": [
+        "QC verdict ready or post_fix",
+        "residual defects disclosed in writing, not waved through"
+      ],
+      "director_gate": true
+    },
+    {
+      "backends": [],
+      "checkpoint": true,
+      "human_gate": true,
+      "inputs": [
+        "edit",
+        "qc_report"
+      ],
+      "max_retries": 1,
+      "name": "publish",
+      "outputs": [
+        "publish_package"
+      ],
+      "purpose": "Publish package: approved copy verbatim, cover, AI-generated declaration, author comment, cost line attached.",
+      "review_focus": [
+        "copy credits PromptForge with working links",
+        "asset ledger validates (every asset has provenance)"
+      ],
+      "success_criteria": [
+        "publish package complete with cost line",
+        "case card written for the film"
+      ],
+      "director_gate": true
+    }
+  ],
+  "version": "1.0"
+}

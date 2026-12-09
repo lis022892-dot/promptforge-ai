@@ -1,0 +1,51 @@
+{
+  "id": "tibetan-pov-golden-mountain",
+  "title": "西藏日照金山 POV",
+  "source": "forge-cases/2026-12-06-tibetan-pov-golden-mountain.md",
+  "license": "user-owned",
+  "genres": [
+    "travel"
+  ],
+  "tags": [
+    "pov",
+    "first-person",
+    "golden-peak",
+    "shadow-exit",
+    "continuous-drift"
+  ],
+  "technique": {
+    "camera": "strict first-person POV in one continuous slow drift with no cut inside the move; telephoto compression stacks the golden peak over the plaza",
+    "lighting": "dawn golden light on the peak with town lights below and red-orange halation matched to the scripted light defect",
+    "composition": "only hands and forearms enter the frame edge (sunburnt forearm, worn backpack strap, folded map); the face, head, shoulders, torso, legs and feet never appear",
+    "motion": "a POV shadow exits only through a turn-away move — 'the protagonist turns away from the sun, the shadow swings across the stones and out of frame as the POV turns to the peak'; a locked camera cannot shed its own shadow (3 draws all failed)",
+    "guardrails": [
+      "POV body ban stated as a hard constraint: face, head, shoulders, torso, legs and feet never appear (zero violations across both segments)",
+      "no readable text: mani-stone carvings stay soft texture, illegible at video resolution"
+    ],
+    "negative": [
+      "locked camera with the shadow walking out on its own",
+      "visible protagonist body",
+      "readable carved text"
+    ],
+    "post": [
+      "grain v2 parameters applied first-pass (third reuse); two-pass loudnorm corrected a hot first pass (-12.41 to -14.01 LUFS / TP -4.50)"
+    ]
+  },
+  "evidence": {
+    "verdict": "ready (pass 8, fail 0, unchecked 3); segment 1 held a single scene for 0-10s with zero extra cuts; the segment-2 shadow walks but stays in frame",
+    "metrics": {
+      "specs": "15s vertical, 24fps",
+      "loudness": "-14.01 LUFS / TP -4.50 dBTP",
+      "segment1_extra_cuts": 0,
+      "segment2_draws": 3
+    }
+  },
+  "applies_when": "first-person travel and landscape shorts where the camera is the protagonist and scenery carries the story",
+  "avoid_when": "third-person coverage; endings that need the POV shadow to leave a locked frame (physically contradictory — restage with a turn)",
+  "aliases": [
+    "日照金山",
+    "golden mountain pov",
+    "西藏POV",
+    "梅里雪山"
+  ]
+}

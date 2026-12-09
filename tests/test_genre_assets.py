@@ -13,10 +13,14 @@ EXPECTED = {
     "healing", "comedy", "epic", "romance", "product",
     "education", "travel", "horror", "kids", "tech",
     "noir", "cyberpunk", "documentary", "food", "sports", "dance",
+    # v1.8 genre expansion (creator-demand evidence)
+    "history", "drama", "pets", "asmr", "beauty", "wuxia",
+    "fitness", "knowledge", "mystery", "scifi", "home", "cars",
+    "music", "nature", "workplace", "gaming",
 }
 
 
-def test_all_sixteen_packs_loaded_from_data_files():
+def test_all_thirty_two_packs_loaded_from_data_files():
     assert set(GENRE_PACKS) == EXPECTED
     for name, pack in GENRE_PACKS.items():
         assert len(pack) == 5 and all(pack), name

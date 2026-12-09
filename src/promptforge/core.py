@@ -7,11 +7,20 @@ line for every shot. No network, no API key, no model download.
 v0.2: 10 bilingual genres, platform presets, up to 10 beats.
 v0.9: five more storyboard genres (noir, cyberpunk, documentary, food,
 sports), matching the cinematic pack list.
+v1.8: sixteen more genres (history, drama, pets, asmr, beauty, wuxia,
+fitness, knowledge, mystery, scifi, home, cars, music, nature,
+workplace, gaming) — 32 total, chosen by creator-demand evidence.
 """
 from __future__ import annotations
 
+import copy
 import re
 from dataclasses import dataclass, asdict
+
+from .assets import (register_asset as _register_asset,
+                     resolve_asset as _resolve_asset,
+                     scan_asset_mentions as _scan_asset_mentions,
+                     validate_refs as _validate_refs)
 
 GENRES: dict[str, dict] = {
     "healing": {
@@ -93,7 +102,7 @@ GENRES: dict[str, dict] = {
         "music": "minimal ambient, location sound first",
     },
     "food": {
-        "keys": ["food", "cooking", "recipe", "美食", "做菜", "食谱"],
+        "keys": ["food", "cooking", "recipe", "美食", "做菜", "食谱", "菜"],
         "style": "warm kitchen light, steam and texture in macro detail, appetising colour",
         "camera": ["macro steam close-up", "top-down cooking shot", "slow pull-back to the finished dish"],
         "music": "light acoustic, kitchen ambience",
@@ -113,6 +122,134 @@ GENRES: dict[str, dict] = {
                    "low tracking shot gliding with the traveling steps",
                    "push-in to beauty close-up on the musical accent"],
         "music": "lyrical piano and strings",
+    },
+    "history": {
+        "keys": ["history", "historical", "ancient china", "dynasty", "三国", "历史", "古代", "朝代", "帝王", "将军", "谋士"],
+        "style": "aged parchment palette, candle-and-dusk light, weathered wood and bronze textures, period-true costumes",
+        "camera": ["slow push across a campaign map or timeline prop",
+                   "low-angle hero framing before a gate or banner",
+                   "slow orbit as banners stir in the wind"],
+        "music": "low strings and war-drum pulses, sparse plucked notes",
+    },
+    "drama": {
+        "keys": ["short drama", "micro drama", "melodrama", "短剧", "剧情", "逆袭", "霸总", "豪门", "反转"],
+        "style": "polished modern interiors, clean key light on faces, shallow depth of field, punchy colour",
+        "camera": ["tight two-shot confrontation",
+                   "push-in on the reaction beat",
+                   "over-the-shoulder reveal shot"],
+        "music": "tension strings under dialogue, a sting on the reversal",
+    },
+    "pets": {
+        "keys": ["pet", "cat", "dog", "kitten", "puppy", "宠物", "猫咪", "狗狗", "萌宠", "猫", "狗"],
+        "style": "warm home light, fur detail in macro, camera at the animal's eye level",
+        "camera": ["floor-level tracking at pet height",
+                   "macro close-up on paws and whiskers",
+                   "static wide letting the pet cross the frame"],
+        "music": "light playful plucks, real pet sounds first",
+    },
+    "asmr": {
+        "keys": ["asmr", "satisfying", "relaxing sounds", "sleep sounds", "sleep", "rain sounds", "解压", "助眠", "白噪音", "沉浸式", "治愈系声音", "雨声"],
+        "style": "macro texture light, slow deliberate motion, sound-led pacing",
+        "camera": ["extreme macro slow push",
+                   "locked-off texture shot",
+                   "slow top-down drift"],
+        "music": "no score \u2014 layered natural sound only, close-miked",
+    },
+    "beauty": {
+        "keys": ["makeup", "beauty", "skincare", "fashion", "outfit", "美妆", "化妆", "穿搭", "护肤", "口红", "妆容", "妆"],
+        "style": "clean beauty light, skin-true colour, glossy texture detail",
+        "camera": ["beauty close-up push-in",
+                   "mirror two-shot",
+                   "macro texture swipe shot"],
+        "music": "soft confident pop groove, low under the voice",
+    },
+    "wuxia": {
+        "keys": ["wuxia", "martial arts", "swordsman", "jianghu", "武侠", "江湖", "侠客", "古装", "剑客", "轻功"],
+        "style": "misty bamboo and stone, flowing robes, steel glint in soft mountain light",
+        "camera": ["tracking glide alongside the duel",
+                   "low-angle robe-and-blade framing",
+                   "slow orbit as leaves fall through the fight"],
+        "music": "plucked strings and wind, steel accents on the beats",
+    },
+    "fitness": {
+        "keys": ["fitness", "workout", "gym", "exercise", "yoga", "健身", "锻炼", "瑜伽", "减肥", "训练", "增肌"],
+        "style": "bright gym light, sweat and muscle detail, energetic colour",
+        "camera": ["low tracking shot along the movement",
+                   "slow-motion form close-up",
+                   "locked wide for the full rep"],
+        "music": "beat-driven training groove, breath audible",
+    },
+    "knowledge": {
+        "keys": ["talking head", "knowledge", "explainer", "opinion", "知识", "口播", "干货", "观点", "认知", "读书"],
+        "style": "clean presenter set, soft key on the face, readable depth behind",
+        "camera": ["locked medium close-up, eye-line to lens",
+                   "slow push-in on the key claim",
+                   "cutaway to the evidence prop"],
+        "music": "none under speech \u2014 room tone and voice only",
+    },
+    "mystery": {
+        "keys": ["mystery", "whodunit", "clue", "悬疑", "推理", "案件", "线索", "凶手", "密室"],
+        "style": "controlled pools of light, clue objects in sharp relief, withheld space",
+        "camera": ["slow push toward the clue object",
+                   "over-the-shoulder reading shot",
+                   "locked wide that withholds the corner"],
+        "music": "sparse piano figures, weighted silence",
+    },
+    "scifi": {
+        "keys": ["sci-fi", "science fiction", "spaceship", "alien planet", "科幻", "太空", "星舰", "外星", "未来世界"],
+        "style": "vast engineered spaces, cold starlight against warm interiors, scale contrast",
+        "camera": ["slow reveal of impossible scale",
+                   "tracking through the vessel corridor",
+                   "low angle against the sky structure"],
+        "music": "deep synth pads and distant metallic resonance",
+    },
+    "home": {
+        "keys": ["home renovation", "interior design", "room makeover", "家居", "装修", "房间改造", "软装", "户型", "租房改造"],
+        "style": "daylight through real windows, material texture close, before-and-after contrast",
+        "camera": ["slow room reveal pan",
+                   "top-down material flat lay",
+                   "tracking through the doorway into the finished space"],
+        "music": "light acoustic, tool sounds woven in",
+    },
+    "cars": {
+        "keys": ["car", "driving", "automotive", "汽车", "驾驶", "赛车", "跑车", "自驾"],
+        "style": "gloss paint reflections, road texture, speed in the background blur",
+        "camera": ["low tracking shot at wheel height",
+                   "interior over-the-shoulder driving shot",
+                   "slow orbit on the parked hero car"],
+        "music": "engine note first, light electronic under",
+    },
+    "music": {
+        "keys": ["music video", "singer", "song", "音乐", "歌曲", "歌手", "乐队", "MV"],
+        "style": "stage light sculpted to the beat, haze and colour washes, performance energy",
+        "camera": ["beat-synced push-in on the chorus",
+                   "orbit around the performer",
+                   "macro on hands and instruments"],
+        "music": "the song itself leads; cuts land on its accents",
+    },
+    "nature": {
+        "keys": ["nature", "wildlife", "forest", "自然", "野生", "森林", "雪山", "草原", "极光", "山野"],
+        "style": "untouched natural light, vast scale, weather as a character",
+        "camera": ["locked wide letting the weather move",
+                   "slow aerial-style reveal",
+                   "telephoto compression on distant wildlife"],
+        "music": "natural sound first, sparse ambient tones",
+    },
+    "workplace": {
+        "keys": ["workplace", "office life", "career", "职场", "办公室", "上班", "打工人", "周报", "汇报"],
+        "style": "clean office daylight, screen-glow accents, relatable everyday detail",
+        "camera": ["over-desk two-shot",
+                   "push-in on the screen decision",
+                   "corridor tracking shot"],
+        "music": "light corporate groove, keyboard sounds woven in",
+    },
+    "gaming": {
+        "keys": ["gaming", "game", "esports", "gameplay", "游戏", "电竞", "游戏解说", "开黑"],
+        "style": "screen-glow lighting, saturated game colour, player reaction detail",
+        "camera": ["over-the-shoulder screen shot",
+                   "reaction close-up on the clutch moment",
+                   "slow push toward the screen as the play unfolds"],
+        "music": "game audio first, light electronic under the commentary",
     },
 }
 DEFAULT_GENRE = {
@@ -673,53 +810,63 @@ def validate_dance(board: dict) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-# asset_refs consistency (v1.5). Every asset a shot names — in its
-# prompt, its state chain, its cut contract or its prop states — must
-# appear in asset_refs. The fixed-mug sample shipped shot 2 naming
-# P01 in its cut contract while asset_refs omitted it; this validator
-# exists so that bug class is caught mechanically, and generation
-# derives asset_refs from the same function so the two cannot drift.
+# asset_refs consistency (v1.5, generalized v1.9). Every asset a shot
+# names — in its prompt, its state chain, its cut contract or its
+# prop states — must appear in asset_refs. The fixed-mug sample
+# shipped shot 2 naming P01 in its cut contract while asset_refs
+# omitted it; this validator exists so that bug class is caught
+# mechanically, and generation derives asset_refs from the same
+# function so the two cannot drift. Since v1.9 the mention rule
+# lives in assets.scan_asset_mentions: generic @ID mentions
+# (@C01, @PRD01, @KF02 ...) intersected with the board's declared
+# registry, with the old character/setting/prop-state heuristics
+# kept as the C01/S01/P01 fallback for pre-v1.9 boards.
 # ---------------------------------------------------------------------------
 
-def named_asset_ids(shot: dict) -> list[str]:
-    """Asset ids a shot names, by the shared generation/validation rule."""
-    import json as _json
-    text = (shot.get("visual_prompt") or "") + "\n" + _json.dumps({
-        "start_state": shot.get("start_state"),
-        "end_state": shot.get("end_state"),
-        "cut_point": shot.get("cut_point"),
-        "verb_task": shot.get("verb_task"),
-        "start_prop_state": shot.get("start_prop_state"),
-        "end_prop_state": shot.get("end_prop_state"),
-    }, ensure_ascii=False)
-    named = []
-    if re.search(r"\bC01\b", text) or re.search(
-            r"character", shot.get("visual_prompt") or "", re.I):
-        named.append("C01")
-    if re.search(r"\bS01\b", text) or re.search(
-            r"light list:|setting:", shot.get("visual_prompt") or "", re.I):
-        named.append("S01")
-    if re.search(r"\bP01\b", text) or shot.get("start_prop_state") \
-            or shot.get("end_prop_state"):
-        named.append("P01")
-    return named
+def named_asset_ids(shot: dict, declared=None) -> list[str]:
+    """Asset ids a shot names, by the shared generation/validation rule.
+
+    ``declared`` is the board's registry ids; with None the legacy
+    C01/S01/P01 trio is assumed, so pre-v1.9 callers and boards
+    behave exactly as before."""
+    return _scan_asset_mentions(shot, declared)
 
 
 def validate_asset_refs(board: dict) -> list[str]:
-    """Missing references (named but not referenced) and unknown ids."""
+    """Asset reference problems as flat strings (the v1.5 format).
+
+    Errors: a shot naming an asset it does not reference, a
+    reference to an unregistered id, a prompt mentioning an
+    unregistered @ID, a keyframe whose SNAP reference disagrees
+    with the shot boundaries. Warnings (prefixed ``warning:``): a
+    registered asset no shot references. Structured detail lives in
+    assets.validate_refs; this keeps the list[str] shape existing
+    callers (validate_storyboard_grammar) consume."""
     problems: list[str] = []
-    known = [a.get("id") for a in board.get("assets", [])]
+    declared = [a.get("id") for a in board.get("assets", [])
+                if isinstance(a, dict) and a.get("id")]
     for i, s in enumerate(board.get("shots", [])):
         refs = s.get("asset_refs") or []
-        for asset_id in named_asset_ids(s):
+        named = named_asset_ids(s, declared) if declared \
+            else named_asset_ids(s)
+        for asset_id in named:
             if asset_id not in refs:
                 problems.append(
                     f"shot {i + 1}: asset_refs misses {asset_id} — the shot "
                     "names it in its prompt/state but does not reference it")
         for asset_id in refs:
-            if known and asset_id not in known:
+            if declared and asset_id not in declared:
                 problems.append(
                     f"shot {i + 1}: asset_refs lists unknown asset {asset_id}")
+    if declared:
+        for issue in _validate_refs(board)["issues"]:
+            kind = issue.get("kind")
+            if kind == "unreferenced":
+                problems.append(f"warning: {issue['msg']}")
+            elif kind in ("keyframe_snapshot", "duplicate_id"):
+                problems.append(issue["msg"])
+            elif kind == "unknown_ref" and "mentions @" in issue["msg"]:
+                problems.append(issue["msg"])
     return problems
 
 
@@ -783,11 +930,17 @@ def _key_matches(key: str, low: str) -> bool:
 
 
 def detect_genre(idea: str) -> tuple[str, dict]:
+    """Most key hits wins (ties keep table order): with 32 genres a
+    specific pack (beauty: 化妆+妆) must outrank a generic one
+    (education: 教程) on a makeup-tutorial idea, while single-hit
+    ideas keep the historical first-match behaviour."""
     low = idea.lower()
+    best_name, best_g, best_hits = "general", DEFAULT_GENRE, 0
     for name, g in GENRES.items():
-        if any(_key_matches(k, low) for k in g["keys"]):
-            return name, g
-    return "general", DEFAULT_GENRE
+        hits = sum(1 for k in g["keys"] if _key_matches(k, low))
+        if hits > best_hits:
+            best_name, best_g, best_hits = name, g, hits
+    return best_name, best_g
 
 
 def split_subject(idea: str) -> str:
@@ -962,6 +1115,22 @@ GENRE_SITUATIONS = {
     "food": "craft — hands make something worth tasting",
     "sports": "contest — effort meets resistance at full speed",
     "dance": "one dancer, one piece of music, three phrases — the choreography is the story; every cut lands on an accent and the fabric carries the motion between shots",
+    "history": "reckoning — a recorded choice meets its recorded consequence",
+    "drama": "reversal — a status quo breaks in front of witnesses",
+    "pets": "devotion — a small animal chooses its person, again",
+    "asmr": "texture — a sound is made slowly enough to feel",
+    "beauty": "transformation — a face or look changes state on camera",
+    "wuxia": "honour — a debt or vow comes due at sword-point",
+    "fitness": "effort — a body negotiates with its limit",
+    "knowledge": "claim — one idea is stated, evidenced, and left standing",
+    "mystery": "clue — an object refuses to fit the story told about it",
+    "scifi": "scale — a human decision inside an inhuman vastness",
+    "home": "remaking — a space becomes the life it was meant to hold",
+    "cars": "motion — machine and road agree on a direction",
+    "music": "performance — a song takes over the room",
+    "nature": "patience — a wild process unfolds at its own speed",
+    "workplace": "negotiation — people trade status, credit, and time",
+    "gaming": "mastery — a player reads a system faster than it reads them",
     "general": "one clear dramatic situation — a subject, an action, a turn",
 }
 
@@ -1290,6 +1459,54 @@ CONTINUATION_SUGGESTIONS = {
     "dance": ["a second phrase at a faster tempo, same costume, wider traveling steps",
               "a close-up verse where hands and face carry the phrase",
               "a final pose held as the music resolves, fabric settling slowly"],
+    "history": ["the consequence arrives a generation later",
+                "the rival camp answers with a document of its own",
+                "the same road, walked by the loser this time"],
+    "drama": ["the witness decides whose side the truth is on",
+              "the reversal costs the winner something visible",
+              "a quiet scene where nobody says the obvious thing"],
+    "pets": ["the pet chooses the new person in the room",
+             "a small routine becomes a ritual",
+             "the house rearranges itself around the animal"],
+    "asmr": ["the same texture at a slower tempo",
+             "a second material answers the first",
+             "the sound fades into room tone and stays there"],
+    "beauty": ["the finished look meets daylight",
+               "the same technique on a harder case",
+               "the product after a full day of wear"],
+    "wuxia": ["the spared opponent returns with a warning",
+              "the vow is tested by an old friend",
+              "the road to the next duel, walked alone"],
+    "fitness": ["the same movement with one more rep than last time",
+                "form breaks, resets, and holds",
+                "the quiet minute after the effort"],
+    "knowledge": ["the strongest counter-argument, answered with evidence",
+                  "the claim applied to a case the viewer knows",
+                  "what would change the conclusion"],
+    "mystery": ["the clue fits — and accuses the wrong person",
+                "a second object contradicts the first",
+                "the room, re-read with the answer known"],
+    "scifi": ["the vastness answers with indifference",
+              "the small human ritual inside the huge machine",
+              "the decision echoes somewhere far away"],
+    "home": ["the finished room at a different hour",
+             "the corner nobody planned becomes the favourite",
+             "the same budget applied to the next room"],
+    "cars": ["the road opens and the engine settles",
+             "the parked car at dusk, cooling ticks audible",
+             "the same route in worse weather"],
+    "music": ["the chorus returns with the room singing",
+              "the quiet verse after the loud one",
+              "the last note, held past comfort"],
+    "nature": ["the process completes one full cycle",
+               "weather rewrites the scene",
+               "the same place, one season later"],
+    "workplace": ["the credit lands where it should — or doesn't",
+                  "the meeting after the meeting",
+                  "the small favour that changes the ledger"],
+    "gaming": ["the system adapts to the player's trick",
+               "the same fight at a higher difficulty",
+               "the quiet moment between attempts"],
     "general": ["the action finds its consequence",
                 "a second character changes the stakes",
                 "the quiet moment after the effort"],
@@ -1302,10 +1519,112 @@ def continuation_suggestions(board: dict) -> list[str]:
                                              CONTINUATION_SUGGESTIONS["general"]))
 
 
+# Opening-hook library (v1.9): mechanism-first hook formulas per genre.
+# Learned from corpus-distilled hook taxonomies in the wild (mechanisms:
+# number density, fate verdict, anomalous scene, outcome-first,
+# time-place-action, received-wisdom reversal, exclusion reveal,
+# mechanism question, three-node arc) and rewritten in our own words.
+# A hook is an information order, not a question mark: the first line
+# must carry a number, a contrast, or an action inside its first
+# ~20 characters, and the film must pay the hook's promise off.
+GENRE_HOOKS: dict[str, list[dict]] = {
+    "history": [
+        {"type": "number_barrage",
+         "formula": "[age/year] [event], [age/year] [event], [age/year] [extreme outcome] — all of it inside [N] years.",
+         "note": "3-5 nodes max; every number needs a source on screen; skip when birth year is unrecorded."},
+        {"type": "fate_verdict",
+         "formula": "One life, two acts: [act one] won [gain]; [act two] cost [loss].",
+         "note": "Binary contrast is the structure; name lands last."},
+        {"type": "anomalous_scene",
+         "formula": "[concrete scene with physical detail: distance, headcount, object] — the person doing this is [age].",
+         "note": "Scene first, identity second; detail must be checkable."},
+        {"type": "outcome_first",
+         "formula": "In the year [subject] died, [ordinary state that contradicts the death]. How does a [role] end like that?",
+         "note": "State the outcome flatly; the film answers the question with evidence, not fate."},
+        {"type": "time_place_action",
+         "formula": "[Year], [place]. [Age]-year-old [subject] [decisive action]. The same day, [counterpart] is [opposite action].",
+         "note": "Year + place + age + action; the counterpart supplies the contrast."},
+        {"type": "received_wisdom_reversal",
+         "formula": "The [subject] you know is [popular image]. The record says: [counter-fact].",
+         "note": "Reversal needs evidence; never package a guess as a hidden truth."},
+        {"type": "exclusion_reveal",
+         "formula": "By [stated standard], [familiar answer] does not make the top [N]. First place is [subject] — because [checkable basis].",
+         "note": "State the ranking standard out loud; a subjective rank is not a fact."},
+        {"type": "mechanism_question",
+         "formula": "Everyone knows [familiar phenomenon]. Nobody asks: [mechanism question]? The answer sits in [geography / numbers / institutions].",
+         "note": "Check the question's premise before filming it."},
+        {"type": "three_node_arc",
+         "formula": "[starting identity], by [age 1] [turn 1], by [age 2] [turn 2], ending [final state].",
+         "note": "Identity drop matters more than number density here."},
+    ],
+    "education": [
+        {"type": "mechanism_question",
+         "formula": "[Familiar result] happens every time. The step nobody explains is [hidden step].",
+         "note": "Promise a mechanism, then show it, not just name it."},
+        {"type": "received_wisdom_reversal",
+         "formula": "Most people do [common step] first. That is exactly where it breaks.",
+         "note": "The reversal must be demonstrable on camera."},
+        {"type": "number_barrage",
+         "formula": "[N] steps, [N] minutes, one mistake that ruins [N] of them.",
+         "note": "Numbers are commitments; the tutorial must hit them."},
+    ],
+    "knowledge": [
+        {"type": "received_wisdom_reversal",
+         "formula": "[Widely repeated claim]. The evidence points the other way: [counter-fact].",
+         "note": "Bring the receipt in the first minute."},
+        {"type": "mechanism_question",
+         "formula": "Why does [familiar phenomenon] keep happening? The mechanism is [one-line mechanism].",
+         "note": "Answer early, then deepen; do not tease for three minutes."},
+        {"type": "exclusion_reveal",
+         "formula": "Three explanations for [phenomenon]. Two fail on [test]. The third survives.",
+         "note": "Name the test before the verdict."},
+    ],
+    "documentary": [
+        {"type": "anomalous_scene",
+         "formula": "[Unposed moment with one wrong detail] — hold on it before explaining anything.",
+         "note": "Let the scene ask the question."},
+        {"type": "time_place_action",
+         "formula": "[Place], [time of day]. [Subject] is already [action] when the camera arrives.",
+         "note": "Arrival beats introduction."},
+    ],
+    "drama": [
+        {"type": "outcome_first",
+         "formula": "[Extreme outcome, stated flatly]. Twelve hours earlier, [ordinary state].",
+         "note": "The gap between the two states is the episode."},
+        {"type": "fate_verdict",
+         "formula": "She kept two things from that marriage: [object] and [debt].",
+         "note": "Objects carry verdicts better than adjectives."},
+        {"type": "anomalous_scene",
+         "formula": "[Public scene] — and [subject] does the one thing nobody in the room expected.",
+         "note": "Witnesses make reversals land."},
+    ],
+    "general": [
+        {"type": "anomalous_scene",
+         "formula": "Open on the moment that does not fit, then earn the explanation.",
+         "note": "First line carries a number, a contrast, or an action."},
+        {"type": "mechanism_question",
+         "formula": "State the familiar result, then ask how it actually happens.",
+         "note": "Pay the promise off inside the film."},
+    ],
+}
+
+
+def hook_suggestions(board: dict) -> list[dict]:
+    """Opening-hook options for this board's genre (mechanism + formula).
+
+    History/education/knowledge boards get their full library; other
+    genres fall back to the general mechanisms. Each option is a dict
+    with type, formula and note — pick one, then make the film pay it off.
+    """
+    return [dict(h) for h in GENRE_HOOKS.get(board.get("genre", "general"),
+                                             GENRE_HOOKS["general"])]
+
+
 def make_continuation(prev_board: dict, idea: str, total_seconds: int = 15,
                       shots: int = 3, platform: str | None = None,
                       time_skip: bool = False,
-                      character: str | None = None) -> dict:
+                      character: str | None = None,
+                      reference=None) -> dict:
     """Build the next segment of a film from a previous board.
 
     Context connection, concretely: the new segment's first shot starts
@@ -1360,10 +1679,13 @@ def make_continuation(prev_board: dict, idea: str, total_seconds: int = 15,
         "narrative": (dict(prev_board["narrative"])
                       if prev_board.get("narrative") else None),
         "prev_seconds": float(prev_board.get("total_seconds") or 0),
+        # v1.9: the reference case crosses the seam with the locks.
+        "reference_case": prev_board.get("reference_case"),
     }
     board = make_storyboard(idea, total_seconds=total_seconds, shots=shots,
                             platform=platform or prev_board.get("platform", "short"),
-                            _continuation=cont, character=character)
+                            _continuation=cont, character=character,
+                            reference=reference)
     board["grammar"]["continuation_problems"] = validate_continuation(prev_board, board)
     return board
 
@@ -1450,7 +1772,17 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
                     dance_style: str | None = None,
                     tempo: str | None = None,
                     genre: str | None = None,
-                    narrative_segment: str = "full") -> dict:
+                    narrative_segment: str = "full",
+                    assets: list[dict] | None = None,
+                    reference=None) -> dict:
+    # ``assets`` (v1.9): user pre-registered registry entries
+    # (assets.register_asset shape). An entry whose id matches a
+    # default (C01/S01/P01) enriches it field by field; a new id —
+    # or an entry without one, auto-numbered by type — joins the
+    # registry. The default trio is always generated: the prompt
+    # machinery (identity/prop/light locks) names it in every shot.
+    # A continuation ignores ``assets`` and inherits the previous
+    # segment's registry verbatim.
     if not (5 <= total_seconds <= 600):
         raise ValueError("total_seconds must be between 5 and 600")
     if not (1 <= shots <= 10):
@@ -1487,16 +1819,67 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
         segment=("seg2" if cont else narrative_segment),
         inherited=(dict(cont["narrative"]) if cont.get("narrative") else None),
         prev_seconds=float(cont.get("prev_seconds") or 0.0))
-    # Asset numbering (v1.1, the C/S/P scheme the storyboard tools use):
-    # one character, one scene, one signature prop per board, numbered
+    # Asset registry (v1.1 numbering, v1.9 registry fields): one
+    # character, one scene, one signature prop per board, numbered
     # once and referenced by every shot, so a multi-segment project
-    # talks about the same assets in every file. C01 is the same id the
-    # character sheet locks (character.py, token @C01).
-    assets = cont.get("assets") or [
-        {"id": "C01", "type": "character", "label": subject},
-        {"id": "S01", "type": "scene", "label": f"{genre_name} setting — {g['style']}"},
-        {"id": "P01", "type": "prop", "label": f"signature prop introduced in the hook beat, tied to: {short_subject}"},
-    ]
+    # talks about the same assets in every file. C01 is the same id
+    # the character sheet locks (character.py, token @C01). Entries
+    # carry the v1.9 fields (reference/lock_text/first_shot/shots/
+    # canonical); shots/first_shot are backfilled from the finished
+    # shots below. A continuation inherits the registry verbatim —
+    # identity fields and registry-time shot records alike.
+    _user_lock_ids: set[str] = set()
+    if cont.get("assets"):
+        registry = copy.deepcopy(cont["assets"])
+    else:
+        registry = [
+            {"id": "C01", "type": "character", "label": subject,
+             "reference": {"path": "", "scope": "identity"},
+             "lock_text": "", "first_shot": None, "shots": [],
+             "canonical": False},
+            {"id": "S01", "type": "scene",
+             "label": f"{genre_name} setting — {g['style']}",
+             "reference": {"path": "", "scope": "scene"},
+             "lock_text": g["style"], "first_shot": None, "shots": [],
+             "canonical": False},
+            {"id": "P01", "type": "prop",
+             "label": f"signature prop introduced in the hook beat, tied to: {short_subject}",
+             "reference": {"path": "", "scope": "prop"},
+             "lock_text": "", "first_shot": None, "shots": [],
+             "canonical": False},
+        ]
+        for raw in assets or []:
+            if not isinstance(raw, dict):
+                raise ValueError("assets entries must be dicts in "
+                                 "register_asset shape")
+            entry = copy.deepcopy(raw)
+            existing = _resolve_asset(registry, entry.get("id")) \
+                if entry.get("id") else None
+            if existing is not None:
+                for key, value in entry.items():
+                    if key != "id":
+                        existing[key] = value
+                if entry.get("lock_text"):
+                    _user_lock_ids.add(existing["id"])
+            else:
+                _register_asset(
+                    registry, entry.get("type", ""),
+                    entry.get("label", ""),
+                    **{k: v for k, v in entry.items()
+                       if k not in ("type", "label")})
+                if entry.get("lock_text"):
+                    _user_lock_ids.add(registry[-1]["id"])
+        for entry in registry:
+            entry.setdefault("reference", {"path": "", "scope": ""})
+            if isinstance(entry["reference"], str):
+                entry["reference"] = {"path": entry["reference"],
+                                      "scope": ""}
+            entry.setdefault("lock_text", "")
+            entry.setdefault("first_shot", None)
+            entry.setdefault("shots", [])
+            entry.setdefault("canonical", False)
+    declared_ids = [e["id"] for e in registry
+                    if isinstance(e, dict) and e.get("id")]
     # Axis declaration (grammar v2): the scene's geography contract. Every
     # shot inherits it, so independently generated segments cannot flip
     # left/right — the most common AI stitch failure.
@@ -1535,6 +1918,26 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
                       "key": prev_lights.get("key", lights["key"]),
                       "points": list(prev_lights.get("points") or []),
                       "fill": prev_lights.get("fill", _fill)}
+    # Reference case (v1.9 casebook): technique fills the slots the
+    # genre rig would otherwise own. Priority: an explicit
+    # ``reference`` wins; a continuation inherits the previous
+    # board's case. Continuation lights are more specific than any
+    # case technique (the same world, verbatim), so technique
+    # lighting only replaces a fresh genre-rig key.
+    from .casebook import coerce_reference as _coerce_ref
+    from .casebook import technique_lines as _technique_lines
+    if reference is not None:
+        ref_case = _coerce_ref(reference)
+    elif cont.get("reference_case"):
+        _rc = cont["reference_case"]
+        ref_case = _coerce_ref(_rc.get("id") if isinstance(_rc, dict)
+                               else _rc)
+    else:
+        ref_case = None
+    ref_lines = _technique_lines(ref_case) if ref_case else {}
+    ref_id = ref_case["id"] if ref_case else ""
+    if ref_lines.get("lighting") and not cont.get("lights"):
+        lights["key"] = ref_lines["lighting"]
     # Dance identity: style + tempo + bar count, inherited verbatim
     # by continuations.
     dance = resolve_dance(dance_style or detect_dance_style(idea), tempo, cont) \
@@ -1564,8 +1967,28 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
     prop_is_fixed = bool(cont_prop_lock.get("fixed")) if cont_prop_lock else bool(prop_fixed)
     prop_states = prop_arc([p[0] for p in plan], fixed=prop_is_fixed,
                            cont_state=cont.get("prop_state"))
-    if prop_label != "the signature prop" and not cont.get("assets"):
-        assets[2] = {"id": "P01", "type": "prop", "label": prop_label}
+    if not cont.get("assets"):
+        # Registry lock texts mirror the locks the prompts carry, so
+        # the registry alone can rebuild them; a user-supplied
+        # lock_text wins over the derived one.
+        _c01 = _resolve_asset(registry, "C01")
+        if _c01 is not None and "C01" not in _user_lock_ids:
+            _c01["lock_text"] = character_lock
+        _p01 = _resolve_asset(registry, "P01")
+        if _p01 is not None:
+            if prop_label != "the signature prop":
+                _p01["label"] = prop_label
+            if "P01" not in _user_lock_ids:
+                _p01["lock_text"] = prop_label
+    # Persistent extra assets with a lock text join every shot
+    # prompt as an @ID lock line, so generation references them
+    # exactly like the trio; keyframes/references stay registry
+    # inputs and are named per shot, not locked into all of them.
+    _extra_locks = [e for e in registry
+                    if e.get("id") not in ("C01", "S01", "P01")
+                    and e.get("type") in ("character", "scene", "prop",
+                                          "product")
+                    and e.get("lock_text")]
     from .cinematic import _BEAUTY_GENRES as _BEAUTY
     reference_frame = None
     if cont:
@@ -1591,9 +2014,20 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
         if dance and beat in DANCE_MOVES:
             move = DANCE_MOVES[beat]
         camera = f"{SIZE_LABELS[size]} ({SIZE_LENS[size]}), {move}"
+        _has_flavour = False
         if not dance and beat in ("Hook", "Turn", "Escalation") and g.get("camera"):
             camera += f"; genre signature: {g['camera'][flavor_idx % len(g['camera'])]}"
             flavor_idx += 1
+            _has_flavour = True
+        # v1.9: reference camera technique fills shots that carry no
+        # more specific camera value (genre flavour and dance moves
+        # are per-shot contracts and win); every shot records the
+        # technique in move_spec either way.
+        move_spec = dict(BEAT_MOVE_SPECS[beat])
+        if ref_lines.get("camera"):
+            move_spec["reference_technique"] = ref_lines["camera"]
+            if not _has_flavour and not dance:
+                camera += f"; reference technique: {ref_lines['camera']}"
         seconds = durations[i]
         end = round(total_seconds if i == shots - 1 else cursor + seconds, 1)
         seconds = round(end - cursor, 1)
@@ -1719,11 +2153,23 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
         visual_prompt += f" Action signature: {signature_to_text(signature)}."
         visual_prompt += " " + prop_lock_line(prop_label, prop_is_fixed,
                                               prop_states, i)
+        for _extra in _extra_locks:
+            visual_prompt += (f" @{_extra['id']} lock — "
+                              f"{_extra['lock_text']}.")
         visual_prompt += (
             f" Light list: Setting: {lights['setting']}. "
             f"Key light: {lights['key']}. "
             f"Point sources: {'; '.join(lights['points'])}. "
             f"Fill: {lights['fill']}.")
+        if ref_lines.get("composition"):
+            visual_prompt += (f" Composition anchor (reference {ref_id}): "
+                              f"{ref_lines['composition']}.")
+        if ref_lines.get("motion"):
+            visual_prompt += (f" Motion technique (reference {ref_id}): "
+                              f"{ref_lines['motion']}.")
+        if ref_lines.get("guardrails"):
+            visual_prompt += (f" Reference guardrails ({ref_id}): "
+                              f"{ref_lines['guardrails']}.")
         choreography = None
         if dance:
             bar = dance["bar_offset"] + i + 1
@@ -1746,7 +2192,10 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
                 start=cursor,
                 end=end,
                 visual_prompt=visual_prompt,
-                negative_prompt=NEGATIVE,
+                negative_prompt=(NEGATIVE + ", " + ", ".join(
+                    x.strip() for x in
+                    (ref_case or {}).get("technique", {}).get("negative", [])
+                    if x.strip()) if ref_case else NEGATIVE),
                 camera=camera,
                 voiceover_en=f"[{beat}] Narration for: {short_subject}",
                 note=note,
@@ -1767,7 +2216,7 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
                 energy=energy,
                 verb_task=(cont["resume_action"] if i == 0 and cont.get("resume_action") else action),
                 rhythm=(dance["tempo_feel"] + "; accent on count 8") if dance else BEAT_RHYTHM[beat],
-                move_spec=dict(BEAT_MOVE_SPECS[beat]),
+                move_spec=move_spec,
                 is_beauty_closeup=is_beauty,
                 is_insert=is_insert,
                 is_reaction=is_reaction,
@@ -1790,12 +2239,23 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
                 want_progress=_nf["want_progress"],
             )
         # asset_refs derives from the same rule the validator uses,
-        # so generation and validation cannot drift (v1.5).
-        shot_obj.asset_refs = named_asset_ids(asdict(shot_obj))
+        # so generation and validation cannot drift (v1.5); the
+        # declared set is this board's registry (v1.9).
+        shot_obj.asset_refs = named_asset_ids(asdict(shot_obj),
+                                              declared_ids)
         out.append(shot_obj)
         prev_end_state = end_state
         prev_band, prev_az, prev_beat = band, az, beat
         cursor = end
+    if not cont.get("assets"):
+        # Backfill each registry entry's shot record from the
+        # finished shots (v1.9). Continuations skip this: their
+        # registry is inherited verbatim, shot record included.
+        for entry in registry:
+            referencing = [s.index for s in out
+                           if entry.get("id") in s.asset_refs]
+            entry["shots"] = referencing
+            entry["first_shot"] = referencing[0] if referencing else None
     last_cut = out[-1].cut_point
     tail_frame = {
         "after_shot": shots,
@@ -1829,8 +2289,14 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
         "platform_note": plat["note"],
         "music_direction": (f"{dance['music']} — {dance['tempo_feel']}"
                             if dance else g["music"]),
-        "consistency_lock": "Lock @C01 (character), @S01 (scene) and @P01 (prop) in shot 1 and reuse the same asset ids verbatim in every later prompt.",
-        "assets": assets,
+        "consistency_lock": "Lock @C01 (character), @S01 (scene) and @P01 (prop) in shot 1 and reuse the same asset ids verbatim in every later prompt."
+        + ((" Also registered: " + ", ".join(
+            f"@{e['id']} ({e.get('type', 'asset')})" for e in registry
+            if e.get("id") not in ("C01", "S01", "P01"))
+            + " — reference them by id wherever they appear.")
+           if any(e.get("id") not in ("C01", "S01", "P01")
+                  for e in registry) else ""),
+        "assets": registry,
         "character_lock": character_lock,
         "lights": lights,
         "action_signature": signature,
@@ -1843,8 +2309,13 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
         },
         "tail_frame": tail_frame,
         "narrative": narrative,
+        "hook_options": [dict(h) for h in GENRE_HOOKS.get(
+            genre_name, GENRE_HOOKS["general"])],
         "shots": [asdict(s) for s in out],
     }
+    if ref_case:
+        board["reference_case"] = {"id": ref_case["id"],
+                                   "title": ref_case["title"]}
     if dance:
         board["dance"] = {
             "style": dance["style"], "style_label": dance["style_label"],
@@ -1853,7 +2324,10 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
             "bars": dance["bar_offset"] + shots,
         }
     if cont:
-        inherited = ["assets C01/S01/P01", "axis + travel direction",
+        inherited = [f"asset registry inherited in full "
+                     f"({', '.join(declared_ids)}) — ids, labels, "
+                     "references and lock texts verbatim",
+                     "axis + travel direction",
                      "end state of the previous segment (verbatim)",
                      "genre + style",
                      "character lock @C01 (verbatim)",
@@ -1878,6 +2352,10 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
         "version": "storyboard-grammar v2",
         "problems": validate_storyboard_grammar(board),
     }
+    # Stage traceability (v1.9): every board says which stage made
+    # it and which director review round it is on.
+    from .meta import stamp as _stamp
+    _stamp(board, stage="storyboard", source="make_storyboard")
     return board
 
 
@@ -1894,6 +2372,10 @@ def to_markdown(board: dict) -> str:
         lines.append(f"- Continued from previous tail frame: {board['continuity']['from_tail_frame']}")
     if board.get("situation"):
         lines.append(f"- Situation: {board['situation']}")
+    if board.get("hook_options"):
+        lines += ["", "## Opening hooks (pick one; the film must pay it off)", ""]
+        lines += [f"- **{h['type']}**: {h['formula']} ({h['note']})"
+                  for h in board["hook_options"]]
     if board.get("axis"):
         ax = board["axis"]
         lines += ["", "## Grammar (storyboard-grammar v2)", "",

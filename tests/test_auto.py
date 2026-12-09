@@ -104,7 +104,7 @@ def test_storyboard_contracts_hold():
 
 def test_genre_resolution():
     assert resolve_genre(SEASIDE) == "travel"
-    assert resolve_genre("a swordsman duels in the rain") == "epic"
+    assert resolve_genre("a swordsman duels in the rain") == "wuxia"  # v1.8: swordsman duel is wuxia, more specific than epic
     assert resolve_genre("anything", "noir") == "noir"
     assert resolve_genre("a quiet morning") == "healing"
     with pytest.raises(ValueError):
@@ -153,7 +153,21 @@ def test_dialogue_route_native_speech():
 def test_determinism_byte_identical():
     a = build_auto_package(SEASIDE, model="veo", write=False)["files"]
     b = build_auto_package(SEASIDE, model="veo", write=False)["files"]
-    assert a == b
+    # v1.9: _meta.created_at is a wall-clock traceability stamp and
+    # legitimately differs between runs; everything else — including
+    # the rest of _meta — must stay byte-identical.
+    def _normalize(files):
+        out = {}
+        for rel, content in files.items():
+            if rel in ("storyboard.json", "manifest.json"):
+                obj = json.loads(content)
+                assert obj["_meta"]["stage"] in ("storyboard", "manifest")
+                obj["_meta"]["created_at"] = "<stamp>"
+                content = json.dumps(obj, ensure_ascii=False, indent=2,
+                                     sort_keys=True) + "\n"
+            out[rel] = content
+        return out
+    assert _normalize(a) == _normalize(b)
 
 
 def test_write_to_disk(tmp_path):
@@ -252,7 +266,8 @@ def test_mcp_auto_package_tool():
     names = [t["name"] for t in listed["result"]["tools"]]
     assert "auto_package" in names
     assert "narrative_check" in names
-    assert len(names) == 16
+    assert len(names) == 24
+    assert {"list_cases", "get_case", "dry_run_check"} <= set(names)
     assert "direct_voice" in names
     assert "continue_storyboard" in names
     resp = handle({"method": "tools/call", "id": 2, "params": {

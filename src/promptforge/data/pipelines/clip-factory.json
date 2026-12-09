@@ -1,0 +1,127 @@
+{
+  "budget_default_usd": 1.0,
+  "category": "repurpose",
+  "description": "Long-form to short clips: one webinar/stream/interview becomes N independent, platform-ready clips. This preset is the planning layer (selection criteria, per-clip hooks, platform specs); the cutting itself is executed by ClipForge — this pipeline references it instead of reimplementing cut detection.",
+  "external_inputs": [
+    "source_video"
+  ],
+  "name": "clip-factory",
+  "stages": [
+    {
+      "backends": [],
+      "checkpoint": true,
+      "human_gate": true,
+      "inputs": [
+        "source_video"
+      ],
+      "max_retries": 3,
+      "name": "brief",
+      "outputs": [
+        "brief"
+      ],
+      "purpose": "Identify the source type, target platforms, clip count and selection criteria (hook, coherence, value, energy, platform fit).",
+      "review_focus": [
+        "clip count and platform mix are realistic for the source length"
+      ],
+      "success_criteria": [
+        "brief specifies clip count target and platforms"
+      ],
+      "director_gate": true
+    },
+    {
+      "backends": [
+        "ffmpeg-local"
+      ],
+      "checkpoint": true,
+      "human_gate": true,
+      "inputs": [
+        "brief",
+        "source_video"
+      ],
+      "max_retries": 3,
+      "name": "transcript",
+      "outputs": [
+        "transcript"
+      ],
+      "purpose": "Full transcription with timestamps; candidate segments ranked, each self-contained without surrounding context.",
+      "review_focus": [
+        "candidates make sense cold",
+        "at least the target count of candidates, ranked with reasons"
+      ],
+      "success_criteria": [
+        "transcript covers the full source with timestamps"
+      ],
+      "director_gate": true
+    },
+    {
+      "backends": [],
+      "checkpoint": true,
+      "human_gate": true,
+      "inputs": [
+        "transcript"
+      ],
+      "max_retries": 3,
+      "name": "clip_plan",
+      "outputs": [
+        "clip_plan"
+      ],
+      "purpose": "Per-clip in/out points on clean sentence boundaries, platform framing (vertical/square/landscape) and duration per clip.",
+      "review_focus": [
+        "no clip starts or ends mid-sentence",
+        "hook lands inside the first 2-3 seconds of every clip"
+      ],
+      "success_criteria": [
+        "every clip has platform, aspect and duration specified"
+      ],
+      "director_gate": true
+    },
+    {
+      "backends": [
+        "ffmpeg-local"
+      ],
+      "checkpoint": true,
+      "human_gate": false,
+      "inputs": [
+        "clip_plan",
+        "transcript"
+      ],
+      "max_retries": 3,
+      "name": "cutting",
+      "outputs": [
+        "clips"
+      ],
+      "purpose": "Execute the cuts with ClipForge (validate_cuts on every boundary), burn per-clip subtitles with corrected time offsets, normalize audio across clips.",
+      "review_focus": [
+        "subtitle styling identical across clips",
+        "audio levels consistent clip to clip"
+      ],
+      "success_criteria": [
+        "every clip passes cut validation",
+        "all clip files exist and probe clean"
+      ]
+    },
+    {
+      "backends": [],
+      "checkpoint": true,
+      "human_gate": true,
+      "inputs": [
+        "clips"
+      ],
+      "max_retries": 1,
+      "name": "publish",
+      "outputs": [
+        "publish_package"
+      ],
+      "purpose": "Per-clip metadata (platform-specific titles/descriptions), numbered posting order, export organized by platform.",
+      "review_focus": [
+        "each clip's metadata stands alone",
+        "posting order scheduled, not dumped"
+      ],
+      "success_criteria": [
+        "export contains all clips with per-clip metadata"
+      ],
+      "director_gate": true
+    }
+  ],
+  "version": "1.0"
+}

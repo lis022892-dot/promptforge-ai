@@ -1,0 +1,58 @@
+{
+  "id": "milk-wave-slow-motion",
+  "title": "牛奶浪慢动作广告镜头",
+  "source": "forge-cases/2026-12-08-milk-wave.md",
+  "license": "user-owned",
+  "genres": [
+    "product",
+    "asmr"
+  ],
+  "tags": [
+    "slow-motion",
+    "liquid",
+    "typography-safe-area",
+    "macro",
+    "foley"
+  ],
+  "technique": {
+    "camera": "locked-off macro frame with no camera drift (backdrop-correlation drift budget 23px over 10s); all motion comes from the subject, not the camera",
+    "lighting": "45-degree side light on a warm muted cream-sandstone matte backdrop, deeper and warmer than the ivory subject so the tones separate — strictly never white-on-white",
+    "composition": "the subject fills the lower 70% of frame and the top 26% stays clean as a typography safe-area (measured highest subject extent 30.0% from the top, 0 of 240 frames above the line)",
+    "motion": "surge 0-3s, crest curl and spray 3-5s, fold 5-7s, then settle with a falling droplet and ripple ring 7-10s; real gravity, crisp droplets, 1000fps slow-motion feel",
+    "guardrails": [
+      "no bottles, cups, hands, text or watermarks anywhere in frame",
+      "dry ASMR foley only — no music, no piano, no voices (verified by spectrogram: broadband surge plus droplet transients, no harmonic stacks)"
+    ],
+    "negative": [
+      "white-on-white",
+      "bottles",
+      "cups",
+      "hands",
+      "on-screen text",
+      "background music"
+    ],
+    "post": [
+      "budget a post reframe (+80px down-shift with backdrop extension) plus temporal-median cleanup from the start: generation cannot hold a typography safe-area (2 attempts both sprayed into the top zone)",
+      "measure camera drift by backdrop cross-correlation, never by horizon tracking (surface sinking is subject physics, not camera motion)",
+      "smooth48 interpolation took roughness 0.055 to 0.032; cadence phase ratios 0.95-1.01"
+    ]
+  },
+  "evidence": {
+    "verdict": "Gate A PASS; cadence gate PASS; top-26% typography zone held on 0/240 frames after the post reframe",
+    "metrics": {
+      "specs": "704x1248, 48fps, 10.0s",
+      "loudness": "-14.67 LUFS / TP -1.76 dBTP",
+      "roughness": 0.032,
+      "camera_drift_px": 23,
+      "highest_subject_extent_pct": 30.0
+    }
+  },
+  "applies_when": "commercial beverage or product hero shots that need slow-motion liquid physics plus a clean typography safe-area",
+  "avoid_when": "shots that need camera movement or human subjects; also skip when there is no post budget, because generation alone cannot guarantee the safe-area",
+  "aliases": [
+    "牛奶浪",
+    "milk wave",
+    "牛奶浪慢动作",
+    "milk-wave"
+  ]
+}

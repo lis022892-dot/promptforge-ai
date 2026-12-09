@@ -45,6 +45,17 @@ Kinds and their inputs:
   board, or ``board`` (inline storyboard object) checks it directly;
   expect: score_min/score_max, blocked, verdict, shape,
   error_rules_contains (rules that must carry an Error finding).
+- ``dryrun``    — ``idea`` (+ seconds/shots/platform) builds a board,
+  or ``board`` (inline storyboard object) checks it directly;
+  ``prompts`` (explicit list) or ``prompts_from: "cinematic"``
+  supplies compiled prompts; ``target``/``strict`` pass through.
+  expect: ok, lint_min, narrative_min, errors_min,
+  error_rules_contains (rule prefixes that must carry an error).
+- ``case_ref``  — ``idea`` + ``reference`` (casebook id or free
+  text), built via ``via`` storyboard (default) / cinematic /
+  shotcard; expect: case_id (the resolved reference_case id),
+  contains/not_contains on the output (technique words prove the
+  injection landed).
 
 Everything runs locally and deterministically: no network, no API key.
 """
@@ -326,6 +337,79 @@ def _run_case(case: dict) -> list[str]:
         for rule in expect.get("error_rules_contains", []):
             if rule not in error_rules:
                 failures.append(f"expected narrative rule {rule} to carry an Error, errors: {sorted(error_rules)}")
+
+    elif kind == "dryrun":
+        from .core import make_storyboard
+        from .dryrun import dry_run
+
+        if case.get("board") is not None:
+            board = case["board"]
+        else:
+            board = make_storyboard(case["idea"], case.get("seconds", 25),
+                                    case.get("shots", 5),
+                                    case.get("platform", "short"))
+        prompts = case.get("prompts")
+        if case.get("prompts_from") == "cinematic":
+            from .cinematic import build_cinematic_prompt
+
+            prompts = [build_cinematic_prompt(
+                case["idea"], genre=case.get("genre", board["genre"]),
+                duration=case.get("duration", 5))
+                for _ in board["shots"]]
+        r = dry_run(board, prompts=prompts,
+                    target=case.get("target", "none"),
+                    strict_lint=case.get("strict", True))
+        if "ok" in expect and r["ok"] != expect["ok"]:
+            failures.append(f"dryrun ok {r['ok']} != expected {expect['ok']}: "
+                            f"{[f['rule'] for f in r['findings'] if f['level'] == 'error']}")
+        if "lint_min" in expect and (r["scores"]["lint_min"] is None
+                                     or r["scores"]["lint_min"] < expect["lint_min"]):
+            failures.append(f"dryrun lint_min {r['scores']['lint_min']} < expected min {expect['lint_min']}")
+        if "narrative_min" in expect and (r["scores"]["narrative"] is None
+                                          or r["scores"]["narrative"] < expect["narrative_min"]):
+            failures.append(f"dryrun narrative {r['scores']['narrative']} < expected min {expect['narrative_min']}")
+        if "errors_min" in expect and r["summary"]["errors"] < expect["errors_min"]:
+            failures.append(f"dryrun errors {r['summary']['errors']} < expected min {expect['errors_min']}")
+        error_rules = [f["rule"] for f in r["findings"] if f["level"] == "error"]
+        for prefix in expect.get("error_rules_contains", []):
+            if not any(rule.startswith(prefix) for rule in error_rules):
+                failures.append(f"expected dryrun rule prefix {prefix!r} to carry an error, errors: {error_rules}")
+
+    elif kind == "case_ref":
+        via = case.get("via", "storyboard")
+        resolved_id = None
+        if via == "cinematic":
+            from .cinematic import build_cinematic_json, build_cinematic_prompt
+
+            text = build_cinematic_prompt(
+                case["idea"], genre=case.get("genre", "epic"),
+                duration=case.get("duration", 10),
+                reference=case["reference"])
+            obj = build_cinematic_json(
+                case["idea"], genre=case.get("genre", "epic"),
+                duration=case.get("duration", 10),
+                reference=case["reference"])
+            resolved_id = (obj.get("reference_case") or {}).get("id")
+        elif via == "shotcard":
+            from .shotcard import build_shot_card, shot_card_to_text
+
+            card = build_shot_card(case["idea"],
+                                   genre=case.get("genre", "epic"),
+                                   reference=case["reference"])
+            text = shot_card_to_text(card)
+            resolved_id = (card.get("reference_case") or {}).get("id")
+        else:
+            from .core import make_storyboard
+
+            board = make_storyboard(case["idea"], case.get("seconds", 25),
+                                    case.get("shots", 5),
+                                    case.get("platform", "short"),
+                                    reference=case["reference"])
+            text = json.dumps(board, ensure_ascii=False)
+            resolved_id = (board.get("reference_case") or {}).get("id")
+        if "case_id" in expect and resolved_id != expect["case_id"]:
+            failures.append(f"reference resolved to {resolved_id!r} != expected {expect['case_id']!r}")
+        _check_text(failures, text, expect)
 
     else:
         failures.append(f"unknown case kind {kind!r}")

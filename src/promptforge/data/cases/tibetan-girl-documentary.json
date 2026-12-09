@@ -1,0 +1,49 @@
+{
+  "id": "tibetan-girl-documentary",
+  "title": "西藏女孩观察式纪录片",
+  "source": "forge-cases/2026-12-06-tibetan-girl-documentary.md",
+  "license": "user-owned",
+  "genres": [
+    "documentary"
+  ],
+  "tags": [
+    "identity-lock",
+    "observational",
+    "empty-frame-ending",
+    "window-transition"
+  ],
+  "technique": {
+    "camera": "slow transitions written as one continuous move through the window ('the camera passes through the window in one continuous move'); unwritten, generation defaults to a match cut (observed 1.125s hard cut)",
+    "lighting": "window light sculpting the face for the beauty close-up with catchlights in the eyes; blue-hour window plus a red practical lamp for the closing empty frame",
+    "composition": "an @C01 design still is built first (twin braids, deep-red robe with cream collar, striped apron belt, turquoise jewellery as the single accent colour); the reference scope locks identity, outfit and hairstyle only",
+    "motion": "the ending exit is staged as fixed camera plus a per-second timeline plus an exit deadline (0-1s turn the knob, 1-2s close the notebook and stand, 2-3s stack the chair, 3-4s exit, 4-5s empty frame)",
+    "guardrails": [
+      "the identity lock must survive head turns, looking down and a hand passing near the face (all three stress points passed frame by frame)",
+      "clean modelling guardrail on the design still: no acne, no enlarged pores"
+    ],
+    "negative": [
+      "camera following the exiting subject",
+      "subject still in frame in the final second",
+      "identity drift between segments"
+    ],
+    "post": [
+      "grain v2 parameters (alls36 / overlay 0.75 / crf 15) applied first-pass with no rework; still-segment shadow frame-diff measured 1.326"
+    ]
+  },
+  "evidence": {
+    "verdict": "ready (pass 8, fail 0, unchecked 3); segment 2 took three draws, ending on a near-empty frame with an arm remnant at the right edge in the last ~0.7s",
+    "metrics": {
+      "specs": "15s vertical, 24fps",
+      "loudness": "-13.92 LUFS / TP -2.47 dBTP",
+      "shadow_frame_diff": 1.326,
+      "segment2_draws": 3
+    }
+  },
+  "applies_when": "observational documentary shorts with an identity-locked subject, window transitions and an empty-frame ending",
+  "avoid_when": "fast cutting; endings where the subject must vanish completely in under 5s without a per-second timeline and exit deadline",
+  "aliases": [
+    "西藏女孩",
+    "tibetan girl",
+    "女孩纪录片"
+  ]
+}

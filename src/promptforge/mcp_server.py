@@ -5,8 +5,11 @@ Tools any MCP client (Claude Code, Cursor, Gemini CLI, ...) can call:
 plus (v0.6) `preview_storyboard` and `fix_prompt`, plus (v1.3)
 `qc_storyboard`, `make_subtitles`, `make_shot_card` and `share_card`,
 plus (v1.6) `direct_voice`, and (v1.6.2) `reference_qc` and `dub_plan`
-with the engine license guard on `direct_voice`. Earlier tools are
-unchanged.
+with the engine license guard on `direct_voice`, plus (v1.9)
+`list_cases`, `get_case` and `dry_run_check`, casebook `reference`
+injection on the storyboard/auto/shot-card tools, panel-grid
+previews, and asset reference-chain checks on `check_assets`.
+Earlier tools are unchanged.
 Run:  python -m promptforge.mcp_server
 """
 from __future__ import annotations
@@ -27,6 +30,7 @@ _PROVIDER_PROP = {
     "description": "Enhance via an LLM provider API (grok/openai/claude/gemini/deepseek/openrouter/custom) using that provider's API key from the server environment; auto picks the first key found (priority grok > openai > claude > gemini > deepseek > openrouter > custom). Falls back to local generation without a key.",
 }
 _MODEL_PROP = {"type": "string", "description": "Model for the chosen provider (default: PROMPTFORGE_<PROVIDER>_MODEL env var, else the provider's built-in default)"}
+_REFERENCE_PROP = {"type": "string", "description": "Casebook reference case (id from list_cases, or free text like '参考牛奶浪'): injects that case's camera/lighting/motion technique (v1.9)"}
 
 
 def _board(args: dict, with_platform: bool = True) -> tuple[dict, list[str]]:
@@ -38,8 +42,9 @@ def _board(args: dict, with_platform: bool = True) -> tuple[dict, list[str]]:
         return make_storyboard_with_provider(
             args["idea"], args.get("total_seconds", 25), args.get("shots", 5),
             platform, provider=args["provider"], model=args.get("model"),
+            reference=args.get("reference"),
         )
-    return make_storyboard(args["idea"], args.get("total_seconds", 25), args.get("shots", 5), platform), []
+    return make_storyboard(args["idea"], args.get("total_seconds", 25), args.get("shots", 5), platform, reference=args.get("reference")), []
 
 TOOLS = [
     {
@@ -54,6 +59,7 @@ TOOLS = [
                 "platform": {"type": "string", "default": "short", "enum": ["short", "douyin", "tiktok", "youtube", "bilibili", "square"]},
                 "provider": _PROVIDER_PROP,
                 "model": _MODEL_PROP,
+                "reference": _REFERENCE_PROP,
             },
             "required": ["idea"],
         },
@@ -63,7 +69,7 @@ TOOLS = [
         "description": "Generate a storyboard and return its voiceover lines as an SRT subtitle file.",
         "inputSchema": {
             "type": "object",
-            "properties": {"idea": {"type": "string"}, "total_seconds": {"type": "integer", "default": 25}, "shots": {"type": "integer", "default": 5}, "provider": _PROVIDER_PROP, "model": _MODEL_PROP},
+            "properties": {"idea": {"type": "string"}, "total_seconds": {"type": "integer", "default": 25}, "shots": {"type": "integer", "default": 5}, "provider": _PROVIDER_PROP, "model": _MODEL_PROP, "reference": _REFERENCE_PROP},
             "required": ["idea"],
         },
     },
@@ -89,7 +95,7 @@ TOOLS = [
     },
     {
         "name": "preview_storyboard",
-        "description": "Generate a storyboard and return it as one self-contained HTML preview page (shot cards with timestamps, prompts, voiceover; inline CSS, no external resources).",
+        "description": "Generate a storyboard and return it as one self-contained HTML preview page (shot cards with timestamps, prompts, voiceover; inline CSS, no external resources). With grid=6 or 9, returns the print-ready panel grid instead (3x2 / 3x3 pages; each panel: description, camera, lighting, art direction, prompt, review badge).",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -99,6 +105,9 @@ TOOLS = [
                 "platform": {"type": "string", "default": "short", "enum": ["short", "douyin", "tiktok", "youtube", "bilibili", "square"]},
                 "provider": _PROVIDER_PROP,
                 "model": _MODEL_PROP,
+                "reference": _REFERENCE_PROP,
+                "grid": {"type": "integer", "enum": [6, 9], "description": "Panel-grid layout: 6 = 3x2 pages, 9 = 3x3 pages (omit for the standard preview page)"},
+                "review_json": {"type": "string", "description": "With grid: per-shot review JSON text (dict keyed by shot index, or a list aligned with the shots; entries may carry score/max/findings/missing/beat_role) feeding the review badges"},
             },
             "required": ["idea"],
         },
@@ -152,13 +161,14 @@ TOOLS = [
             "type": "object",
             "properties": {
                 "idea": {"type": "string"},
-                "genre": {"type": "string", "default": "epic", "description": "Genre lighting rig: epic/noir/cyberpunk/horror/romance/healing/comedy/kids/education/travel/product/tech/food/sports/documentary"},
+                "genre": {"type": "string", "default": "epic", "description": "Genre lighting rig (32): healing/comedy/epic/romance/product/education/travel/horror/kids/tech/noir/cyberpunk/documentary/food/sports/dance/history/drama/pets/asmr/beauty/wuxia/fitness/knowledge/mystery/scifi/home/cars/music/nature/workplace/gaming"},
                 "character": {"type": "string", "description": "Character description to lock as @C01 (written once, never re-described)"},
                 "defects": {"type": "array", "items": {"type": "string", "enum": ["light", "lens", "medium", "focus", "air"]}, "description": "2-3 defect families (default: the genre rig's picks)"},
                 "action": {"type": "string", "description": "The one clear action for the blocking section"},
                 "dialogue": {"type": "string", "description": "A spoken line for the blocking section"},
                 "aspect": {"type": "string", "default": "16:9", "enum": ["16:9", "9:16", "1:1", "2.39:1"]},
                 "format": {"type": "string", "default": "text", "enum": ["text", "json"]},
+                "reference": _REFERENCE_PROP,
             },
             "required": ["idea"],
         },
@@ -182,6 +192,8 @@ TOOLS = [
                 "force_sequence_text": {"type": "string", "description": "Custom force-sequence sentence (with force_sequence=custom)"},
                 "dance_style": {"type": "string", "enum": ["ballet", "classical", "kpop", "latin"], "description": "Dance genre style; choreography in bars of eight, cuts on musical accents"},
                 "tempo": {"type": "string", "enum": ["slow", "mid", "fast"], "description": "Dance tempo feel"},
+                "reference": _REFERENCE_PROP,
+                "dry_run_gate": {"type": "boolean", "default": False, "description": "Run the compilation dry run over the board + compiled prompts; a blocked verdict withholds the shot prompts and returns only the report (v1.9)"},
             },
             "required": ["idea"],
         },
@@ -263,8 +275,106 @@ TOOLS = [
                 "platform": {"type": "string", "default": "short", "enum": ["short", "douyin", "tiktok", "youtube", "bilibili", "square"]},
                 "provider": _PROVIDER_PROP,
                 "model": _MODEL_PROP,
+                "reference": _REFERENCE_PROP,
             },
             "required": ["idea"],
+        },
+    },
+    {
+        "name": "estimate_budget",
+        "description": "Estimate a storyboard's generation cost with the budget guard: per-shot line items on a named backend (registry planning prices), a 1.3x retry buffer for rejected takes, a low-high range, the first-two-shots sample cost, and a guard verdict against the project cap and single-action approval threshold. Use before shooting so cost surprises surface at planning time. Returns JSON.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "board_json": {"type": "string", "description": "Storyboard JSON text"},
+                "board": {"type": "object", "description": "Storyboard JSON object (alternative to board_json)"},
+                "backend": {"type": "string", "default": "generic-video", "description": "Video backend name from list_backends"},
+                "attempts": {"type": "number", "default": 1.3, "description": "Attempts per shot including rejected takes"},
+                "images_per_shot": {"type": "number", "default": 1.0},
+                "total_usd": {"type": "number", "default": 10.0, "description": "Project budget cap in USD"},
+                "threshold_usd": {"type": "number", "default": 0.5, "description": "Single-action approval threshold in USD"},
+                "mode": {"type": "string", "default": "cap", "enum": ["observe", "warn", "cap"]},
+            },
+        },
+    },
+    {
+        "name": "list_backends",
+        "description": "List the backend registry: video/image/TTS/music/stock/render backends with capabilities, dialect bindings, planning cost models and license notes. Prices are planning defaults with a stated basis, overridable per project. Returns JSON.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "kind": {"type": "string", "enum": ["video", "image", "tts", "music", "stock", "render"]},
+            },
+        },
+    },
+    {
+        "name": "pipeline_info",
+        "description": "List the declarative production pipeline presets (ai-short-film, stock-documentary, clip-factory, podcast-clips, localize-dub), or with a name return one preset plus its validation report (stage artifact chain, backend names, gates, review focus, success criteria). Returns JSON.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "description": "Preset name; omit to list all"},
+            },
+        },
+    },
+    {
+        "name": "check_assets",
+        "description": "Validate an asset license ledger: every stock/licensed/public-domain asset must carry provider, license and (for stock) original URL; generated assets must name their provider/model terms. Returns validation issues plus a summary with the publishable verdict. With board_json/board, also checks the storyboard's asset reference chain (v1.9): unregistered @ID mentions and missing references are errors, registered-but-unreferenced assets are warnings. Returns JSON.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "ledger_json": {"type": "string", "description": "Asset ledger JSON text"},
+                "ledger": {"type": "object", "description": "Asset ledger JSON object (alternative to ledger_json)"},
+                "board_json": {"type": "string", "description": "Storyboard JSON text; adds the asset reference-chain check (validate_refs) to the result"},
+                "board": {"type": "object", "description": "Storyboard JSON object (alternative to board_json)"},
+            },
+        },
+    },
+    {
+        "name": "list_cases",
+        "description": "List the casebook technique library (v1.9): structured lessons from real productions (camera/lighting/composition/motion/guardrails/post + evidence), injectable via the reference argument of make_storyboard / auto_package / make_shot_card. Returns JSON summaries {id, title, genres, tags}.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "genre": {"type": "string", "description": "Only cases tagged with this genre key"},
+            },
+        },
+    },
+    {
+        "name": "get_case",
+        "description": "Return one casebook case in full (technique dimensions, evidence verdict + metrics, applies_when/avoid_when). Accepts an exact case id or free text resolving to one (e.g. '参考牛奶浪'). Returns JSON.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "case_id": {"type": "string", "description": "Case id from list_cases, or free text naming one"},
+            },
+            "required": ["case_id"],
+        },
+    },
+    {
+        "name": "dry_run_check",
+        "description": "Compilation dry run (v1.9): run every validator over a storyboard (and optionally its compiled prompts) and return one verdict — dialect limits, 18-item lint, static-word ban, continuity contracts, N1-N5 narrative, required fields, asset ledger, orphan subtitles. Any error-level finding means ok=false: do not generate. Strict lint (below 18/18 is an error) defaults on when prompts are supplied and advisory for board-only checks, because storyboard visual_prompts are drafts. Returns JSON {ok, findings, scores, summary, formatted}.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "board_json": {"type": "string", "description": "Storyboard JSON text"},
+                "board": {"type": "object", "description": "Storyboard JSON object (alternative to board_json)"},
+                "prompts": {"type": "array", "items": {"type": "string"}, "description": "Compiled per-shot prompt texts aligned with the shots (linted instead of the board's draft visual_prompts)"},
+                "target": {"type": "string", "default": "none", "enum": ["none", "seedance", "kling", "veo", "sora"], "description": "Model dialect to validate against"},
+                "strict": {"type": "boolean", "description": "Strict lint: below 18/18 is an error (default: true with prompts, false board-only)"},
+                "ledger_json": {"type": "string", "description": "Optional asset license ledger JSON text to include in the check"},
+            },
+        },
+    },
+    {
+        "name": "resume_plan",
+        "description": "Read a segment checkpoint state file and return per-segment status plus the resume plan: which segments to run (unfinished or checksum-stale), which are blocked after exhausting attempts, and the next segment. Done means the artifact exists and its SHA-256 still matches. Returns JSON.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "state_path": {"type": "string", "description": "Path to the checkpoint state JSON"},
+            },
+            "required": ["state_path"],
         },
     },
 ]
@@ -295,7 +405,15 @@ def handle(req: dict) -> dict | None:
             from .preview import board_to_html
 
             board, notices = _board(args)
-            text = board_to_html(board)
+            if args.get("grid") is not None:
+                from .preview import board_to_grid_html
+
+                review = (json.loads(args["review_json"])
+                          if args.get("review_json") else None)
+                text = board_to_grid_html(board, grid=int(args["grid"]),
+                                          review=review)
+            else:
+                text = board_to_html(board)
             if notices:
                 text = "<!-- " + " | ".join(notices) + " -->\n" + text
         elif name == "fix_prompt":
@@ -335,6 +453,7 @@ def handle(req: dict) -> dict | None:
                 character=args.get("character"), defects=args.get("defects"),
                 action=args.get("action"), dialogue=args.get("dialogue"),
                 aspect=args.get("aspect", "16:9"),
+                reference=args.get("reference"),
             )
             text = shot_card_to_json(card) if args.get("format", "text") == "json" else shot_card_to_text(card)
         elif name == "continue_storyboard":
@@ -385,7 +504,9 @@ def handle(req: dict) -> dict | None:
                 force_sequence=args.get("force_sequence", "ground"),
                 force_sequence_text=args.get("force_sequence_text", ""),
                 dance_style=args.get("dance_style"),
-                tempo=args.get("tempo"))
+                tempo=args.get("tempo"),
+                reference=args.get("reference"),
+                dry_run_gate=bool(args.get("dry_run_gate", False)))
             parts = [result["summary"], "", result["files"]["MANIFEST.md"]]
             for rel in sorted(result["files"]):
                 if rel.startswith("shots/"):
@@ -404,6 +525,97 @@ def handle(req: dict) -> dict | None:
             text = share_card_html(board)
             if notices:
                 text = "<!-- " + " | ".join(notices) + " -->\n" + text
+        elif name == "estimate_budget":
+            from .budget import BudgetGuard
+
+            guard = BudgetGuard(
+                total_usd=float(args.get("total_usd", 10.0)),
+                single_action_approval_usd=float(
+                    args.get("threshold_usd", 0.50)),
+                mode=args.get("mode", "cap"))
+            board = args.get("board") or json.loads(args["board_json"])
+            plan = guard.estimate_from_board(
+                board, backend=args.get("backend", "generic-video"),
+                attempts=float(args.get("attempts", 1.3)),
+                images_per_shot=float(args.get("images_per_shot", 1.0)))
+            text = json.dumps(plan, ensure_ascii=False, indent=2)
+        elif name == "list_backends":
+            from .backends import backend_to_dict, list_backends
+
+            text = json.dumps(
+                [backend_to_dict(b) for b in list_backends(args.get("kind"))],
+                ensure_ascii=False, indent=2)
+        elif name == "pipeline_info":
+            from .pipelines import (list_pipelines, load_pipeline,
+                                    validate_pipeline)
+
+            if args.get("name"):
+                pipeline = load_pipeline(args["name"])
+                text = json.dumps(
+                    {"pipeline": pipeline,
+                     "validation": validate_pipeline(pipeline)},
+                    ensure_ascii=False, indent=2)
+            else:
+                text = json.dumps({"pipelines": list_pipelines()},
+                                  ensure_ascii=False, indent=2)
+        elif name == "check_assets":
+            from .assets import summarize_assets, validate_assets, validate_refs
+
+            out: dict = {}
+            ledger = args.get("ledger") or (
+                json.loads(args["ledger_json"]) if args.get("ledger_json") else None)
+            if ledger is not None:
+                out["validation"] = validate_assets(ledger)
+                out["summary"] = summarize_assets(ledger)
+            board = args.get("board") or (
+                json.loads(args["board_json"]) if args.get("board_json") else None)
+            if board is not None:
+                out["refs"] = validate_refs(board)
+            if not out:
+                raise ValueError(
+                    "check_assets needs a ledger (ledger_json/ledger) "
+                    "and/or a board (board_json/board)")
+            text = json.dumps(out, ensure_ascii=False, indent=2)
+        elif name == "list_cases":
+            from .casebook import list_cases
+
+            text = json.dumps({"cases": list_cases(genre=args.get("genre"))},
+                              ensure_ascii=False, indent=2)
+        elif name == "get_case":
+            from .casebook import load_case, resolve_reference
+
+            try:
+                case = load_case(args["case_id"])
+            except KeyError:
+                case = resolve_reference(args["case_id"])
+                if case is None:
+                    raise ValueError(
+                        f"unknown case: {args['case_id']!r} "
+                        "(see list_cases)")
+            text = json.dumps(case, ensure_ascii=False, indent=2)
+        elif name == "dry_run_check":
+            from .dryrun import dry_run, format_dry_run
+
+            board = args.get("board") or (
+                json.loads(args["board_json"]) if args.get("board_json") else None)
+            prompts = args.get("prompts")
+            strict = args.get("strict")
+            if strict is None:
+                strict = bool(prompts)
+            ledger = (json.loads(args["ledger_json"])
+                      if args.get("ledger_json") else None)
+            report = dry_run(board, prompts=prompts,
+                             target=args.get("target", "none"),
+                             strict_lint=bool(strict), ledger=ledger)
+            text = json.dumps({**report, "formatted": format_dry_run(report)},
+                              ensure_ascii=False, indent=2)
+        elif name == "resume_plan":
+            from .checkpoint import CheckpointState
+
+            state = CheckpointState(path=args["state_path"])
+            text = json.dumps(
+                {"status": state.status(), "resume": state.resume_plan()},
+                ensure_ascii=False, indent=2)
         else:
             return {"jsonrpc": "2.0", "id": rid, "error": {"code": -32602, "message": f"unknown tool {name}"}}
         result = {"content": [{"type": "text", "text": text}]}

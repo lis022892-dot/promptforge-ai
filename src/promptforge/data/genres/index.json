@@ -63,6 +63,70 @@
     {
       "name": "dance",
       "file": "dance.md"
+    },
+    {
+      "name": "history",
+      "file": "history.md"
+    },
+    {
+      "name": "drama",
+      "file": "drama.md"
+    },
+    {
+      "name": "pets",
+      "file": "pets.md"
+    },
+    {
+      "name": "asmr",
+      "file": "asmr.md"
+    },
+    {
+      "name": "beauty",
+      "file": "beauty.md"
+    },
+    {
+      "name": "wuxia",
+      "file": "wuxia.md"
+    },
+    {
+      "name": "fitness",
+      "file": "fitness.md"
+    },
+    {
+      "name": "knowledge",
+      "file": "knowledge.md"
+    },
+    {
+      "name": "mystery",
+      "file": "mystery.md"
+    },
+    {
+      "name": "scifi",
+      "file": "scifi.md"
+    },
+    {
+      "name": "home",
+      "file": "home.md"
+    },
+    {
+      "name": "cars",
+      "file": "cars.md"
+    },
+    {
+      "name": "music",
+      "file": "music.md"
+    },
+    {
+      "name": "nature",
+      "file": "nature.md"
+    },
+    {
+      "name": "workplace",
+      "file": "workplace.md"
+    },
+    {
+      "name": "gaming",
+      "file": "gaming.md"
     }
   ]
 }

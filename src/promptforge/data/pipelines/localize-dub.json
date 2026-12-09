@@ -1,0 +1,154 @@
+{
+  "budget_default_usd": 3.0,
+  "category": "localization",
+  "description": "Transcript-first localization: translated subtitles, dubbed audio and optional lip-synced variants from an existing video. Timing is preserved before fluency is polished; per-locale consistency is a gate, not a hope. Voice work runs through PromptForge voice direction and the local Chatterbox/Kokoro engines where possible.",
+  "external_inputs": [
+    "source_video"
+  ],
+  "name": "localize-dub",
+  "stages": [
+    {
+      "backends": [],
+      "checkpoint": true,
+      "human_gate": true,
+      "inputs": [
+        "source_video"
+      ],
+      "max_retries": 3,
+      "name": "brief",
+      "outputs": [
+        "brief"
+      ],
+      "purpose": "Fix source language, target languages, per-language deliverable mode (subtitles / dub / lip-sync) and glossary requirements.",
+      "review_focus": [
+        "deliverable mode is explicit per language",
+        "protected terms and names listed up front"
+      ],
+      "success_criteria": [
+        "brief records localization scope and dub mode per locale"
+      ],
+      "director_gate": true
+    },
+    {
+      "backends": [
+        "ffmpeg-local"
+      ],
+      "checkpoint": true,
+      "human_gate": true,
+      "inputs": [
+        "brief",
+        "source_video"
+      ],
+      "max_retries": 3,
+      "name": "transcript",
+      "outputs": [
+        "transcript_package"
+      ],
+      "purpose": "Source transcript strong enough to localize from, then a reviewable target-language script package per locale before any synthesis.",
+      "review_focus": [
+        "glossary and protected terms survive translation",
+        "translated lines fit their timing windows"
+      ],
+      "success_criteria": [
+        "script package reviewable per locale before synthesis"
+      ],
+      "director_gate": true
+    },
+    {
+      "backends": [],
+      "checkpoint": true,
+      "human_gate": true,
+      "inputs": [
+        "transcript_package"
+      ],
+      "max_retries": 3,
+      "name": "treatment_plan",
+      "outputs": [
+        "treatment_plan"
+      ],
+      "purpose": "Per-deliverable treatment: dub mode chosen realistically, timing-drift and on-screen-text risks mapped, lip-sync limited to shots that can support it.",
+      "review_focus": [
+        "lip-sync only where the shot supports it",
+        "on-screen text plan per locale (replace, subtitle, or leave)"
+      ],
+      "success_criteria": [
+        "every deliverable has a defined treatment"
+      ],
+      "director_gate": true
+    },
+    {
+      "backends": [
+        "chatterbox-local",
+        "kokoro-local",
+        "cloud-tts"
+      ],
+      "checkpoint": true,
+      "human_gate": false,
+      "inputs": [
+        "treatment_plan",
+        "transcript_package"
+      ],
+      "max_retries": 3,
+      "name": "dubbing",
+      "outputs": [
+        "dub_assets"
+      ],
+      "purpose": "Synthesize dubbed lines with voice direction (emotion, stress, pace); three takes per line, voice-qc selection, Whisper anti-swallow check; subtitles regrouped per locale.",
+      "review_focus": [
+        "voice identity locked across lines (no drift between sentences)",
+        "no swallowed words: transcript check per take"
+      ],
+      "success_criteria": [
+        "every line passes voice-qc thresholds",
+        "subtitle cues respect reading-speed limits per locale"
+      ]
+    },
+    {
+      "backends": [
+        "ffmpeg-local"
+      ],
+      "checkpoint": true,
+      "human_gate": false,
+      "inputs": [
+        "dub_assets",
+        "source_video"
+      ],
+      "max_retries": 3,
+      "name": "compose",
+      "outputs": [
+        "localized_videos"
+      ],
+      "purpose": "Lay dubbed audio and subtitles onto the source picture; dialogue shots verified with mouth-frame strips where lip-sync is claimed.",
+      "review_focus": [
+        "timing drift measured, not eyeballed",
+        "non-speaking characters stay silent on screen"
+      ],
+      "success_criteria": [
+        "per-locale outputs probe clean",
+        "lip-sync verification recorded per dialogue shot"
+      ]
+    },
+    {
+      "backends": [],
+      "checkpoint": true,
+      "human_gate": true,
+      "inputs": [
+        "localized_videos"
+      ],
+      "max_retries": 1,
+      "name": "publish",
+      "outputs": [
+        "publish_package"
+      ],
+      "purpose": "Per-locale publish package with cost line; dubbing disclosure where the platform requires it.",
+      "review_focus": [
+        "AI-dub disclosure present where required"
+      ],
+      "success_criteria": [
+        "publish package complete per locale"
+      ],
+      "director_gate": true
+    }
+  ],
+  "version": "1.0"
+}

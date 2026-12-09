@@ -1,0 +1,92 @@
+{
+  "cases": [
+    {
+      "id": "milk-wave-slow-motion",
+      "file": "milk-wave-slow-motion.json",
+      "title": "牛奶浪慢动作广告镜头",
+      "genres": [
+        "product",
+        "asmr"
+      ],
+      "tags": [
+        "slow-motion",
+        "liquid",
+        "typography-safe-area",
+        "macro",
+        "foley"
+      ]
+    },
+    {
+      "id": "chinese-dance-watersleeve",
+      "file": "chinese-dance-watersleeve.json",
+      "title": "中国古典舞水袖（节拍同步）",
+      "genres": [
+        "dance"
+      ],
+      "tags": [
+        "beat-sync",
+        "water-sleeves",
+        "seam-continuity",
+        "single-source-audio"
+      ]
+    },
+    {
+      "id": "tibetan-girl-documentary",
+      "file": "tibetan-girl-documentary.json",
+      "title": "西藏女孩观察式纪录片",
+      "genres": [
+        "documentary"
+      ],
+      "tags": [
+        "identity-lock",
+        "observational",
+        "empty-frame-ending",
+        "window-transition"
+      ]
+    },
+    {
+      "id": "tibetan-pov-golden-mountain",
+      "file": "tibetan-pov-golden-mountain.json",
+      "title": "西藏日照金山 POV",
+      "genres": [
+        "travel"
+      ],
+      "tags": [
+        "pov",
+        "first-person",
+        "golden-peak",
+        "shadow-exit",
+        "continuous-drift"
+      ]
+    },
+    {
+      "id": "cafe-morning-dialogue",
+      "file": "cafe-morning-dialogue.json",
+      "title": "咖啡厅晨光对白短片",
+      "genres": [
+        "healing",
+        "romance"
+      ],
+      "tags": [
+        "dialogue",
+        "native-sync-speech",
+        "tail-frame-anchor",
+        "two-shot"
+      ]
+    },
+    {
+      "id": "mug-table-continuity",
+      "file": "mug-table-continuity.json",
+      "title": "双人桌边·固定杯子三镜样例",
+      "genres": [
+        "drama"
+      ],
+      "tags": [
+        "prop-continuity",
+        "axis-rule",
+        "over-shoulder",
+        "state-chain"
+      ]
+    }
+  ]
+}

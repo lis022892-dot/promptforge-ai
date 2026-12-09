@@ -396,6 +396,65 @@ separate negative fields.
 promptforge learn promptforge-package campus-pkg
 ```
 
+## 6b. Casebook, dry run, asset registry, panel grid (v1.9)
+
+Six structured cases from real productions live in the casebook.
+Each carries six technique dimensions (camera / lighting /
+composition / motion / guardrails+negative / post), measured
+evidence, and applicability hints. `--reference` injects a case
+into `storyboard`, `cinematic`, `shotcard` and `auto`; each
+consumer reads only the dimensions it owns.
+
+```bash
+promptforge cases list
+promptforge cases show milk-wave-slow-motion
+promptforge storyboard "a slow-motion milk wave product shot" \
+  --reference milk-wave-slow-motion --format json > board.json
+promptforge cinematic "a slow-motion milk wave product shot" \
+  --genre product --reference "参考牛奶浪"
+```
+
+The compilation dry run is the pre-generation gate: dialect
+limits, the 18-item lint, the static-word ban (negation-aware),
+continuity contracts, N1–N5 narrative, required fields, the asset
+ledger and orphan subtitles in one verdict. Any error exits 1.
+Board-only runs treat lint as advisory (storyboard
+`visual_prompt`s are drafts) and say so; compiled prompts are
+linted strictly.
+
+```bash
+promptforge dry-run board.json                       # advisory lint
+promptforge dry-run board.json --strict              # draft prompts must hit 18/18
+promptforge dry-run pkg/storyboard.json --prompts pkg --target seedance
+promptforge dry-run --idea "a lighthouse keeper watches a storm" --shots 3
+promptforge auto "a slow-motion milk wave product shot" \
+  --reference milk-wave-slow-motion --dry-run-gate   # blocked => no shots/*.txt, exit 1
+```
+
+Assets are a typed registry (`C01/S01/P01/PRD01/KF01/REF01`).
+`@ID` mentions in shot text resolve against it; an unregistered
+mention is a hard error. Boards, manifests and ledgers carry a
+`_meta` stamp (stage, director review round, approval) — a reject
+at review round 2 blocks instead of looping.
+
+```bash
+promptforge assets register --registry registry.json --type product \
+  --label "ivory milk wave hero" --reference-path refs/milk.png \
+  --reference-scope identity --lock-text "ivory milk wave"
+promptforge storyboard "a slow-motion milk wave product shot" \
+  --assets registry.json --format json > board.json
+promptforge assets check-refs board.json             # exit 1 on broken refs
+promptforge assets scaffold --board board.json -o ledger.json
+promptforge dry-run board.json --ledger ledger.json
+```
+
+Print-ready panel pages for review:
+
+```bash
+promptforge preview --from-json board.json --grid 9 -o grid.html
+promptforge preview --from-json board.json --grid 6 --review review.json -o grid6.html
+```
+
 ## 7. MCP server
 
 See [MCP.md](MCP.md). The MCP server exposes the same pipeline as

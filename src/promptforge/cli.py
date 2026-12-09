@@ -1,4 +1,4 @@
-"""CLI: promptforge storyboard | character | check-skill | cinematic | shotcard | lint-prompt | fix-prompt | preview | compare | batch | eval | qc | subtitles | mcp"""
+"""CLI: promptforge storyboard | character | check-skill | cinematic | shotcard | lint-prompt | fix-prompt | preview | compare | batch | eval | qc | subtitles | auto | cases | dry-run | assets | mcp"""
 from __future__ import annotations
 
 import argparse
@@ -32,6 +32,10 @@ def main(argv: list[str] | None = None) -> int:
                    help="model for the chosen provider (default: PROMPTFORGE_<PROVIDER>_MODEL env var, else the provider's built-in default)")
     s.add_argument("--model-target", choices=MODEL_TARGETS, default="none",
                    help="validate the storyboard against a video model's documented limits (dialect layer: seedance / kling / veo / sora); warnings go to stderr, output is never silently rewritten")
+    s.add_argument("--reference", default=None,
+                   help="casebook reference case (id or free text, e.g. milk-wave-slow-motion or '参考牛奶浪'): injects its camera/lighting/motion technique into the board (see: promptforge cases list)")
+    s.add_argument("--assets", default=None, metavar="JSON",
+                   help="asset registry JSON file (a list of register_asset entries, or {\"assets\": [...]}): pre-registered assets join the board registry; an entry matching C01/S01/P01 enriches it")
 
     ch = sub.add_parser("character", help="build a character consistency sheet")
     ch.add_argument("name")
@@ -80,6 +84,8 @@ def main(argv: list[str] | None = None) -> int:
     ci.add_argument("--self-check", action="store_true", help="append the 18-item lint score")
     ci.add_argument("--model-target", choices=MODEL_TARGETS, default="none",
                     help="validate the prompt against a video model's documented limits (dialect layer: seedance / kling / veo / sora); warnings go to stderr, the prompt is never silently rewritten")
+    ci.add_argument("--reference", default=None,
+                    help="casebook reference case (id or free text): injects its camera/lighting/composition/motion technique and guardrails (see: promptforge cases list)")
 
     sc = sub.add_parser("shotcard", help="build a compositor shot-card prompt: character lock -> light list -> imperfection list -> blocking (lights are placed before defects, because almost every defect is caused by light)")
     sc.add_argument("idea", nargs="?", help="the shot idea (not needed with --quickref)")
@@ -95,6 +101,8 @@ def main(argv: list[str] | None = None) -> int:
     sc.add_argument("--aspect", choices=["16:9", "9:16", "1:1", "2.39:1"], default="16:9")
     sc.add_argument("--format", choices=["text", "json"], default="text")
     sc.add_argument("--quickref", action="store_true", help="print the defect quick reference (effect -> light to place -> sentence to write) instead of a card")
+    sc.add_argument("--reference", default=None,
+                    help="casebook reference case (id or free text): its lighting technique feeds the key light (explicit --key-light wins; see: promptforge cases list)")
 
     lp = sub.add_parser("lint-prompt", help="score any video prompt against the 18-item cinematic checklist (camera/lens/focal anchors, imperfections, beats, movement, quiet ending, audio rule, text guardrail, aspect — plus v1.1: named-element negatives, camera imperfections, style exclusions, explicit end state + chained start state, action cut points — plus v1.2: no empty aesthetic filler words — plus v1.7: subject-native composition anchor, material-motion rule). Accepts a JSON prompt file too.")
     lp.add_argument("path", help="text file containing the prompt (plain text or JSON)")
@@ -117,6 +125,10 @@ def main(argv: list[str] | None = None) -> int:
                     help="same provider options as storyboard (ignored with --from-json)")
     pv.add_argument("--model", default=None, help="model for the chosen provider")
     pv.add_argument("--share-card", action="store_true", help="render the 1200x630 share card (poster layout: title, stats, shot timeline, longest-shot spotlight) instead of the full preview page — screenshot it and post it")
+    pv.add_argument("--grid", type=int, choices=[6, 9], default=None,
+                    help="render the print-ready panel grid instead: 6 = 3x2 pages, 9 = 3x3 pages; each panel carries description/camera/lighting/art direction/prompt/review sections with a review badge")
+    pv.add_argument("--review", default=None, metavar="JSON",
+                    help="with --grid: per-shot review JSON (dict keyed by shot index, or a list aligned with the shots; entries may carry score/max/findings/missing/beat_role) feeding the review badges; shots without an entry read unreviewed")
     pv.add_argument("-o", "--output", default=None, help="write the HTML to this file (default: print to stdout)")
 
     cp = sub.add_parser("compare", help="side-by-side: local storyboard vs cinematic prompt for one idea (offline)")
@@ -190,6 +202,10 @@ def main(argv: list[str] | None = None) -> int:
     au.add_argument("--dance-style", choices=["ballet", "classical", "kpop", "latin"], default=None,
                     help="dance genre style (default ballet-modern); choreography counted in bars of eight, cuts on musical accents")
     au.add_argument("--tempo", choices=["slow", "mid", "fast"], default=None, help="dance tempo feel (default: the style's own)")
+    au.add_argument("--reference", default=None,
+                    help="casebook reference case (id or free text): its technique is injected into the board, shot prompts and shot cards (see: promptforge cases list)")
+    au.add_argument("--dry-run-gate", action="store_true",
+                    help="run the compilation dry run over the board + compiled prompts before writing; a blocked verdict withholds shots/*.txt (only the dry-run report ships) and exits 1")
 
     ct = sub.add_parser("continue", help="continue a film from a previous storyboard JSON: the next segment inherits the end state, SNAP numbering, axis and asset locks, and resumes the tail cut action — build long films segment by segment without restarting")
     ct.add_argument("board", help="previous segment's storyboard JSON file")
@@ -229,6 +245,144 @@ def main(argv: list[str] | None = None) -> int:
 
     ln = sub.add_parser("learn", help="aggregate past auto packages (manifest.json) into generator-improvement suggestions: recurring lint repairs, vividness/aesthetic misses, dialect warnings")
     ln.add_argument("paths", nargs="+", help="package directories or manifest.json files")
+
+    bk = sub.add_parser("backends", help="list the backend registry: generation/render backends with capabilities, dialect bindings and planning cost models (prices are planning defaults, overridable per project)")
+    bk.add_argument("--kind", choices=["video", "image", "tts", "music", "stock", "render"], default=None)
+    bk.add_argument("--format", choices=["text", "json"], default="text")
+
+    bg = sub.add_parser("budget", help="budget guard: estimate a storyboard's generation cost, reserve/reconcile spend against a project cap with an approval threshold, and keep the cost ledger (exit 1 when the guard blocks)")
+    bg_sub = bg.add_subparsers(dest="budget_cmd", required=True)
+    bge = bg_sub.add_parser("estimate", help="estimate a storyboard JSON's generation cost per shot, with retry buffer and low-high range")
+    bge.add_argument("board", help="storyboard JSON file")
+    bge.add_argument("--backend", default="generic-video", help="video backend name from the registry (default generic-video)")
+    bge.add_argument("--attempts", type=float, default=1.3, help="attempts per shot incl. rejected takes (default 1.3)")
+    bge.add_argument("--images-per-shot", type=float, default=1.0, help="anchor stills per shot (default 1; 0 disables)")
+    bge.add_argument("--total", type=float, default=10.0, help="project budget cap in USD (default 10)")
+    bge.add_argument("--threshold", type=float, default=0.50, help="single-action approval threshold in USD (default 0.50)")
+    bge.add_argument("--mode", choices=["observe", "warn", "cap"], default="cap")
+    bge.add_argument("--format", choices=["text", "json"], default="text")
+    bgc = bg_sub.add_parser("check", help="preflight one paid action against the guard without reserving")
+    bgc.add_argument("--ledger", required=True, help="cost ledger JSON (created on first reserve)")
+    bgc.add_argument("--backend", required=True)
+    bgc.add_argument("--operation", default="")
+    bgc.add_argument("--seconds", type=float, default=0.0)
+    bgc.add_argument("--count", type=float, default=0.0)
+    bgc.add_argument("--total", type=float, default=10.0)
+    bgc.add_argument("--threshold", type=float, default=0.50)
+    bgc.add_argument("--mode", choices=["observe", "warn", "cap"], default="cap")
+    bgr = bg_sub.add_parser("reserve", help="estimate + reserve one paid action (refuses over threshold/cap unless --approved covers the threshold)")
+    bgr.add_argument("--ledger", required=True)
+    bgr.add_argument("--backend", required=True)
+    bgr.add_argument("--operation", default="")
+    bgr.add_argument("--seconds", type=float, default=0.0)
+    bgr.add_argument("--count", type=float, default=0.0)
+    bgr.add_argument("--approved", action="store_true", help="a human approved this action (covers threshold + first-paid-use gates, never the cap)")
+    bgr.add_argument("--total", type=float, default=10.0)
+    bgr.add_argument("--threshold", type=float, default=0.50)
+    bgr.add_argument("--mode", choices=["observe", "warn", "cap"], default="cap")
+    bgre = bg_sub.add_parser("reconcile", help="close a reservation with actual spend")
+    bgre.add_argument("--ledger", required=True)
+    bgre.add_argument("--entry", required=True)
+    bgre.add_argument("--actual", type=float, required=True)
+    bgre.add_argument("--failed", action="store_true", help="the action failed (spend still counts)")
+    bgf = bg_sub.add_parser("refund", help="cancel a reservation that will not execute")
+    bgf.add_argument("--ledger", required=True)
+    bgf.add_argument("--entry", required=True)
+    bgs = bg_sub.add_parser("summary", help="ledger totals + the publishable cost line")
+    bgs.add_argument("--ledger", required=True)
+    bgs.add_argument("--format", choices=["text", "json"], default="text")
+
+    pl = sub.add_parser("pipeline", help="declarative production pipeline presets: stages, artifact contracts, gates, review focus and success criteria as data")
+    pl_sub = pl.add_subparsers(dest="pipeline_cmd", required=True)
+    pl_sub.add_parser("list", help="list built-in pipeline presets")
+    pls = pl_sub.add_parser("show", help="show one pipeline preset (name or JSON path)")
+    pls.add_argument("name")
+    pls.add_argument("--format", choices=["text", "json"], default="text")
+    plv = pl_sub.add_parser("validate", help="validate a pipeline definition (artifact chain, backends, gates); exit 1 on errors")
+    plv.add_argument("name", help="preset name or JSON path")
+    plv.add_argument("--format", choices=["text", "json"], default="text")
+
+    ast = sub.add_parser("assets", help="asset license ledger: provenance for every asset (provider, license, original URL, usage); missing license evidence blocks publishing")
+    ast_sub = ast.add_subparsers(dest="assets_cmd", required=True)
+    asv = ast_sub.add_parser("validate", help="validate a ledger JSON; exit 1 when not publishable")
+    asv.add_argument("ledger")
+    asv.add_argument("--format", choices=["text", "json"], default="text")
+    ass = ast_sub.add_parser("summary", help="ledger totals by source/license + publishable verdict")
+    ass.add_argument("ledger")
+    ass.add_argument("--format", choices=["text", "json"], default="text")
+    asc = ast_sub.add_parser("scaffold", help="build a ledger skeleton from a storyboard JSON (one generated entry per shot)")
+    asc.add_argument("--board", required=True)
+    asc.add_argument("--provider", default="")
+    asc.add_argument("--model", default="")
+    asc.add_argument("-o", "--output", default=None, help="write to this file (default: stdout)")
+    asr = ast_sub.add_parser("register", help="register one asset into a registry JSON file (typed id auto-numbered: C/S/P/PRD/KF/REF + two digits; the file is created when missing)")
+    asr.add_argument("--registry", required=True, help="registry JSON file (a list of asset entries, or {\"assets\": [...]})")
+    asr.add_argument("--type", required=True, choices=["character", "scene", "prop", "product", "keyframe", "reference"], help="asset type (drives the id prefix)")
+    asr.add_argument("--label", required=True, help="human-readable asset name/description")
+    asr.add_argument("--id", default=None, help="explicit asset id (default: next free number for the type)")
+    asr.add_argument("--reference-path", default="", help="reference image/file path anchoring this asset")
+    asr.add_argument("--reference-scope", default="", help="what the reference anchors (e.g. identity, scene, prop)")
+    asr.add_argument("--lock-text", default="", help="identity wording pasted into prompts for this asset")
+    asr.add_argument("--canonical", action=argparse.BooleanOptionalAction, default=None, help="mark as the authoritative version (default: true for a reference asset with a path, else false)")
+    asr.add_argument("--snapshot-id", default=None, help="keyframes only: the SNAP id this keyframe freezes")
+    asr.add_argument("--first-shot", type=int, default=None, help="first shot index referencing this asset")
+    asr.add_argument("--shots", default=None, help="comma-separated shot indices referencing this asset")
+    ascr = ast_sub.add_parser("check-refs", help="check a storyboard's asset reference chain against its registry: unregistered @ID mentions and missing references are errors (exit 1), registered-but-unreferenced assets are warnings")
+    ascr.add_argument("board", help="storyboard JSON file")
+    ascr.add_argument("--registry", default=None, help="registry JSON file to check against (default: the board's own assets)")
+    ascr.add_argument("--ledger", default=None, help="asset ledger JSON: its registry_id entries form the registry to check against (ignored when --registry is given)")
+    ascr.add_argument("--format", choices=["text", "json"], default="text")
+
+    ck = sub.add_parser("checkpoint", help="segment checkpoints: per-segment state with artifact checksums; resume runs only unfinished or stale segments (max attempts per segment, default 3)")
+    ck_sub = ck.add_subparsers(dest="checkpoint_cmd", required=True)
+    cki = ck_sub.add_parser("init", help="create/refresh checkpoint state from a storyboard or a segment list")
+    cki.add_argument("--state", required=True, help="checkpoint state JSON path")
+    cki.add_argument("--board", default=None, help="storyboard JSON (segments = one per shot)")
+    cki.add_argument("--segments", default=None, help="comma-separated segment ids")
+    cki.add_argument("--project", default="")
+    cki.add_argument("--max-attempts", type=int, default=3)
+    cks = ck_sub.add_parser("status", help="show per-segment state (done only when the artifact checksum verifies)")
+    cks.add_argument("--state", required=True)
+    cks.add_argument("--format", choices=["text", "json"], default="text")
+    ckr = ck_sub.add_parser("resume", help="print the resume plan: segments to run, blocked segments, next segment")
+    ckr.add_argument("--state", required=True)
+    ckr.add_argument("--format", choices=["text", "json"], default="text")
+    ckst = ck_sub.add_parser("start", help="mark a segment in progress (counts an attempt)")
+    ckst.add_argument("--state", required=True)
+    ckst.add_argument("segment")
+    ckd = ck_sub.add_parser("done", help="mark a segment done with its artifact (checksum recorded)")
+    ckd.add_argument("--state", required=True)
+    ckd.add_argument("segment")
+    ckd.add_argument("--artifact", required=True)
+    ckf = ck_sub.add_parser("fail", help="mark a segment failed with an error note")
+    ckf.add_argument("--state", required=True)
+    ckf.add_argument("segment")
+    ckf.add_argument("--error", default="")
+    ckrs = ck_sub.add_parser("reset", help="send a segment back to pending")
+    ckrs.add_argument("--state", required=True)
+    ckrs.add_argument("segment")
+
+    cs = sub.add_parser("cases", help="case technique library: structured lessons from real productions, injectable via --reference on storyboard/cinematic/shotcard/auto")
+    cs_sub = cs.add_subparsers(dest="cases_cmd", required=True)
+    csl = cs_sub.add_parser("list", help="list casebook cases (id, title, genres, tags)")
+    csl.add_argument("--genre", default=None, help="only cases tagged with this genre key")
+    csl.add_argument("--format", choices=["text", "json"], default="text")
+    css = cs_sub.add_parser("show", help="show one case in full (technique dimensions, evidence, applicability)")
+    css.add_argument("case_id", help="case id (see: promptforge cases list)")
+    css.add_argument("--format", choices=["text", "json"], default="text")
+
+    dr = sub.add_parser("dry-run", help="compilation dry run: every validator, one verdict, before generation money moves — dialect limits, 18-item lint, static-word ban, continuity contracts, N1-N5 narrative, required fields, asset ledger, orphan subtitles; any error blocks (exit 1)")
+    dr.add_argument("board", nargs="?", default=None, help="storyboard JSON file (or use --idea to generate one)")
+    dr.add_argument("--idea", default=None, help="generate the board from this one-line idea instead of reading a file")
+    dr.add_argument("--seconds", type=int, default=25, help="with --idea: total seconds (default 25)")
+    dr.add_argument("--shots", type=int, default=5, help="with --idea: shot count (default 5)")
+    dr.add_argument("--platform", choices=sorted(PLATFORMS), default="short", help="with --idea: platform preset")
+    dr.add_argument("--reference", default=None, help="with --idea: casebook reference case to inject")
+    dr.add_argument("--target", choices=MODEL_TARGETS, default="none", help="model dialect to validate against (default none: skip dialect checks)")
+    dr.add_argument("--prompts", default=None, metavar="DIR", help="directory of compiled per-shot prompts (shots/shot-NN.txt or *.txt, negative files excluded): linted strictly by default")
+    dr.add_argument("--strict", action=argparse.BooleanOptionalAction, default=None, help="strict lint: any shot below 18/18 is an error (default: strict with --prompts, advisory for board-only runs because storyboard visual_prompts are drafts)")
+    dr.add_argument("--ledger", default=None, help="asset license ledger JSON to include in the check")
+    dr.add_argument("--format", choices=["text", "json"], default="text")
 
     sub.add_parser("mcp", help="run the MCP server on stdio")
 
@@ -364,12 +518,15 @@ def main(argv: list[str] | None = None) -> int:
                                         force_sequence_text=args.force_sequence_text,
                                         dance_style=args.dance_style,
                                         tempo=args.tempo,
-                                        narrative_segment=args.segment)
+                                        narrative_segment=args.segment,
+                                        reference=args.reference,
+                                        dry_run_gate=args.dry_run_gate)
         except ValueError as exc:
             print(f"promptforge: {exc}", file=sys.stderr)
             return 2
         print(result["summary"])
-        return 0
+        gate = result["manifest"].get("dry_run")
+        return 1 if gate is not None and not gate["ok"] else 0
     if args.cmd == "learn":
         from .learn import format_learn, learn_report
 
@@ -388,7 +545,8 @@ def main(argv: list[str] | None = None) -> int:
                                          force_sequence=args.force_sequence,
                                          force_sequence_text=args.force_sequence_text,
                                          dance_style=args.dance_style,
-                                         tempo=args.tempo)
+                                         tempo=args.tempo,
+                                         reference=args.reference)
         except ValueError as exc:
             print(f"promptforge: {exc}", file=sys.stderr)
             return 2
@@ -403,7 +561,8 @@ def main(argv: list[str] | None = None) -> int:
                                        force_sequence=args.force_sequence,
                                        force_sequence_text=args.force_sequence_text,
                                        dance_style=args.dance_style,
-                                       tempo=args.tempo)
+                                       tempo=args.tempo,
+                                       reference=args.reference)
             if args.self_check:
                 obj["lint"] = lint_prompt(out)
             print(json.dumps(obj, ensure_ascii=False, indent=2))
@@ -452,7 +611,8 @@ def main(argv: list[str] | None = None) -> int:
             card = build_shot_card(args.idea, genre=args.genre, character=character,
                                    lights=lights or None, defects=defects,
                                    action=args.action, dialogue=args.dialogue,
-                                   aspect=args.aspect)
+                                   aspect=args.aspect,
+                                   reference=args.reference)
         except ValueError as exc:
             print(f"promptforge: {exc}", file=sys.stderr)
             return 2
@@ -510,7 +670,20 @@ def main(argv: list[str] | None = None) -> int:
                 board = make_storyboard(args.idea, args.seconds, args.shots, args.platform)
         else:
             p.error("preview needs an idea or --from-json")
-        if args.share_card:
+        if args.share_card and args.grid:
+            p.error("preview: --share-card and --grid are alternatives; pick one")
+        if args.grid:
+            from .preview import board_to_grid_html
+
+            review = None
+            if args.review:
+                try:
+                    review = json.loads(Path(args.review).read_text(encoding="utf-8"))
+                except (OSError, ValueError) as exc:
+                    print(f"promptforge: cannot load review JSON from {args.review}: {exc}", file=sys.stderr)
+                    return 2
+            page = board_to_grid_html(board, grid=args.grid, review=review)
+        elif args.share_card:
             from .sharecard import share_card_html
 
             page = share_card_html(board)
@@ -523,18 +696,35 @@ def main(argv: list[str] | None = None) -> int:
             print(page, end="")
         return 0
     if args.cmd == "storyboard":
-        if args.provider != "local":
-            from .providers import make_storyboard_with_provider
+        board_assets = None
+        if args.assets:
+            try:
+                raw_assets = json.loads(Path(args.assets).read_text(encoding="utf-8"))
+                board_assets = raw_assets.get("assets") if isinstance(raw_assets, dict) else raw_assets
+                if not isinstance(board_assets, list):
+                    raise ValueError("assets file must hold a list of entries or {\"assets\": [...]}")
+            except (OSError, ValueError) as exc:
+                print(f"promptforge: cannot load assets from {args.assets}: {exc}", file=sys.stderr)
+                return 2
+        try:
+            if args.provider != "local":
+                from .providers import make_storyboard_with_provider
 
-            board, notices = make_storyboard_with_provider(
-                args.idea, args.seconds, args.shots, args.platform,
-                provider=args.provider, model=args.model,
-            )
-            for notice in notices:  # stderr, so md/json/srt/csv on stdout stays clean
-                print(f"promptforge: {notice}", file=sys.stderr)
-        else:
-            board = make_storyboard(args.idea, args.seconds, args.shots, args.platform,
-                                        narrative_segment=args.segment)
+                board, notices = make_storyboard_with_provider(
+                    args.idea, args.seconds, args.shots, args.platform,
+                    provider=args.provider, model=args.model,
+                    assets=board_assets, reference=args.reference,
+                )
+                for notice in notices:  # stderr, so md/json/srt/csv on stdout stays clean
+                    print(f"promptforge: {notice}", file=sys.stderr)
+            else:
+                board = make_storyboard(args.idea, args.seconds, args.shots, args.platform,
+                                            narrative_segment=args.segment,
+                                            assets=board_assets,
+                                            reference=args.reference)
+        except ValueError as exc:
+            print(f"promptforge: {exc}", file=sys.stderr)
+            return 2
         if args.model_target != "none":
             from .dialects import format_warnings, validate_board
 
@@ -702,6 +892,345 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(out, end="")
         return 0
+    if args.cmd == "backends":
+        from .backends import backend_to_dict, backends_report, list_backends
+
+        if args.format == "json":
+            print(json.dumps([backend_to_dict(b) for b in list_backends(args.kind)],
+                             ensure_ascii=False, indent=2))
+        else:
+            print(backends_report(args.kind))
+        return 0
+    if args.cmd == "budget":
+        from .budget import (ApprovalRequiredError, BudgetExceededError,
+                             BudgetGuard, format_plan)
+        from .preview import load_board_json
+
+        def _guard(with_ledger=True):
+            return BudgetGuard(
+                total_usd=args.total,
+                single_action_approval_usd=args.threshold,
+                mode=args.mode,
+                ledger_path=args.ledger if with_ledger else None)
+
+        try:
+            if args.budget_cmd == "estimate":
+                board = load_board_json(args.board)
+                guard = _guard(with_ledger=False)
+                plan = guard.estimate_from_board(
+                    board, backend=args.backend, attempts=args.attempts,
+                    images_per_shot=args.images_per_shot)
+                if args.format == "json":
+                    print(json.dumps(plan, ensure_ascii=False, indent=2))
+                else:
+                    print(format_plan(plan))
+                return 0 if plan["verdict"]["ok"] else 1
+            if args.budget_cmd == "check":
+                guard = _guard()
+                entry_id = guard.estimate(args.backend, args.operation,
+                                          seconds=args.seconds,
+                                          count=args.count)
+                verdict = guard.check(entry_id)
+                guard.discard(entry_id)
+                print(json.dumps(verdict, ensure_ascii=False, indent=2))
+                return 0 if verdict["ok"] else 1
+            if args.budget_cmd == "reserve":
+                guard = _guard()
+                entry_id = guard.estimate(args.backend, args.operation,
+                                          seconds=args.seconds,
+                                          count=args.count)
+                entry = guard.reserve(entry_id, approved=args.approved)
+                print(json.dumps(entry, ensure_ascii=False, indent=2))
+                return 0
+            if args.budget_cmd == "reconcile":
+                guard = BudgetGuard(ledger_path=args.ledger)
+                entry = guard.reconcile(args.entry, args.actual,
+                                        success=not args.failed)
+                print(json.dumps(entry, ensure_ascii=False, indent=2))
+                return 0
+            if args.budget_cmd == "refund":
+                guard = BudgetGuard(ledger_path=args.ledger)
+                entry = guard.refund(args.entry)
+                print(json.dumps(entry, ensure_ascii=False, indent=2))
+                return 0
+            if args.budget_cmd == "summary":
+                guard = BudgetGuard(ledger_path=args.ledger)
+                if args.format == "json":
+                    print(json.dumps(guard.summary(), ensure_ascii=False, indent=2))
+                else:
+                    print(guard.format_summary())
+                return 0
+        except (ApprovalRequiredError, BudgetExceededError) as exc:
+            print(f"promptforge: budget guard: {exc}", file=sys.stderr)
+            return 1
+        except (OSError, ValueError, KeyError) as exc:
+            print(f"promptforge: {exc}", file=sys.stderr)
+            return 2
+    if args.cmd == "pipeline":
+        from .pipelines import (format_pipeline, format_validation,
+                                list_pipelines, load_pipeline,
+                                validate_pipeline)
+
+        try:
+            if args.pipeline_cmd == "list":
+                for name in list_pipelines():
+                    print(name)
+                return 0
+            pipeline = load_pipeline(args.name)
+            if args.pipeline_cmd == "show":
+                if args.format == "json":
+                    print(json.dumps(pipeline, ensure_ascii=False, indent=2))
+                else:
+                    print(format_pipeline(pipeline))
+                return 0
+            report = validate_pipeline(pipeline)
+            if args.format == "json":
+                print(json.dumps(report, ensure_ascii=False, indent=2))
+            else:
+                print(format_validation(report))
+            return 0 if report["ok"] else 1
+        except (OSError, ValueError, KeyError) as exc:
+            print(f"promptforge: {exc}", file=sys.stderr)
+            return 2
+    if args.cmd == "assets":
+        from .assets import (format_summary, format_validation, load_ledger,
+                             register_asset, scaffold_from_board,
+                             summarize_assets, validate_assets, validate_refs)
+        from .preview import load_board_json
+
+        def _load_registry(path):
+            """Registry JSON -> (entries list, wrapper dict or None)."""
+            pth = Path(path)
+            if not pth.is_file():
+                return [], None
+            raw = json.loads(pth.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                entries = raw.get("assets")
+                if not isinstance(entries, list):
+                    raise ValueError(f"{path}: registry object needs an 'assets' list")
+                return entries, raw
+            if not isinstance(raw, list):
+                raise ValueError(f"{path}: registry must be a list or an object with 'assets'")
+            return raw, None
+
+        try:
+            if args.assets_cmd == "register":
+                registry, wrapper = _load_registry(args.registry)
+                kw: dict = {
+                    "reference": {"path": args.reference_path,
+                                  "scope": args.reference_scope},
+                    "lock_text": args.lock_text,
+                    "first_shot": args.first_shot,
+                    "shots": ([int(x) for x in args.shots.split(",") if x.strip()]
+                              if args.shots else []),
+                }
+                if args.id:
+                    kw["id"] = args.id
+                if args.canonical is not None:
+                    kw["canonical"] = args.canonical
+                if args.snapshot_id:
+                    kw["snapshot_id"] = args.snapshot_id
+                entry = register_asset(registry, args.type, args.label, **kw)
+                if wrapper is not None:
+                    wrapper["assets"] = registry
+                    out_obj = wrapper
+                else:
+                    out_obj = registry
+                Path(args.registry).write_text(
+                    json.dumps(out_obj, ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8")
+                print(json.dumps(entry, ensure_ascii=False, indent=2))
+                print(f"promptforge: registered {entry['id']} in {args.registry} "
+                      f"({len(registry)} assets)", file=sys.stderr)
+                return 0
+            if args.assets_cmd == "check-refs":
+                board = load_board_json(args.board)
+                registry = None
+                if args.registry:
+                    registry, _wrapper = _load_registry(args.registry)
+                elif args.ledger:
+                    ledger_obj = load_ledger(args.ledger)
+                    registry = [
+                        {"id": e["registry_id"], "type": e.get("type", "")}
+                        for e in ledger_obj.get("assets", [])
+                        if isinstance(e, dict) and isinstance(e.get("registry_id"), str)
+                    ]
+                report = validate_refs(board, registry)
+                if args.format == "json":
+                    print(json.dumps(report, ensure_ascii=False, indent=2))
+                else:
+                    verdict = "OK" if report["ok"] else "BROKEN REFERENCES"
+                    print(f"asset refs: {verdict} — {report['errors']} error(s), "
+                          f"{report['warnings']} warning(s) "
+                          f"({report['assets']} registered, "
+                          f"referenced: {', '.join(report['referenced']) or 'none'})")
+                    for issue in report["issues"]:
+                        where = f"{issue['asset']}: " if issue.get("asset") else ""
+                        print(f"  [{issue['level']}] {where}{issue['msg']}")
+                    if not report["issues"]:
+                        print("  (no issues)")
+                return 0 if report["ok"] else 1
+            if args.assets_cmd == "scaffold":
+                board = load_board_json(args.board)
+                ledger = scaffold_from_board(board, provider=args.provider,
+                                             model=args.model)
+                text = json.dumps(ledger, ensure_ascii=False, indent=2) + "\n"
+                if args.output:
+                    Path(args.output).write_text(text, encoding="utf-8")
+                    print(f"promptforge: wrote {args.output} "
+                          f"({len(ledger['assets'])} assets)", file=sys.stderr)
+                else:
+                    print(text, end="")
+                return 0
+            ledger = load_ledger(args.ledger)
+            if args.assets_cmd == "validate":
+                report = validate_assets(ledger)
+                if args.format == "json":
+                    print(json.dumps(report, ensure_ascii=False, indent=2))
+                else:
+                    print(format_validation(report))
+                return 0 if report["ok"] else 1
+            summary = summarize_assets(ledger)
+            if args.format == "json":
+                print(json.dumps(summary, ensure_ascii=False, indent=2))
+            else:
+                print(format_summary(summary))
+            return 0 if summary["publishable"] else 1
+        except (OSError, ValueError, KeyError) as exc:
+            print(f"promptforge: {exc}", file=sys.stderr)
+            return 2
+    if args.cmd == "checkpoint":
+        from .checkpoint import CheckpointState, segments_from_board
+        from .preview import load_board_json
+
+        try:
+            state = CheckpointState(path=args.state)
+            if args.checkpoint_cmd == "init":
+                state.project = args.project or state.project
+                state.max_attempts = args.max_attempts
+                if args.board:
+                    ids = segments_from_board(load_board_json(args.board))
+                elif args.segments:
+                    ids = [s.strip() for s in args.segments.split(",") if s.strip()]
+                else:
+                    p.error("checkpoint init needs --board or --segments")
+                state.init_segments(ids)
+                print(state.format_status())
+                return 0
+            if args.checkpoint_cmd == "status":
+                if args.format == "json":
+                    print(json.dumps(state.status(), ensure_ascii=False, indent=2))
+                else:
+                    print(state.format_status())
+                return 0
+            if args.checkpoint_cmd == "resume":
+                plan = state.resume_plan()
+                if args.format == "json":
+                    print(json.dumps(plan, ensure_ascii=False, indent=2))
+                else:
+                    print(state.format_status())
+                return 1 if plan["blocked"] else 0
+            if args.checkpoint_cmd == "start":
+                print(json.dumps(state.start(args.segment),
+                                 ensure_ascii=False, indent=2))
+                return 0
+            if args.checkpoint_cmd == "done":
+                print(json.dumps(state.mark_done(args.segment, args.artifact),
+                                 ensure_ascii=False, indent=2))
+                return 0
+            if args.checkpoint_cmd == "fail":
+                print(json.dumps(state.mark_failed(args.segment, args.error),
+                                 ensure_ascii=False, indent=2))
+                return 0
+            if args.checkpoint_cmd == "reset":
+                print(json.dumps(state.reset(args.segment),
+                                 ensure_ascii=False, indent=2))
+                return 0
+        except (OSError, ValueError, KeyError) as exc:
+            print(f"promptforge: {exc}", file=sys.stderr)
+            return 2
+    if args.cmd == "cases":
+        from .casebook import list_cases, load_case
+
+        if args.cases_cmd == "list":
+            cases = list_cases(genre=args.genre)
+            if args.format == "json":
+                print(json.dumps(cases, ensure_ascii=False, indent=2))
+            else:
+                for c in cases:
+                    print(f"{c['id']}  {c['title']}  "
+                          f"[{', '.join(c['genres'])}]  "
+                          f"tags: {', '.join(c['tags'])}")
+                print(f"{len(cases)} case(s) — inject one with --reference <id>")
+            return 0
+        try:
+            case = load_case(args.case_id)
+        except KeyError as exc:
+            print(f"promptforge: {exc}", file=sys.stderr)
+            return 2
+        if args.format == "json":
+            print(json.dumps(case, ensure_ascii=False, indent=2))
+        else:
+            tech = case["technique"]
+            print(f"{case['id']} — {case['title']}")
+            print(f"source: {case['source']}  license: {case['license']}")
+            print(f"genres: {', '.join(case['genres'])}  tags: {', '.join(case['tags'])}")
+            for field in ("camera", "lighting", "composition", "motion"):
+                print(f"\n{field}: {tech[field]}")
+            for field in ("guardrails", "negative", "post"):
+                print(f"\n{field}:")
+                for item in tech[field]:
+                    print(f"  - {item}")
+            print(f"\nevidence: {case['evidence']['verdict']}")
+            print(f"metrics: {json.dumps(case['evidence']['metrics'], ensure_ascii=False)}")
+            print(f"applies_when: {case['applies_when']}")
+            print(f"avoid_when: {case['avoid_when']}")
+        return 0
+    if args.cmd == "dry-run":
+        from .dryrun import dry_run, format_dry_run
+        from .preview import load_board_json
+
+        try:
+            if args.idea:
+                board = make_storyboard(args.idea, args.seconds, args.shots,
+                                        args.platform,
+                                        reference=args.reference)
+            elif args.board:
+                board = load_board_json(args.board)
+            else:
+                p.error("dry-run needs a board.json path or --idea")
+            prompts = None
+            if args.prompts:
+                pdir = Path(args.prompts)
+                shots_dir = pdir / "shots"
+                search_dir = shots_dir if shots_dir.is_dir() else pdir
+                files = sorted(
+                    f for f in search_dir.glob("*.txt")
+                    if not f.name.endswith(".negative.txt"))
+                if not files:
+                    print(f"promptforge: no prompt .txt files under {args.prompts}",
+                          file=sys.stderr)
+                    return 2
+                prompts = [f.read_text(encoding="utf-8") for f in files]
+            ledger = None
+            if args.ledger:
+                ledger = json.loads(Path(args.ledger).read_text(encoding="utf-8"))
+        except (OSError, ValueError, KeyError) as exc:
+            print(f"promptforge: {exc}", file=sys.stderr)
+            return 2
+        strict = args.strict if args.strict is not None else bool(prompts)
+        report = dry_run(board, prompts=prompts, target=args.target,
+                         strict_lint=strict, ledger=ledger)
+        if args.format == "json":
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        else:
+            if not prompts and not strict:
+                print("note: board-only dry run — lint is advisory "
+                      "(strict_lint=False) because storyboard "
+                      "visual_prompts are drafts; pass --prompts with "
+                      "compiled prompts (or --strict) for the hard gate")
+            print(format_dry_run(report))
+        return 0 if report["ok"] else 1
     if args.cmd == "mcp":
         from .mcp_server import main as mcp_main
 

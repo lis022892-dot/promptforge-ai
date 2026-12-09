@@ -644,7 +644,7 @@
       "idea": "a swordsman duels in the rain at night",
       "model": "kling",
       "expect": {
-        "genre": "epic",
+        "genre": "wuxia",
         "lint_min_all": 18,
         "files_min": 14,
         "contains": [
@@ -952,6 +952,518 @@
         "error_rules_contains": [
           "N3",
           "N4"
+        ]
+      }
+    },
+    {
+      "id": "cinematic-history-pack",
+      "kind": "cinematic",
+      "idea": "a Tang dynasty general studies a campaign map by lamplight",
+      "genre": "history",
+      "expect": {
+        "contains": [
+          "chipped bronze cup"
+        ],
+        "lint_min": 15
+      }
+    },
+    {
+      "id": "storyboard-history-detection",
+      "kind": "storyboard",
+      "idea": "三国谋士夜观星象定下火攻之计",
+      "platform": "short",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "genre": "history",
+        "shots": 5
+      }
+    },
+    {
+      "id": "cinematic-drama-pack",
+      "kind": "cinematic",
+      "idea": "a hidden heir slides a signed contract across the boardroom table",
+      "genre": "drama",
+      "expect": {
+        "contains": [
+          "creased contract page"
+        ],
+        "lint_min": 15
+      }
+    },
+    {
+      "id": "storyboard-drama-detection",
+      "kind": "storyboard",
+      "idea": "被赶出豪门的她三年后逆袭归来",
+      "platform": "short",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "genre": "drama",
+        "shots": 5
+      }
+    },
+    {
+      "id": "cinematic-pets-pack",
+      "kind": "cinematic",
+      "idea": "a kitten discovers a sun patch on the living room floor",
+      "genre": "pets",
+      "expect": {
+        "contains": [
+          "scratched sofa corner"
+        ],
+        "lint_min": 15
+      }
+    },
+    {
+      "id": "storyboard-pets-detection",
+      "kind": "storyboard",
+      "idea": "我家猫咪偷吃小鱼干被抓包",
+      "platform": "short",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "genre": "pets",
+        "shots": 5
+      }
+    },
+    {
+      "id": "cinematic-asmr-pack",
+      "kind": "cinematic",
+      "idea": "slow tea pouring and rain sounds for sleep",
+      "genre": "asmr",
+      "expect": {
+        "contains": [
+          "bubble clinging to the glass rim"
+        ],
+        "lint_min": 15
+      }
+    },
+    {
+      "id": "storyboard-asmr-detection",
+      "kind": "storyboard",
+      "idea": "解压的牛奶浪慢动作配水滴声",
+      "platform": "short",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "genre": "asmr",
+        "shots": 5
+      }
+    },
+    {
+      "id": "cinematic-beauty-pack",
+      "kind": "cinematic",
+      "idea": "a five-minute morning makeup routine at a bright vanity",
+      "genre": "beauty",
+      "expect": {
+        "contains": [
+          "flyaway hair"
+        ],
+        "lint_min": 15
+      }
+    },
+    {
+      "id": "storyboard-beauty-detection",
+      "kind": "storyboard",
+      "idea": "新手化妆教程，五分钟出门妆",
+      "platform": "short",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "genre": "beauty",
+        "shots": 5
+      }
+    },
+    {
+      "id": "cinematic-wuxia-pack",
+      "kind": "cinematic",
+      "idea": "a wuxia swordsman crosses a misty stone bridge",
+      "genre": "wuxia",
+      "expect": {
+        "contains": [
+          "nicked sword guard"
+        ],
+        "lint_min": 15
+      }
+    },
+    {
+      "id": "storyboard-wuxia-detection",
+      "kind": "storyboard",
+      "idea": "白衣剑客在竹林决斗",
+      "platform": "short",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "genre": "wuxia",
+        "shots": 5
+      }
+    },
+    {
+      "id": "cinematic-fitness-pack",
+      "kind": "cinematic",
+      "idea": "a morning yoga workout by a bright window",
+      "genre": "fitness",
+      "expect": {
+        "contains": [
+          "chalk dust on the grip"
+        ],
+        "lint_min": 15
+      }
+    },
+    {
+      "id": "storyboard-fitness-detection",
+      "kind": "storyboard",
+      "idea": "健身房深蹲突破平台期",
+      "platform": "short",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "genre": "fitness",
+        "shots": 5
+      }
+    },
+    {
+      "id": "cinematic-knowledge-pack",
+      "kind": "cinematic",
+      "idea": "a talking head explainer on compound interest",
+      "genre": "knowledge",
+      "expect": {
+        "contains": [
+          "crooked book stack"
+        ],
+        "lint_min": 15
+      }
+    },
+    {
+      "id": "storyboard-knowledge-detection",
+      "kind": "storyboard",
+      "idea": "口播讲清一个认知误区",
+      "platform": "short",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "genre": "knowledge",
+        "shots": 5
+      }
+    },
+    {
+      "id": "cinematic-mystery-pack",
+      "kind": "cinematic",
+      "idea": "a whodunit in a locked library at midnight",
+      "genre": "mystery",
+      "expect": {
+        "contains": [
+          "torn ticket stub"
+        ],
+        "lint_min": 15
+      }
+    },
+    {
+      "id": "storyboard-mystery-detection",
+      "kind": "storyboard",
+      "idea": "密室案件，线索指向管家",
+      "platform": "short",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "genre": "mystery",
+        "shots": 5
+      }
+    },
+    {
+      "id": "cinematic-scifi-pack",
+      "kind": "cinematic",
+      "idea": "a spaceship crew sees an alien planet through the viewport",
+      "genre": "scifi",
+      "expect": {
+        "contains": [
+          "frost feathering one viewport corner"
+        ],
+        "lint_min": 15
+      }
+    },
+    {
+      "id": "storyboard-scifi-detection",
+      "kind": "storyboard",
+      "idea": "星舰穿越小行星带",
+      "platform": "short",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "genre": "scifi",
+        "shots": 5
+      }
+    },
+    {
+      "id": "cinematic-home-pack",
+      "kind": "cinematic",
+      "idea": "a studio room makeover in one weekend",
+      "genre": "home",
+      "expect": {
+        "contains": [
+          "paint drip dried on the skirting board"
+        ],
+        "lint_min": 15
+      }
+    },
+    {
+      "id": "storyboard-home-detection",
+      "kind": "storyboard",
+      "idea": "小户型房间改造前后对比",
+      "platform": "short",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "genre": "home",
+        "shots": 5
+      }
+    },
+    {
+      "id": "cinematic-cars-pack",
+      "kind": "cinematic",
+      "idea": "driving a classic car along a coastal road at golden hour",
+      "genre": "cars",
+      "expect": {
+        "contains": [
+          "stone chip on the mirror cap"
+        ],
+        "lint_min": 15
+      }
+    },
+    {
+      "id": "storyboard-cars-detection",
+      "kind": "storyboard",
+      "idea": "跑车山路自驾看日落",
+      "platform": "short",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "genre": "cars",
+        "shots": 5
+      }
+    },
+    {
+      "id": "cinematic-music-pack",
+      "kind": "cinematic",
+      "idea": "a singer performs a new song under stage lights",
+      "genre": "music",
+      "expect": {
+        "contains": [
+          "worn pickguard scratch"
+        ],
+        "lint_min": 15
+      }
+    },
+    {
+      "id": "storyboard-music-detection",
+      "kind": "storyboard",
+      "idea": "乐队现场演出一首新歌",
+      "platform": "short",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "genre": "music",
+        "shots": 5
+      }
+    },
+    {
+      "id": "cinematic-nature-pack",
+      "kind": "cinematic",
+      "idea": "wildlife in a misty forest at dawn",
+      "genre": "nature",
+      "expect": {
+        "contains": [
+          "broken branch in the foreground"
+        ],
+        "lint_min": 15
+      }
+    },
+    {
+      "id": "storyboard-nature-detection",
+      "kind": "storyboard",
+      "idea": "雪山草原的极光之夜",
+      "platform": "short",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "genre": "nature",
+        "shots": 5
+      }
+    },
+    {
+      "id": "cinematic-workplace-pack",
+      "kind": "cinematic",
+      "idea": "office life: the meeting that changed everything",
+      "genre": "workplace",
+      "expect": {
+        "contains": [
+          "sticky note curling off the monitor"
+        ],
+        "lint_min": 15
+      }
+    },
+    {
+      "id": "storyboard-workplace-detection",
+      "kind": "storyboard",
+      "idea": "打工人周报汇报翻车现场",
+      "platform": "short",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "genre": "workplace",
+        "shots": 5
+      }
+    },
+    {
+      "id": "cinematic-gaming-pack",
+      "kind": "cinematic",
+      "idea": "a gaming clutch moment on the final round",
+      "genre": "gaming",
+      "expect": {
+        "contains": [
+          "worn WASD keycap shine"
+        ],
+        "lint_min": 15
+      }
+    },
+    {
+      "id": "storyboard-gaming-detection",
+      "kind": "storyboard",
+      "idea": "电竞决赛最后一波团战",
+      "platform": "short",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "genre": "gaming",
+        "shots": 5
+      }
+    },
+    {
+      "id": "narrative-history-spine",
+      "kind": "narrative",
+      "idea": "a Tang dynasty general decides the campaign on one river crossing",
+      "genre": "history",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "score_min": 90,
+        "blocked": false,
+        "shape": "spine"
+      }
+    },
+    {
+      "id": "narrative-nature-kishotenketsu",
+      "kind": "narrative",
+      "idea": "mist lifts over a quiet valley as first light crosses the ridge",
+      "genre": "nature",
+      "seconds": 20,
+      "shots": 3,
+      "expect": {
+        "score_min": 90,
+        "blocked": false,
+        "shape": "kishotenketsu"
+      }
+    },
+    {
+      "id": "narrative-asmr-kishotenketsu",
+      "kind": "narrative",
+      "idea": "milk waves fold and settle in slow motion, sound first",
+      "genre": "asmr",
+      "seconds": 20,
+      "shots": 3,
+      "expect": {
+        "score_min": 90,
+        "blocked": false,
+        "shape": "kishotenketsu"
+      }
+    },
+    {
+      "id": "narrative-drama-spine",
+      "kind": "narrative",
+      "idea": "a hidden heir returns to the boardroom with one signed paper",
+      "genre": "drama",
+      "seconds": 25,
+      "shots": 5,
+      "expect": {
+        "score_min": 90,
+        "blocked": false,
+        "shape": "spine"
+      }
+    },
+    {
+      "id": "dryrun-compiled-pass",
+      "kind": "dryrun",
+      "idea": "a lighthouse keeper watches a storm roll in",
+      "seconds": 15,
+      "shots": 3,
+      "genre": "epic",
+      "duration": 5,
+      "prompts_from": "cinematic",
+      "target": "seedance",
+      "strict": true,
+      "expect": {
+        "ok": true,
+        "lint_min": 18,
+        "narrative_min": 100
+      }
+    },
+    {
+      "id": "dryrun-broken-board-blocked",
+      "kind": "dryrun",
+      "board": {
+        "genre": "epic",
+        "platform": "short",
+        "total_seconds": 10,
+        "shots": [
+          {
+            "index": 1,
+            "visual_prompt": "a frozen motionless statue in a still frame",
+            "camera": "",
+            "start_state": {},
+            "end_state": {},
+            "cut_point": {}
+          }
+        ]
+      },
+      "strict": true,
+      "expect": {
+        "ok": false,
+        "errors_min": 2,
+        "error_rules_contains": [
+          "required.",
+          "static."
+        ]
+      }
+    },
+    {
+      "id": "case-ref-milk-wave-storyboard",
+      "kind": "case_ref",
+      "idea": "a slow-motion milk wave product shot",
+      "reference": "milk-wave-slow-motion",
+      "via": "storyboard",
+      "expect": {
+        "case_id": "milk-wave-slow-motion",
+        "contains": [
+          "typography safe-area",
+          "Composition anchor (reference milk-wave-slow-motion)",
+          "Motion technique (reference milk-wave-slow-motion)"
+        ]
+      }
+    },
+    {
+      "id": "case-ref-milk-wave-cinematic",
+      "kind": "case_ref",
+      "idea": "a slow-motion milk wave product shot",
+      "reference": "参考牛奶浪",
+      "via": "cinematic",
+      "genre": "product",
+      "expect": {
+        "case_id": "milk-wave-slow-motion",
+        "contains": [
+          "45-degree side light",
+          "locked-off macro",
+          "white-on-white"
         ]
       }
     }

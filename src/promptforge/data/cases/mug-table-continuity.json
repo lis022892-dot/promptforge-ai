@@ -1,0 +1,50 @@
+{
+  "id": "mug-table-continuity",
+  "title": "双人桌边·固定杯子三镜样例",
+  "source": "forge-cases/2026-12-07-mug-table-sample.md",
+  "license": "user-owned",
+  "genres": [
+    "drama"
+  ],
+  "tags": [
+    "prop-continuity",
+    "axis-rule",
+    "over-shoulder",
+    "state-chain"
+  ],
+  "technique": {
+    "camera": "180-degree axis kept on the window side; over-shoulder answering coverage (over B's shoulder to A medium close-up, reverse over A's shoulder to B) with opposed eyelines — the woman looks frame-right, the man frame-left",
+    "lighting": "morning soft light from frame-left, held identical across all three shots",
+    "composition": "a fixed prop lock — 'single red ceramic mug, handle pointing frame-left, untouched' — with the prop kept inside the lower third of frame through push-ins and over-shoulder moves",
+    "motion": "tail-frame chained segments; J-cut dialogue 0.3s ahead of the second seam; gesture afterglow held at the cut points",
+    "guardrails": [
+      "prop state (position, orientation, holder) rides in the state chain, and every shot's asset_refs must include all on-stage assets (a missing P01 must be caught by the validator)",
+      "no laughing, grinning or camera gaze; clean-skin guardrail for beauty genres"
+    ],
+    "negative": [
+      "prop drifting out of frame during a push-in (observed ~2s at seam 1-2 and from 12.6s)",
+      "background drift (a menu board and red chair back appeared in shot 3)"
+    ],
+    "post": [
+      "re-check cut points with scene detection after any fps conversion (24 to 30fps shifted seam 2 by +8 frames; deviation over 2 frames goes back to the rough cut)",
+      "loudnorm headroom: target TP -2.0 because AAC re-encoding raises true peak 0.3-3dB; never stack gain adjustments after the finish"
+    ]
+  },
+  "evidence": {
+    "verdict": "ready; both seams within 2 frames after re-trim, Gate A PASS, dialogue Whisper-verbatim, prop and eyeline audits passed",
+    "metrics": {
+      "specs": "3 shots, 13.6s final cut",
+      "loudness": "-15.07 LUFS / TP -1.99 dBTP",
+      "seam_deviation_frames": 2,
+      "fps_conversion_shift_frames": 8
+    }
+  },
+  "applies_when": "two-person table dialogue where a fixed prop proves continuity across coverage angles",
+  "avoid_when": "moving-camera product reveals; shots where the prop must legitimately leave the frame",
+  "aliases": [
+    "固定杯子",
+    "mug table",
+    "杯子三镜",
+    "双人桌边"
+  ]
+}

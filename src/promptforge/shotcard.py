@@ -249,6 +249,134 @@ GENRE_RIGS: dict[str, dict] = {
         "style": "85mm",
         "shot": "full-body wide, 50mm, eye level, slow orbit",
     },
+    "history": {
+        "setting": "old hall interior, dust in slanted dusk light",
+        "key": "low amber light from frame-left through a lattice window, hard-edged",
+        "points": ["the lattice window", "one oil lamp practical on the table"],
+        "defects": ["air", "light", "medium"],
+        "style": "500t",
+        "shot": "medium shot, 35mm, slow push-in toward the map table",
+    },
+    "drama": {
+        "setting": "modern office interior, glass and warm practicals",
+        "key": "large soft key from frame-left, clean on skin, gentle falloff",
+        "points": ["the soft key", "warm desk practicals behind"],
+        "defects": ["focus", "light"],
+        "style": "arri",
+        "shot": "medium close two-shot, 50mm, slow push-in on the reaction",
+    },
+    "pets": {
+        "setting": "lived-in living room, afternoon window light",
+        "key": "soft window light from frame-left at floor level",
+        "points": ["the window", "one warm lamp practical"],
+        "defects": ["focus", "air"],
+        "style": "cooke",
+        "shot": "low close shot, 50mm, at pet eye level, gentle follow",
+    },
+    "asmr": {
+        "setting": "dark quiet studio, one textured surface",
+        "key": "one soft raking light from frame-left, grazing the texture",
+        "points": ["the raking light", "a faint rim strip behind"],
+        "defects": ["focus", "lens"],
+        "style": "85mm",
+        "shot": "extreme macro close shot, 100mm, locked off, motion inside the frame only",
+    },
+    "beauty": {
+        "setting": "bright vanity corner, clean backdrop",
+        "key": "large soft key from frame-left, wrapping, catchlight in both eyes",
+        "points": ["the soft key", "one warm practical glow behind"],
+        "defects": ["focus", "light"],
+        "style": "85mm",
+        "shot": "beauty close shot, 85mm, eye level, slow push-in",
+    },
+    "wuxia": {
+        "setting": "misty bamboo grove edge, wet stone path",
+        "key": "soft mountain light from frame-left through mist, gentle contrast",
+        "points": ["the misted sky light", "one distant lantern practical"],
+        "defects": ["air", "focus", "light"],
+        "style": "panavision",
+        "shot": "wide tracking shot, 35mm, gliding parallel to the duel",
+    },
+    "fitness": {
+        "setting": "bright training space, mats and racks",
+        "key": "hard daylight from frame-right, sharp muscle shadows",
+        "points": ["the window light", "one overhead practical row"],
+        "defects": ["air", "focus"],
+        "style": "red",
+        "shot": "low medium shot, 35mm, tracking the movement line",
+    },
+    "knowledge": {
+        "setting": "quiet study corner, shelves soft behind",
+        "key": "large soft key from frame-left, clean catchlights",
+        "points": ["the soft key", "one warm desk lamp practical"],
+        "defects": ["focus", "medium"],
+        "style": "arri",
+        "shot": "medium close shot, 50mm, locked off, eyes to lens",
+    },
+    "mystery": {
+        "setting": "dim study interior, one desk lamp pool",
+        "key": "single desk lamp from frame-left, hard pool of light",
+        "points": ["the desk lamp", "cold window light behind"],
+        "defects": ["light", "focus", "medium"],
+        "style": "500t",
+        "shot": "close shot, 50mm, slow push toward the clue",
+    },
+    "scifi": {
+        "setting": "vessel corridor, cold practicals and haze",
+        "key": "cold overhead strip light from frame-left, hard falloff",
+        "points": ["the strip light", "one amber warning practical"],
+        "defects": ["air", "light", "lens"],
+        "style": "panavision",
+        "shot": "wide tracking shot, 24mm, low, moving with the figure",
+    },
+    "home": {
+        "setting": "real apartment room, afternoon window light",
+        "key": "warm window light from frame-left raking across textures",
+        "points": ["the window", "one warm pendant practical"],
+        "defects": ["air", "focus"],
+        "style": "arri",
+        "shot": "wide shot, 24mm, slow pan across the room layers",
+    },
+    "cars": {
+        "setting": "open road at golden hour, dust in the air",
+        "key": "low sun from frame-right raking across the bodywork",
+        "points": ["the sun", "distant town lights"],
+        "defects": ["air", "lens", "focus"],
+        "style": "red",
+        "shot": "low tracking shot, 35mm, at wheel height, panning with the car",
+    },
+    "music": {
+        "setting": "small stage, haze and coloured washes",
+        "key": "hard backlight from frame-right cutting through haze",
+        "points": ["the backlight", "one warm front practical"],
+        "defects": ["air", "light", "lens"],
+        "style": "panavision",
+        "shot": "medium shot, 35mm, push-in on the musical accent",
+    },
+    "nature": {
+        "setting": "open valley at dawn, mist layers",
+        "key": "first sun from frame-right raking across the mist",
+        "points": ["the sun", "one bright break in the cloud"],
+        "defects": ["air", "light", "focus"],
+        "style": "imax70",
+        "shot": "extreme wide shot, telephoto compression, locked and patient",
+    },
+    "workplace": {
+        "setting": "open office, late afternoon light",
+        "key": "soft window light from frame-left, even and clean",
+        "points": ["the window", "monitor glow practicals"],
+        "defects": ["focus", "medium"],
+        "style": "arri",
+        "shot": "medium shot, 50mm, slow push-in across the desk",
+    },
+    "gaming": {
+        "setting": "gaming desk at night, monitor glow",
+        "key": "cool monitor light from frame-left on the face",
+        "points": ["the monitor", "one warm desk lamp behind"],
+        "defects": ["light", "focus", "lens"],
+        "style": "red",
+        "shot": "close shot, 35mm, over the shoulder toward the screen",
+    },
 }
 
 _DEFAULT_RIG = GENRE_RIGS["epic"]
@@ -277,19 +405,25 @@ def _character_lock(character) -> str:
 def build_shot_card(idea: str, genre: str = "epic", character=None,
                     lights: dict | None = None, defects: list | None = None,
                     action: str | None = None, dialogue: str | None = None,
-                    aspect: str = "16:9") -> dict:
+                    aspect: str = "16:9", reference=None) -> dict:
     """Build one shot card as a dict (render with shot_card_to_text /
     shot_card_to_json). ``lights`` may override {setting, key, points};
-    ``defects`` may name 2-3 of the five families."""
+    ``defects`` may name 2-3 of the five families. ``reference``
+    (v1.9 casebook) feeds its lighting technique through the same
+    override channel: an explicit ``lights`` value wins over the
+    case technique, which wins over the genre rig."""
     idea = " ".join(str(idea).split()).strip()
     if not idea:
         raise ValueError("idea is empty")
     rig = GENRE_RIGS.get(genre, _DEFAULT_RIG)
     genre = genre if genre in GENRE_PACKS else "epic"
 
+    from .casebook import coerce_reference, technique_lines
+    ref_case = coerce_reference(reference)
+    ref_lighting = technique_lines(ref_case)["lighting"] if ref_case else ""
     light_block = {
         "setting": (lights or {}).get("setting", rig["setting"]),
-        "key": (lights or {}).get("key", rig["key"]),
+        "key": (lights or {}).get("key", ref_lighting or rig["key"]),
         "points": list((lights or {}).get("points", rig["points"])),
         "fill": "no other fill light; anything not listed here does not light the scene",
     }
@@ -310,7 +444,7 @@ def build_shot_card(idea: str, genre: str = "epic", character=None,
     if genre in _BEAUTY_GENRES:
         guardrails += "; " + _BEAUTY_GUARDRAILS
 
-    return {
+    card = {
         "format": "promptforge.shotcard/1",
         "idea": idea,
         "genre": genre,
@@ -330,6 +464,10 @@ def build_shot_card(idea: str, genre: str = "epic", character=None,
                       "halation and a whisper of vignette in post, one unified "
                       "setting for the whole film"),
     }
+    if ref_case:
+        card["reference_case"] = {"id": ref_case["id"],
+                                  "title": ref_case["title"]}
+    return card
 
 
 def shot_card_to_text(card: dict) -> str:

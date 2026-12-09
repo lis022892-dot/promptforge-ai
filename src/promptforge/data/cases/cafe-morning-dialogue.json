@@ -1,0 +1,53 @@
+{
+  "id": "cafe-morning-dialogue",
+  "title": "咖啡厅晨光对白短片",
+  "source": "forge-cases/2026-12-07-cafe-morning.md",
+  "license": "user-owned",
+  "genres": [
+    "healing",
+    "romance"
+  ],
+  "tags": [
+    "dialogue",
+    "native-sync-speech",
+    "tail-frame-anchor",
+    "two-shot"
+  ],
+  "technique": {
+    "camera": "over-shoulder coverage reached by a continuous push-in; continuation segments anchor image-to-video on the actual tail frame (snapshot resume reset the framing to wide and was rejected)",
+    "lighting": "overcast window key from frame-left plus one warm desk lamp, the light list written before any defect; neutral-daylight grade with no warm-yellow cast",
+    "composition": "the @P01 small ceramic vase with a single white flower anchors table centre-left and stays untouched; the film opens on a two-shot and answers back to it",
+    "motion": "action signature: grounded hips, force runs feet to hips to torso to limbs, the right side leads, breath drives the phrase; the settle is exhale, shoulders drop, gaze lifts last",
+    "guardrails": [
+      "native synced speech with the scripted lines verbatim; the non-speaking character's mouth stays closed",
+      "clean modelling: freckle speckle cleaned on the design still before generation"
+    ],
+    "negative": [
+      "snapshot-resume framing reset to wide",
+      "cutting dialogue to fit a scripted duration",
+      "grinning or looking at camera"
+    ],
+    "post": [
+      "a frame-matched hard cut beats a morph xfade when the match diff (1.81) sits below internal motion (~3.0): no ghost, no jump",
+      "measured dialogue windows rule the edit — duration deviated 10s to 11.208s rather than slicing speech",
+      "loudnorm: alimiter level=false plus gentle compression before gain (auto-level compensation overshot true peak twice)"
+    ]
+  },
+  "evidence": {
+    "verdict": "ready, pending user final check; both dialogue lines Whisper-verbatim (0.85-2.95s and 6.53-8.01s), Gate A PASS",
+    "metrics": {
+      "specs": "1248x704, 24fps, 11.208s",
+      "loudness": "-14.34 LUFS / TP -2.89 dBTP",
+      "seam_frame_match_diff": 1.81,
+      "frame_diff_median": 5.73,
+      "roughness": 0.026
+    }
+  },
+  "applies_when": "quiet two-person dialogue shorts with native synced speech and a gentle healing tone",
+  "avoid_when": "fast multi-speaker scenes; fixed-duration slots that cannot absorb dialogue timing drift from generation",
+  "aliases": [
+    "咖啡厅晨光",
+    "cafe morning",
+    "咖啡厅对白"
+  ]
+}

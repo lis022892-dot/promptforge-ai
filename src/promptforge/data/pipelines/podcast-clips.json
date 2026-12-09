@@ -1,0 +1,127 @@
+{
+  "budget_default_usd": 1.0,
+  "category": "repurpose",
+  "description": "Podcast to video: one episode becomes audiogram/caption-led clips, quote-led social assets and, when the source supports it, a full-episode companion video. Audio is the master — visuals serve it, never the reverse.",
+  "external_inputs": [
+    "podcast_audio"
+  ],
+  "name": "podcast-clips",
+  "stages": [
+    {
+      "backends": [],
+      "checkpoint": true,
+      "human_gate": true,
+      "inputs": [
+        "podcast_audio"
+      ],
+      "max_retries": 3,
+      "name": "brief",
+      "outputs": [
+        "brief"
+      ],
+      "purpose": "Identify the format (solo/interview/panel), choose deliverable types and platform targets.",
+      "review_focus": [
+        "deliverable types match what the source audio can support"
+      ],
+      "success_criteria": [
+        "brief lists deliverable types and platform targets"
+      ],
+      "director_gate": true
+    },
+    {
+      "backends": [
+        "ffmpeg-local"
+      ],
+      "checkpoint": true,
+      "human_gate": true,
+      "inputs": [
+        "brief",
+        "podcast_audio"
+      ],
+      "max_retries": 3,
+      "name": "transcript",
+      "outputs": [
+        "transcript"
+      ],
+      "purpose": "Transcribe with speaker labels and timestamps; mark quotable moments, highlights and topic transitions for chapters.",
+      "review_focus": [
+        "speaker labels survive diarization",
+        "highlight segments identified with reasons"
+      ],
+      "success_criteria": [
+        "transcript sections carry speaker labels and timestamps"
+      ],
+      "director_gate": true
+    },
+    {
+      "backends": [],
+      "checkpoint": true,
+      "human_gate": true,
+      "inputs": [
+        "transcript"
+      ],
+      "max_retries": 3,
+      "name": "segment_plan",
+      "outputs": [
+        "segment_plan"
+      ],
+      "purpose": "Per-segment visual treatment (source video, caption-led, quote-led, audiogram); every deliverable gets a plan.",
+      "review_focus": [
+        "highlight clips open on a standalone hook",
+        "full-episode companion stays feasible with available assets"
+      ],
+      "success_criteria": [
+        "every deliverable has a segment plan"
+      ],
+      "director_gate": true
+    },
+    {
+      "backends": [
+        "ffmpeg-local",
+        "remotion-local"
+      ],
+      "checkpoint": true,
+      "human_gate": false,
+      "inputs": [
+        "segment_plan",
+        "transcript"
+      ],
+      "max_retries": 3,
+      "name": "compose",
+      "outputs": [
+        "clips"
+      ],
+      "purpose": "Render caption-led clips and audiograms locally; subtitles regrouped on speaker/sentence/silence breaks with reading-speed limits (promptforge subtitles).",
+      "review_focus": [
+        "captions never outrun reading speed",
+        "audio preserved bit-faithful where the platform allows"
+      ],
+      "success_criteria": [
+        "all clips rendered and probe clean",
+        "caption timing verified against the transcript"
+      ]
+    },
+    {
+      "backends": [],
+      "checkpoint": true,
+      "human_gate": true,
+      "inputs": [
+        "clips"
+      ],
+      "max_retries": 1,
+      "name": "publish",
+      "outputs": [
+        "publish_package"
+      ],
+      "purpose": "Per-clip titles/descriptions drawn from the transcript's own words; chapter markers for the companion video.",
+      "review_focus": [
+        "titles quote the episode, not clickbait pasted on"
+      ],
+      "success_criteria": [
+        "publish package complete per deliverable"
+      ],
+      "director_gate": true
+    }
+  ],
+  "version": "1.0"
+}
