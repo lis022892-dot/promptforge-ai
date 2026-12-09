@@ -411,6 +411,41 @@ def _run_case(case: dict) -> list[str]:
             failures.append(f"reference resolved to {resolved_id!r} != expected {expect['case_id']!r}")
         _check_text(failures, text, expect)
 
+    elif kind == "motion":
+        from .core import make_storyboard
+        from .motion import match_motion, validate_motion_match
+
+        if case.get("board") is not None:
+            board = case["board"]
+        else:
+            board = make_storyboard(case["idea"], case.get("seconds", 25),
+                                    case.get("shots", 5),
+                                    case.get("platform", "short"),
+                                    genre=case.get("genre"))
+        table = match_motion(board, look=case.get("look"))
+        if "look" in expect and table["look"] != expect["look"]:
+            failures.append(f"motion look {table['look']!r} != expected {expect['look']!r}")
+        if "fallbacks_max" in expect and \
+                table["summary"]["fallbacks"] > expect["fallbacks_max"]:
+            failures.append(f"motion fallbacks {table['summary']['fallbacks']} > expected max {expect['fallbacks_max']}")
+        if "fallbacks_min" in expect and \
+                table["summary"]["fallbacks"] < expect["fallbacks_min"]:
+            failures.append(f"motion fallbacks {table['summary']['fallbacks']} < expected min {expect['fallbacks_min']}")
+        for category in expect.get("categories_include", []):
+            if category not in table["summary"]["categories_used"]:
+                failures.append(f"motion categories {table['summary']['categories_used']} missing {category!r}")
+        if expect.get("first_category") and \
+                table["matches"][0]["category"] != expect["first_category"]:
+            failures.append(f"motion first category {table['matches'][0]['category']!r} != expected {expect['first_category']!r}")
+        if expect.get("last_category") and \
+                table["matches"][-1]["category"] != expect["last_category"]:
+            failures.append(f"motion last category {table['matches'][-1]['category']!r} != expected {expect['last_category']!r}")
+        if expect.get("valid", True):
+            findings = validate_motion_match(table, board)
+            errors = [f for f in findings if f["level"] == "error"]
+            if errors:
+                failures.append(f"motion table invalid: {[f['rule'] for f in errors]}")
+
     else:
         failures.append(f"unknown case kind {kind!r}")
     return failures

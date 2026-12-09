@@ -32,6 +32,10 @@ Rule groups:
 - ``assets.*``     the license ledger, when one is supplied.
 - ``subtitle.*``   orphan subtitle mounts, when the board carries
                    a ``subtitles`` list.
+- ``motion.*``     the motion-catalog match table, when one is
+                   supplied: template exists, one look across the
+                   film, required fields carried, every shot
+                   covered (motion.validate_motion_match).
 
 Everything is local and deterministic: no network, no API key, and
 no mutation — inputs are read, never modified.
@@ -356,9 +360,20 @@ def _check_subtitles(board: dict, shots: list[dict],
                 fix="fill the subtitle text or drop the entry"))
 
 
+def _check_motion(board: dict | None, table: object,
+                  findings: list[dict]) -> None:
+    """motion.* — the catalog match table must be internally
+    consistent and cover the board. Imported lazily: motion pulls
+    the catalog data, and the dry run stays importable without it
+    until a table is actually supplied."""
+    from .motion import validate_motion_match
+    findings.extend(validate_motion_match(table, board))
+
+
 def dry_run(board: dict | None = None, prompts: list | None = None,
             target: str = "none", *, strict_lint: bool = True,
-            ledger: dict | None = None) -> dict:
+            ledger: dict | None = None,
+            motion: dict | None = None) -> dict:
     """Run the full pre-generation check battery.
 
     ``board`` is a storyboard dict (core.make_storyboard shape);
@@ -367,6 +382,9 @@ def dry_run(board: dict | None = None, prompts: list | None = None,
     board is given, its shots' visual_prompts are linted. ``target``
     is a model dialect name (``"none"`` skips dialect checks).
     ``ledger`` is an optional asset-license ledger dict.
+    ``motion`` is an optional motion-catalog match table
+    (motion.match_motion output); when supplied, the ``motion.*``
+    group re-validates it against the board.
 
     Returns ``{ok, findings, scores, summary}``; ``ok`` is False
     while any error-level finding stands. Inputs are never mutated.
@@ -421,6 +439,8 @@ def dry_run(board: dict | None = None, prompts: list | None = None,
         _check_subtitles(board, shots, findings)
     if ledger is not None:
         _check_assets(ledger, findings)
+    if motion is not None:
+        _check_motion(board, motion, findings)
 
     errors = sum(1 for f in findings if f["level"] == "error")
     warnings = sum(1 for f in findings if f["level"] == "warning")

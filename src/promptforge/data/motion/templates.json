@@ -1,0 +1,1198 @@
+{
+ "categories": {
+  "chapter-card": "Transition and chapter cards that mark structure between sections.",
+  "data-chart": "Animated numbers, bars and comparisons that carry a data argument.",
+  "end-cta": "Closing cards that convert attention into a follow, save or click.",
+  "hook-title": "Opening titles and first-frame promises that earn the next three seconds.",
+  "product-ui": "Product and interface showcases: screens, features and before/after states.",
+  "steps-proof": "Step lists and proof beats: process, evidence and checklists the viewer can copy."
+ },
+ "note": "Original PromptForge motion template catalog. The catalog-and-match structure (pick shots from a catalog, keep one look across the film) follows the catalog-matching method studied from Yihui's Motion Skill write-up (2026-12-09); every template, keyword set and motion spec below is written from scratch for PromptForge's own genres and beats.",
+ "templates": [
+  {
+   "aspect": [
+    "16:9",
+    "9:16",
+    "1:1"
+   ],
+   "beats": [
+    "Hook"
+   ],
+   "category": "hook-title",
+   "description": "One promise line lands word by word over the opening frame; a gold underline draws itself under the payoff word.",
+   "duration_range": [
+    2,
+    5
+   ],
+   "fallback": true,
+   "genres": [
+    "tech",
+    "product",
+    "knowledge",
+    "education",
+    "gaming",
+    "workplace"
+   ],
+   "id": "hook-promise-line",
+   "keywords": [
+    "promise",
+    "result",
+    "in 3 seconds",
+    "一句话",
+    "结果",
+    "免费",
+    "free",
+    "seconds",
+    "秒"
+   ],
+   "looks": "all",
+   "motion": {
+    "entrance": "words rise 12px with 60ms stagger",
+    "exit": "hold, then hard cut on the last word",
+    "hold": "the payoff word stays lit through shot 2"
+   },
+   "required_fields": [
+    "headline"
+   ],
+   "title": "Promise Line Hook"
+  },
+  {
+   "aspect": [
+    "9:16",
+    "16:9"
+   ],
+   "beats": [
+    "Hook"
+   ],
+   "category": "hook-title",
+   "description": "A single oversized number slams in with its unit, then the claim line slides under it — the number is the thumbnail.",
+   "duration_range": [
+    2,
+    4
+   ],
+   "fallback": false,
+   "genres": [
+    "tech",
+    "gaming",
+    "knowledge",
+    "sports",
+    "product"
+   ],
+   "id": "hook-big-number",
+   "keywords": [
+    "fps",
+    "views",
+    "%",
+    "x faster",
+    "倍",
+    "浏览",
+    "star",
+    "stars",
+    "downloads",
+    "million",
+    "万"
+   ],
+   "looks": [
+    "ember-dark",
+    "neon-grid",
+    "mono-minimal",
+    "clean-light"
+   ],
+   "motion": {
+    "entrance": "number scales 0.8 to 1.0 with a short overshoot",
+    "exit": "number shrinks to corner as a persistent badge",
+    "hold": "unit label pulses once"
+   },
+   "required_fields": [
+    "metric",
+    "unit",
+    "claim"
+   ],
+   "title": "Big Number Hook"
+  },
+  {
+   "aspect": [
+    "9:16",
+    "16:9",
+    "1:1"
+   ],
+   "beats": [
+    "Hook",
+    "Setup"
+   ],
+   "category": "hook-title",
+   "description": "The old way and the new way face off on a split card; the old side dims as the new side lights up.",
+   "duration_range": [
+    3,
+    6
+   ],
+   "fallback": false,
+   "genres": [
+    "tech",
+    "product",
+    "education",
+    "workplace",
+    "knowledge"
+   ],
+   "id": "hook-old-vs-new",
+   "keywords": [
+    "vs",
+    "instead",
+    "replace",
+    "old way",
+    "以前",
+    "现在",
+    "取代",
+    "对比",
+    "stop"
+   ],
+   "looks": "all",
+   "motion": {
+    "entrance": "both sides slide in from opposite edges",
+    "exit": "losing side desaturates and drops 8px",
+    "hold": "winner label locks with a check mark"
+   },
+   "required_fields": [
+    "old_label",
+    "new_label"
+   ],
+   "title": "Old vs New Hook"
+  },
+  {
+   "aspect": [
+    "9:16",
+    "16:9"
+   ],
+   "beats": [
+    "Hook"
+   ],
+   "category": "hook-title",
+   "description": "A question types itself out with a blinking caret; the answer is withheld to the next shot.",
+   "duration_range": [
+    2,
+    5
+   ],
+   "fallback": false,
+   "genres": [
+    "knowledge",
+    "education",
+    "mystery",
+    "documentary",
+    "history"
+   ],
+   "id": "hook-open-question",
+   "keywords": [
+    "why",
+    "how",
+    "what if",
+    "为什么",
+    "怎么",
+    "到底",
+    "?",
+    "？"
+   ],
+   "looks": [
+    "clean-light",
+    "paper-ink",
+    "mono-minimal",
+    "cinema-warm"
+   ],
+   "motion": {
+    "entrance": "typewriter reveal, 28 chars per second",
+    "exit": "caret blinks twice, cut to answer",
+    "hold": "question mark scales up slightly"
+   },
+   "required_fields": [
+    "question"
+   ],
+   "title": "Open Question Hook"
+  },
+  {
+   "aspect": [
+    "16:9",
+    "9:16"
+   ],
+   "beats": [
+    "Build",
+    "Detail",
+    "Escalation"
+   ],
+   "category": "data-chart",
+   "description": "Bars grow from a shared baseline in reading order; the winning bar keeps the accent color, the rest go muted.",
+   "duration_range": [
+    3,
+    7
+   ],
+   "fallback": true,
+   "genres": [
+    "tech",
+    "knowledge",
+    "education",
+    "product",
+    "gaming"
+   ],
+   "id": "chart-bar-race",
+   "keywords": [
+    "chart",
+    "compare",
+    "benchmark",
+    "对比",
+    "数据",
+    "faster",
+    "slower",
+    "score",
+    "分数",
+    "排行"
+   ],
+   "looks": "all",
+   "motion": {
+    "entrance": "bars grow with ease-out, 80ms stagger",
+    "exit": "value labels count up to final",
+    "hold": "winner bar gets a hairline crown tick"
+   },
+   "required_fields": [
+    "series",
+    "unit"
+   ],
+   "title": "Bar Race Chart"
+  },
+  {
+   "aspect": [
+    "16:9",
+    "9:16",
+    "1:1"
+   ],
+   "beats": [
+    "Detail",
+    "Payoff"
+   ],
+   "category": "data-chart",
+   "description": "One metric counts from its start value to its end value while a delta chip shows the change with an arrow.",
+   "duration_range": [
+    2,
+    5
+   ],
+   "fallback": false,
+   "genres": [
+    "tech",
+    "product",
+    "sports",
+    "fitness",
+    "knowledge"
+   ],
+   "id": "chart-count-up",
+   "keywords": [
+    "grew",
+    "dropped",
+    "增长",
+    "下降",
+    "提升",
+    "%",
+    "seconds",
+    "ms"
+   ],
+   "looks": "all",
+   "motion": {
+    "entrance": "digits roll with tabular figures, no layout shift",
+    "exit": "delta chip pops in last",
+    "hold": "final value holds 600ms"
+   },
+   "required_fields": [
+    "from_value",
+    "to_value",
+    "unit"
+   ],
+   "title": "Count-Up Delta"
+  },
+  {
+   "aspect": [
+    "16:9",
+    "9:16"
+   ],
+   "beats": [
+    "Build",
+    "Escalation"
+   ],
+   "category": "data-chart",
+   "description": "A line draws itself across a faint grid; annotated points pop where the story turns.",
+   "duration_range": [
+    4,
+    8
+   ],
+   "fallback": false,
+   "genres": [
+    "knowledge",
+    "education",
+    "documentary",
+    "tech",
+    "history"
+   ],
+   "id": "chart-trend-line",
+   "keywords": [
+    "trend",
+    "over time",
+    "growth",
+    "趋势",
+    "曲线",
+    "timeline",
+    "history",
+    "years",
+    "年"
+   ],
+   "looks": [
+    "clean-light",
+    "ember-dark",
+    "mono-minimal",
+    "paper-ink"
+   ],
+   "motion": {
+    "entrance": "stroke draws left to right in 1.2s",
+    "exit": "end point pulses once",
+    "hold": "annotations fade in at their x positions"
+   },
+   "required_fields": [
+    "points",
+    "axis_label"
+   ],
+   "title": "Trend Line"
+  },
+  {
+   "aspect": [
+    "9:16",
+    "1:1",
+    "16:9"
+   ],
+   "beats": [
+    "Detail",
+    "Reaction"
+   ],
+   "category": "data-chart",
+   "description": "Three stat cards flip in as a row; the middle card is larger and carries the headline number.",
+   "duration_range": [
+    3,
+    6
+   ],
+   "fallback": false,
+   "genres": [
+    "product",
+    "tech",
+    "education",
+    "workplace",
+    "knowledge"
+   ],
+   "id": "chart-stat-trio",
+   "keywords": [
+    "stats",
+    "numbers",
+    "数据",
+    "指标",
+    "results",
+    "结果",
+    "users",
+    "用户"
+   ],
+   "looks": "all",
+   "motion": {
+    "entrance": "cards flip on the x axis, 90ms stagger",
+    "exit": "all three settle to one baseline",
+    "hold": "headline number underlines itself"
+   },
+   "required_fields": [
+    "stats"
+   ],
+   "title": "Stat Trio Cards"
+  },
+  {
+   "aspect": [
+    "16:9",
+    "9:16"
+   ],
+   "beats": [
+    "Turn",
+    "Setup",
+    "Build"
+   ],
+   "category": "chapter-card",
+   "description": "A numbered chapter card wipes in from the travel direction; the chapter title sits on a hairline rule.",
+   "duration_range": [
+    1.5,
+    3.5
+   ],
+   "fallback": true,
+   "genres": [
+    "education",
+    "knowledge",
+    "documentary",
+    "history",
+    "tech",
+    "workplace"
+   ],
+   "id": "chapter-numbered",
+   "keywords": [
+    "part",
+    "chapter",
+    "step",
+    "第",
+    "部分",
+    "章节",
+    "next",
+    "接下来"
+   ],
+   "looks": "all",
+   "motion": {
+    "entrance": "panel wipes with the travel direction",
+    "exit": "number exits first, title follows",
+    "hold": "600ms still hold for reading"
+   },
+   "required_fields": [
+    "chapter_no",
+    "title"
+   ],
+   "title": "Numbered Chapter Card"
+  },
+  {
+   "aspect": [
+    "16:9",
+    "9:16",
+    "1:1"
+   ],
+   "beats": [
+    "Turn",
+    "Callback"
+   ],
+   "category": "chapter-card",
+   "description": "The frame dims to the look background, one line of text breathes in, then the next scene irises open.",
+   "duration_range": [
+    2,
+    4
+   ],
+   "fallback": false,
+   "genres": [
+    "history",
+    "drama",
+    "documentary",
+    "epic",
+    "wuxia",
+    "romance"
+   ],
+   "id": "chapter-breath-card",
+   "keywords": [
+    "meanwhile",
+    "later",
+    "years later",
+    "后来",
+    "与此同时",
+    "转折",
+    "but",
+    "然而"
+   ],
+   "looks": [
+    "paper-ink",
+    "cinema-warm",
+    "mono-minimal",
+    "ember-dark"
+   ],
+   "motion": {
+    "entrance": "fade to background over 400ms",
+    "exit": "iris open on the next scene's light source",
+    "hold": "text holds a full breath"
+   },
+   "required_fields": [
+    "line"
+   ],
+   "title": "Breath Card"
+  },
+  {
+   "aspect": [
+    "9:16",
+    "16:9"
+   ],
+   "beats": [
+    "Escalation",
+    "Turn"
+   ],
+   "category": "chapter-card",
+   "description": "A progress rail fills to the current milestone; completed stops stay lit, the next stop blinks.",
+   "duration_range": [
+    2,
+    4
+   ],
+   "fallback": false,
+   "genres": [
+    "education",
+    "tech",
+    "product",
+    "fitness",
+    "gaming"
+   ],
+   "id": "chapter-progress-rail",
+   "keywords": [
+    "progress",
+    "level",
+    "stage",
+    "进度",
+    "阶段",
+    "milestone",
+    "level up"
+   ],
+   "looks": [
+    "ember-dark",
+    "neon-grid",
+    "clean-light",
+    "sunset-pop"
+   ],
+   "motion": {
+    "entrance": "rail draws to the current stop",
+    "exit": "current stop scales up once",
+    "hold": "labels readable for 800ms"
+   },
+   "required_fields": [
+    "stops",
+    "current"
+   ],
+   "title": "Progress Rail Card"
+  },
+  {
+   "aspect": [
+    "16:9",
+    "9:16"
+   ],
+   "beats": [
+    "Setup",
+    "Build"
+   ],
+   "category": "chapter-card",
+   "description": "A map-style route card: a dot travels the path between two named places while distance counts down.",
+   "duration_range": [
+    3,
+    6
+   ],
+   "fallback": false,
+   "genres": [
+    "travel",
+    "history",
+    "documentary",
+    "nature",
+    "sports"
+   ],
+   "id": "chapter-route-card",
+   "keywords": [
+    "route",
+    "journey",
+    "路线",
+    "出发",
+    "到达",
+    "km",
+    "miles"
+   ],
+   "looks": [
+    "paper-ink",
+    "cinema-warm",
+    "clean-light",
+    "ember-dark"
+   ],
+   "motion": {
+    "entrance": "path dashes draw toward the destination",
+    "exit": "destination pin drops with a ring pulse",
+    "hold": "distance label settles last"
+   },
+   "required_fields": [
+    "from_place",
+    "to_place"
+   ],
+   "title": "Route Card"
+  },
+  {
+   "aspect": [
+    "9:16",
+    "16:9"
+   ],
+   "beats": [
+    "Build",
+    "Detail"
+   ],
+   "category": "product-ui",
+   "description": "A phone frame rises into view; one UI element highlights with a ring while the rest of the screen softens.",
+   "duration_range": [
+    3,
+    6
+   ],
+   "fallback": true,
+   "genres": [
+    "product",
+    "tech",
+    "education",
+    "workplace"
+   ],
+   "id": "ui-phone-highlight",
+   "keywords": [
+    "app",
+    "screen",
+    "tap",
+    "click",
+    "界面",
+    "点击",
+    "button",
+    "按钮",
+    "phone",
+    "手机"
+   ],
+   "looks": "all",
+   "motion": {
+    "entrance": "device rises 24px and settles",
+    "exit": "highlight ring draws around the target",
+    "hold": "screen content stays legible, no blur on text"
+   },
+   "required_fields": [
+    "screen_label",
+    "highlight"
+   ],
+   "title": "Phone Highlight"
+  },
+  {
+   "aspect": [
+    "16:9",
+    "9:16"
+   ],
+   "beats": [
+    "Detail",
+    "Build"
+   ],
+   "category": "product-ui",
+   "description": "A desktop window assembles panel by panel; the cursor path is drawn before the click lands.",
+   "duration_range": [
+    4,
+    8
+   ],
+   "fallback": false,
+   "genres": [
+    "tech",
+    "product",
+    "workplace",
+    "education"
+   ],
+   "id": "ui-desktop-assemble",
+   "keywords": [
+    "dashboard",
+    "window",
+    "panel",
+    "界面",
+    "窗口",
+    "dashboard",
+    "settings",
+    "设置",
+    "menu"
+   ],
+   "looks": [
+    "ember-dark",
+    "clean-light",
+    "neon-grid",
+    "mono-minimal"
+   ],
+   "motion": {
+    "entrance": "panels slide in reading order",
+    "exit": "cursor dot draws its path, click ring pulses",
+    "hold": "final state holds for screenshot readability"
+   },
+   "required_fields": [
+    "panels",
+    "action"
+   ],
+   "title": "Desktop Assemble"
+  },
+  {
+   "aspect": [
+    "9:16",
+    "16:9",
+    "1:1"
+   ],
+   "beats": [
+    "Payoff",
+    "Detail"
+   ],
+   "category": "product-ui",
+   "description": "The same frame shows before and after with a draggable-feel divider sweeping once, slowly.",
+   "duration_range": [
+    3,
+    6
+   ],
+   "fallback": false,
+   "genres": [
+    "product",
+    "beauty",
+    "home",
+    "fitness",
+    "tech"
+   ],
+   "id": "ui-before-after",
+   "keywords": [
+    "before",
+    "after",
+    "之前",
+    "之后",
+    "对比",
+    "result",
+    "效果",
+    "transform"
+   ],
+   "looks": "all",
+   "motion": {
+    "entrance": "divider sweeps left to right in 1.4s",
+    "exit": "labels fade in on both sides",
+    "hold": "after side holds 800ms"
+   },
+   "required_fields": [
+    "before_label",
+    "after_label"
+   ],
+   "title": "Before After Sweep"
+  },
+  {
+   "aspect": [
+    "9:16",
+    "16:9"
+   ],
+   "beats": [
+    "Build",
+    "Escalation"
+   ],
+   "category": "product-ui",
+   "description": "Feature chips orbit the product shot one at a time; each chip docks to a corner as the next arrives.",
+   "duration_range": [
+    4,
+    7
+   ],
+   "fallback": false,
+   "genres": [
+    "product",
+    "tech",
+    "gaming",
+    "cars"
+   ],
+   "id": "ui-feature-orbit",
+   "keywords": [
+    "feature",
+    "features",
+    "功能",
+    "spec",
+    "参数",
+    "includes",
+    "支持",
+    "supports"
+   ],
+   "looks": [
+    "ember-dark",
+    "neon-grid",
+    "sunset-pop",
+    "clean-light"
+   ],
+   "motion": {
+    "entrance": "chips arc in with spring easing",
+    "exit": "chips dock to corners in order",
+    "hold": "product stays centered and lit"
+   },
+   "required_fields": [
+    "features"
+   ],
+   "title": "Feature Orbit"
+  },
+  {
+   "aspect": [
+    "9:16",
+    "16:9"
+   ],
+   "beats": [
+    "Build",
+    "Detail",
+    "Escalation"
+   ],
+   "category": "steps-proof",
+   "description": "Numbered steps check themselves off in order; the active step is full color, finished steps keep their check.",
+   "duration_range": [
+    4,
+    9
+   ],
+   "fallback": true,
+   "genres": [
+    "education",
+    "tech",
+    "product",
+    "knowledge",
+    "workplace",
+    "home"
+   ],
+   "id": "steps-checklist",
+   "keywords": [
+    "step",
+    "steps",
+    "how to",
+    "步骤",
+    "教程",
+    "first",
+    "then",
+    "finally",
+    "首先",
+    "然后"
+   ],
+   "looks": "all",
+   "motion": {
+    "entrance": "rows slide in, 100ms stagger",
+    "exit": "check marks draw themselves",
+    "hold": "last step holds with its check lit"
+   },
+   "required_fields": [
+    "steps"
+   ],
+   "title": "Checklist Steps"
+  },
+  {
+   "aspect": [
+    "16:9",
+    "9:16"
+   ],
+   "beats": [
+    "Payoff",
+    "Detail"
+   ],
+   "category": "steps-proof",
+   "description": "A terminal window types the command, the output lines land, and the success line turns the positive color.",
+   "duration_range": [
+    4,
+    9
+   ],
+   "fallback": false,
+   "genres": [
+    "tech",
+    "education",
+    "workplace"
+   ],
+   "id": "steps-terminal-proof",
+   "keywords": [
+    "command",
+    "terminal",
+    "install",
+    "run",
+    "命令",
+    "安装",
+    "pip",
+    "npm",
+    "code",
+    "代码"
+   ],
+   "looks": [
+    "ember-dark",
+    "neon-grid",
+    "mono-minimal"
+   ],
+   "motion": {
+    "entrance": "command types at 40 chars per second",
+    "exit": "output lines land in blocks",
+    "hold": "success line holds with a soft glow"
+   },
+   "required_fields": [
+    "command",
+    "success_line"
+   ],
+   "title": "Terminal Proof"
+  },
+  {
+   "aspect": [
+    "9:16",
+    "16:9",
+    "1:1"
+   ],
+   "beats": [
+    "Payoff",
+    "Reaction"
+   ],
+   "category": "steps-proof",
+   "description": "A verdict stamp lands on the evidence card: pass, measured value, and the threshold it beat.",
+   "duration_range": [
+    2,
+    5
+   ],
+   "fallback": false,
+   "genres": [
+    "tech",
+    "knowledge",
+    "product",
+    "sports",
+    "gaming"
+   ],
+   "id": "steps-verdict-stamp",
+   "keywords": [
+    "passed",
+    "verified",
+    "test",
+    "验证",
+    "通过",
+    "实测",
+    "zero",
+    "0 ",
+    "no crash",
+    "零"
+   ],
+   "looks": "all",
+   "motion": {
+    "entrance": "stamp scales down from 1.3 with a thud ease",
+    "exit": "evidence values fade in under the stamp",
+    "hold": "stamp holds, no wobble"
+   },
+   "required_fields": [
+    "verdict",
+    "measured",
+    "threshold"
+   ],
+   "title": "Verdict Stamp"
+  },
+  {
+   "aspect": [
+    "9:16",
+    "16:9"
+   ],
+   "beats": [
+    "Build",
+    "Detail"
+   ],
+   "category": "steps-proof",
+   "description": "Hands-free process loop: three stage icons cycle with a connecting arrow that redraws each pass.",
+   "duration_range": [
+    4,
+    8
+   ],
+   "fallback": false,
+   "genres": [
+    "education",
+    "product",
+    "home",
+    "food",
+    "fitness"
+   ],
+   "id": "steps-process-loop",
+   "keywords": [
+    "process",
+    "workflow",
+    "流程",
+    "cycle",
+    "repeat",
+    "every",
+    "每天",
+    "自动",
+    "automatic"
+   ],
+   "looks": [
+    "clean-light",
+    "sunset-pop",
+    "ember-dark",
+    "cinema-warm"
+   ],
+   "motion": {
+    "entrance": "icons pop in clockwise order",
+    "exit": "arrow redraws to close the loop",
+    "hold": "active stage stays lit"
+   },
+   "required_fields": [
+    "stages"
+   ],
+   "title": "Process Loop"
+  },
+  {
+   "aspect": [
+    "9:16",
+    "16:9",
+    "1:1"
+   ],
+   "beats": [
+    "Button",
+    "Callback"
+   ],
+   "category": "end-cta",
+   "description": "One action line, one button-shaped chip, nothing else — the quietest card in the film earns the click.",
+   "duration_range": [
+    2,
+    4
+   ],
+   "fallback": true,
+   "genres": [
+    "tech",
+    "product",
+    "education",
+    "knowledge",
+    "workplace",
+    "gaming"
+   ],
+   "id": "cta-single-action",
+   "keywords": [
+    "follow",
+    "subscribe",
+    "关注",
+    "订阅",
+    "save",
+    "收藏",
+    "link",
+    "链接",
+    "try",
+    "试试"
+   ],
+   "looks": "all",
+   "motion": {
+    "entrance": "line fades up, chip springs in last",
+    "exit": "hold to end, no exit animation",
+    "hold": "chip pulses once at 1s"
+   },
+   "required_fields": [
+    "action_line"
+   ],
+   "title": "Single Action CTA"
+  },
+  {
+   "aspect": [
+    "9:16",
+    "16:9"
+   ],
+   "beats": [
+    "Button",
+    "Payoff"
+   ],
+   "category": "end-cta",
+   "description": "The film's best number returns at full size with the action line beneath it — proof first, ask second.",
+   "duration_range": [
+    2,
+    5
+   ],
+   "fallback": false,
+   "genres": [
+    "tech",
+    "gaming",
+    "product",
+    "sports",
+    "knowledge"
+   ],
+   "id": "cta-proof-recap",
+   "keywords": [
+    "result",
+    "results",
+    "结果",
+    "again",
+    "remember",
+    "所以",
+    "worth"
+   ],
+   "looks": [
+    "ember-dark",
+    "neon-grid",
+    "clean-light",
+    "mono-minimal"
+   ],
+   "motion": {
+    "entrance": "number returns from its corner badge position",
+    "exit": "action line slides under it",
+    "hold": "both hold to the final frame"
+   },
+   "required_fields": [
+    "metric",
+    "action_line"
+   ],
+   "title": "Proof Recap CTA"
+  },
+  {
+   "aspect": [
+    "9:16",
+    "16:9"
+   ],
+   "beats": [
+    "Button"
+   ],
+   "category": "end-cta",
+   "description": "Two doors: the next episode teases on the left, the save prompt sits on the right; the teaser wins the light.",
+   "duration_range": [
+    3,
+    5
+   ],
+   "fallback": false,
+   "genres": [
+    "education",
+    "history",
+    "documentary",
+    "drama",
+    "knowledge"
+   ],
+   "id": "cta-next-episode",
+   "keywords": [
+    "next",
+    "episode",
+    "下集",
+    "下一集",
+    "tomorrow",
+    "明天",
+    "series",
+    "系列",
+    "part 2"
+   ],
+   "looks": [
+    "paper-ink",
+    "cinema-warm",
+    "ember-dark",
+    "mono-minimal"
+   ],
+   "motion": {
+    "entrance": "both cards rise together",
+    "exit": "teaser card brightens, save card dims 10%",
+    "hold": "teaser title readable to the end"
+   },
+   "required_fields": [
+    "next_title"
+   ],
+   "title": "Next Episode CTA"
+  },
+  {
+   "aspect": [
+    "9:16",
+    "16:9",
+    "1:1"
+   ],
+   "beats": [
+    "Button",
+    "Callback"
+   ],
+   "category": "end-cta",
+   "description": "A question card that begs a reply: one either-or question, two answer chips, comment arrow drawn in.",
+   "duration_range": [
+    3,
+    5
+   ],
+   "fallback": false,
+   "genres": [
+    "gaming",
+    "comedy",
+    "knowledge",
+    "sports",
+    "tech"
+   ],
+   "id": "cta-reply-question",
+   "keywords": [
+    "which",
+    "or",
+    "comment",
+    "评论",
+    "你觉得",
+    "choose",
+    "pick",
+    "?",
+    "？"
+   ],
+   "looks": "all",
+   "motion": {
+    "entrance": "question lands first, chips stagger after",
+    "exit": "arrow draws toward the comment area",
+    "hold": "chips stay tappable-looking to the end"
+   },
+   "required_fields": [
+    "question",
+    "options"
+   ],
+   "title": "Reply Question CTA"
+  }
+ ],
+ "version": 1
+}

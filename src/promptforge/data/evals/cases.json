@@ -1466,8 +1466,83 @@
           "white-on-white"
         ]
       }
+    },
+    {
+      "id": "motion-tech-hook-to-cta",
+      "kind": "motion",
+      "idea": "a free local tool turns one line into a storyboard in seconds",
+      "genre": "tech",
+      "seconds": 30,
+      "shots": 5,
+      "expect": {
+        "look": "ember-dark",
+        "first_category": "hook-title",
+        "last_category": "end-cta",
+        "fallbacks_max": 0,
+        "valid": true
+      }
+    },
+    {
+      "id": "motion-history-paper-ink",
+      "kind": "motion",
+      "idea": "a general crosses the river at dawn and the court holds its breath",
+      "genre": "history",
+      "seconds": 40,
+      "shots": 5,
+      "expect": {
+        "look": "paper-ink",
+        "valid": true
+      }
+    },
+    {
+      "id": "motion-pinned-look",
+      "kind": "motion",
+      "idea": "a free local tool turns one line into a storyboard in seconds",
+      "genre": "tech",
+      "seconds": 30,
+      "shots": 5,
+      "look": "clean-light",
+      "expect": {
+        "look": "clean-light",
+        "valid": true
+      }
+    },
+    {
+      "id": "motion-unmatchable-fallback",
+      "kind": "motion",
+      "board": {
+        "genre": "horror",
+        "shots": [
+          {
+            "index": 1,
+            "beat": "Reaction",
+            "seconds": 42,
+            "visual_prompt": "mist over a still lake at dawn",
+            "voiceover_en": "",
+            "note": ""
+          },
+          {
+            "index": 2,
+            "beat": "Reaction",
+            "seconds": 42,
+            "visual_prompt": "a corridor of closed doors",
+            "voiceover_en": "",
+            "note": ""
+          },
+          {
+            "index": 3,
+            "beat": "Reaction",
+            "seconds": 42,
+            "visual_prompt": "footprints ending mid-room",
+            "voiceover_en": "",
+            "note": ""
+          }
+        ]
+      },
+      "expect": {
+        "fallbacks_min": 1,
+        "valid": true
+      }
     }
-  ],
-  "description": "PromptForge regression evals. Run: promptforge eval (or promptforge eval --file evals/cases.json). Each case asserts score ranges, required phrases or warning triggers against the real generators; CI runs the suite on every push.",
-  "version": 1
+  ]
 }

@@ -1,5 +1,57 @@
 # Changelog
 
+## 2.0.0 — 2026-12-09
+
+Motion catalog layer: storyboards now get a packaging plan, not
+just generation prompts. 626 tests pass; eval suite at 102 cases.
+
+Method note: the catalog-and-match structure — shots chosen from a
+template catalog under one whole-film look, instead of packaging
+being invented per film — follows the catalog-matching method
+studied from Yihui's Motion Skill write-up (2026-12-09). The
+structure is what we learned; every template, keyword set, look
+preset and scoring rule is original PromptForge work written
+against our own beats and genres. No third-party template content
+ships; standard library only, zero new network egress.
+
+- **Motion template catalog** (`data/motion/templates.json`): 24
+  packaging-shot templates in six categories — hook-title,
+  data-chart, chapter-card, product-ui, steps-proof, end-cta.
+  Each declares the beats it fits, bilingual keyword hints, a
+  duration window, aspect support, the fields a production must
+  fill, an entrance/exit motion spec, and which looks it supports.
+  Every category carries exactly one flagged fallback template.
+- **Look presets** (`data/motion/looks.json`): 7 whole-film looks
+  (ember-dark, clean-light, neon-grid, paper-ink, cinema-warm,
+  mono-minimal, sunset-pop), each a palette + type voice + motion
+  feel contract with genre affinity. One look is chosen per film —
+  from the board genre, or pinned with `--look` — and every
+  matched shot carries it, so packaging never drifts mid-film.
+- **`promptforge motion match <board.json>`**: scores every
+  template against every shot (beat fit, word-boundary keyword
+  hits, genre affinity, duration fit, first/last position rules,
+  look compatibility) and emits the match table — shot → template
+  → look → reason → fields to fill. A shot with no template
+  clearing the 45-point floor (a bare beat fit is not evidence)
+  gets its category fallback, flagged `fallback: true` with the
+  reason stated. `motion list` / `motion looks` browse the
+  catalog. The table is validated before it prints; invalid
+  tables exit 1.
+- **Dry-run integration**: `dry-run --motion table.json` (and
+  `dry_run(..., motion=table)`) adds the `motion.*` rule group —
+  template exists, category agrees with the catalog, required
+  fields carried, one look across the film, the template supports
+  that look, every board shot covered exactly once. Any error
+  blocks, same semantics as the rest of the battery.
+- **Evals**: 4 motion cases (hook-to-CTA arc under ember-dark,
+  history → paper-ink, pinned look, unmatchable board falls back
+  and still validates) — suite grows 98 → 102, all passing.
+- **Safety**: the motion module reads no environment variables,
+  spawns no subprocess, evaluates no code, and adds no network
+  egress; the catalog loads strictly (a malformed catalog raises
+  at import, mirroring the casebook). Skill self-check stays
+  100/A.
+
 ## 1.9.0 — 2026-12-09
 
 Combined release: the 1.8 production layer and 32-genre expansion

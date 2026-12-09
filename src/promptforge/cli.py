@@ -1,4 +1,4 @@
-"""CLI: promptforge storyboard | character | check-skill | cinematic | shotcard | lint-prompt | fix-prompt | preview | compare | batch | eval | qc | subtitles | auto | cases | dry-run | assets | mcp"""
+"""CLI: promptforge storyboard | character | check-skill | cinematic | shotcard | lint-prompt | fix-prompt | preview | compare | batch | eval | qc | subtitles | auto | cases | dry-run | assets | motion | mcp"""
 from __future__ import annotations
 
 import argparse
@@ -382,7 +382,21 @@ def main(argv: list[str] | None = None) -> int:
     dr.add_argument("--prompts", default=None, metavar="DIR", help="directory of compiled per-shot prompts (shots/shot-NN.txt or *.txt, negative files excluded): linted strictly by default")
     dr.add_argument("--strict", action=argparse.BooleanOptionalAction, default=None, help="strict lint: any shot below 18/18 is an error (default: strict with --prompts, advisory for board-only runs because storyboard visual_prompts are drafts)")
     dr.add_argument("--ledger", default=None, help="asset license ledger JSON to include in the check")
+    dr.add_argument("--motion", default=None, metavar="JSON", help="motion match table JSON (from: promptforge motion match) to include in the check — template exists, one look across the film, every shot covered; errors block")
     dr.add_argument("--format", choices=["text", "json"], default="text")
+
+    mo = sub.add_parser("motion", help="motion catalog: match storyboard shots to packaging templates (hook titles, data charts, chapter cards, product UI, steps/proof, end CTA) under one whole-film look; unmatched shots get a flagged category fallback")
+    mo_sub = mo.add_subparsers(dest="motion_cmd", required=True)
+    mom = mo_sub.add_parser("match", help="storyboard JSON -> motion match table (shot -> template -> look -> reason); the table is validated before it prints, exit 1 when invalid")
+    mom.add_argument("board", help="storyboard JSON file")
+    mom.add_argument("--look", default=None, help="pin the whole-film look (default: chosen from the board genre); see: promptforge motion looks")
+    mom.add_argument("--out", default=None, metavar="JSON", help="also write the match table JSON to this file")
+    mom.add_argument("--format", choices=["text", "json"], default="text")
+    mol = mo_sub.add_parser("list", help="list catalog templates (id, category, beats, duration window)")
+    mol.add_argument("--category", default=None, help="only this category (hook-title / data-chart / chapter-card / product-ui / steps-proof / end-cta)")
+    mol.add_argument("--format", choices=["text", "json"], default="text")
+    mok = mo_sub.add_parser("looks", help="list look presets (palette, type voice, motion feel, genre affinity)")
+    mok.add_argument("--format", choices=["text", "json"], default="text")
 
     sub.add_parser("mcp", help="run the MCP server on stdio")
 
@@ -1186,6 +1200,66 @@ def main(argv: list[str] | None = None) -> int:
             print(f"applies_when: {case['applies_when']}")
             print(f"avoid_when: {case['avoid_when']}")
         return 0
+    if args.cmd == "motion":
+        from .motion import (format_match_table, list_looks,
+                             list_templates, match_motion,
+                             validate_motion_match)
+        from .preview import load_board_json
+
+        if args.motion_cmd == "list":
+            templates = list_templates(category=args.category)
+            if args.format == "json":
+                print(json.dumps(templates, ensure_ascii=False, indent=2))
+            else:
+                for t in templates:
+                    low, high = t["duration_range"]
+                    flag = " [fallback]" if t["fallback"] else ""
+                    print(f"{t['id']}  ({t['category']}){flag}  "
+                          f"beats: {', '.join(t['beats'])}  "
+                          f"{low}-{high}s  fill: "
+                          f"{', '.join(t['required_fields'])}")
+                print(f"{len(templates)} template(s) — match a board "
+                      f"with: promptforge motion match board.json")
+            return 0
+        if args.motion_cmd == "looks":
+            looks = list_looks()
+            if args.format == "json":
+                print(json.dumps(looks, ensure_ascii=False, indent=2))
+            else:
+                for lk in looks:
+                    print(f"{lk['id']}  {lk['name']}  "
+                          f"bg {lk['palette']['bg']} / accent "
+                          f"{lk['palette']['accent']}  genres: "
+                          f"{', '.join(lk['genres'])}")
+                print(f"{len(looks)} look(s) — pin one with "
+                      f"motion match --look <id>")
+            return 0
+        try:
+            board = load_board_json(args.board)
+            table = match_motion(board, look=args.look)
+        except (OSError, ValueError, KeyError) as exc:
+            print(f"promptforge: {exc}", file=sys.stderr)
+            return 2
+        findings = validate_motion_match(table, board)
+        errors = [f for f in findings if f["level"] == "error"]
+        if args.out:
+            Path(args.out).write_text(
+                json.dumps(table, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8")
+            print(f"wrote {args.out}")
+        if args.format == "json":
+            print(json.dumps(table, ensure_ascii=False, indent=2))
+        else:
+            print(format_match_table(table))
+        if errors:
+            for f in errors:
+                where = f" shot {f['shot']}" if f.get("shot") else ""
+                print(f"  ✗ [{f['rule']}]{where}: {f['msg']}",
+                      file=sys.stderr)
+            print("motion match: INVALID — fix the errors above",
+                  file=sys.stderr)
+            return 1
+        return 0
     if args.cmd == "dry-run":
         from .dryrun import dry_run, format_dry_run
         from .preview import load_board_json
@@ -1215,12 +1289,16 @@ def main(argv: list[str] | None = None) -> int:
             ledger = None
             if args.ledger:
                 ledger = json.loads(Path(args.ledger).read_text(encoding="utf-8"))
+            motion_table = None
+            if args.motion:
+                motion_table = json.loads(Path(args.motion).read_text(encoding="utf-8"))
         except (OSError, ValueError, KeyError) as exc:
             print(f"promptforge: {exc}", file=sys.stderr)
             return 2
         strict = args.strict if args.strict is not None else bool(prompts)
         report = dry_run(board, prompts=prompts, target=args.target,
-                         strict_lint=strict, ledger=ledger)
+                         strict_lint=strict, ledger=ledger,
+                         motion=motion_table)
         if args.format == "json":
             print(json.dumps(report, ensure_ascii=False, indent=2))
         else:
