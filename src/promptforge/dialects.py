@@ -142,6 +142,49 @@ DIALECTS: dict[str, Dialect] = {
         ),
         upgrade_to="For explicit exclusion control, route to Kling or Veo (separate negative field).",
     ),
+    "muse": Dialect(
+        name="muse",
+        display="Muse Video (Meta)",
+        min_seconds=1,
+        max_seconds=10,
+        aspects=frozenset({"9:16", "16:9", "1:1", "4:3", "3:4"}),
+        max_prompt_chars=None,
+        negative_mode="inline",
+        doc_file="muse.md",
+        notes=(
+            "Native ceiling is 720p / 24fps / ~10s per segment with no audio input — "
+            "4K, 30/60fps and >10s single-generation claims in prose are ignored "
+            "(measured on real outputs; 19.5% of viral prompts claim them anyway).",
+            "Longer pieces are built as ≤10s acts: repeat the subject paragraph "
+            "verbatim per act, chain via last frame / resume_from_snapshot_id, "
+            "and carry one strong visual symbol (costume/prop).",
+            "Reference-image filenames must be ASCII — non-ASCII names trigger an "
+            "upstream HTTP 400 on upload.",
+            "Prompt length is school-specific (POV ~400字, dance 700-1200, "
+            "sensory 600-1200 with the sound layer written as protagonist, "
+            "fashion portrait ~2100, multi-act drama 2400-3800) — see schools.py.",
+            "UGC commerce: write prompts in English for ordinary Western faces, "
+            "keep the first frame neutral-expression, split A-roll/B-roll with "
+            "7-9s lines and the product static on the table.",
+            "Chinese long dialogue drifts toward a Taiwan accent — generate "
+            "silent and dub/lip-sync in post for mainland dialogue.",
+        ),
+        measured="2026-12-09",
+        failure_modes=(
+            "Cross-segment face-lock is weak: the same reference person can "
+            "change faces across acts even with strong lock wording.",
+            "4-5 strong actions in one 10s segment make the model self-cut "
+            "at ~6.8s and drift in a stranger face; cap 2-3 natural actions.",
+            "Unspecified sound layers get a cheap mismatched BGM (audio is "
+            "always emitted) — sensory pieces must write the sound explicitly.",
+            "Spec claims beyond 720p/24fps/10s are silently ignored, and the "
+            "dead words dilute effective instructions.",
+        ),
+        upgrade_to="For strict same-face close-up drama across segments, route "
+                   "to Seedance-class models with strong character references; "
+                   "for native 4K/60fps brand work, use Muse only for "
+                   "creative mock-ups.",
+    ),
 }
 
 TARGETS = ["none", *sorted(DIALECTS)]
@@ -256,6 +299,20 @@ def validate_prompt_text(text: str, target: str, *, duration: int | None = None,
             f"{d.display}: this prompt demands strict face-lock, which {d.display} "
             f"cannot hold across a multi-shot chain ({'; '.join(d.failure_modes[:1])}) "
             f"— {d.upgrade_to}")
+    if d.name == "muse":
+        from .cinematic import (action_density_warnings,
+                                reference_dependency_warnings,
+                                spec_honesty_warnings)
+        for w in spec_honesty_warnings(text, dialect="muse"):
+            warnings.append(f"{d.display}: {w['message']} Fix: {w['fix']}")
+        for w in action_density_warnings(
+                text, seconds=float(duration or 10)):
+            warnings.append(f"{d.display}: {w['message']} Fix: {w['fix']}")
+        if _FACE_LOCK_DEMAND.search(text):
+            warnings.append(
+                f"{d.display}: this prompt demands strict face-lock; Muse "
+                f"face-lock across segments is weak even with strong lock "
+                f"wording — {d.upgrade_to}")
     return warnings
 
 
@@ -279,6 +336,17 @@ def validate_board(board: dict, target: str) -> list[str]:
                 warnings.append(
                     f"{d.display}: shot {shot.get('index', '?')} prompt is {len(prompt)} "
                     f"characters, over the {d.max_prompt_chars}-character limit.")
+    if d.name == "muse":
+        from .core import validate_ref_filenames
+        for problem in validate_ref_filenames(board):
+            warnings.append(f"{d.display}: {problem}")
+        total = float(board.get("total_seconds", 0) or 0)
+        if total > d.max_seconds:
+            from .core import split_board_into_acts, validate_act_consistency
+            acts = split_board_into_acts(board, max_act_seconds=d.max_seconds)
+            for problem in validate_act_consistency(
+                    acts, max_act_seconds=d.max_seconds):
+                warnings.append(f"{d.display}: act plan — {problem}")
     return warnings
 
 

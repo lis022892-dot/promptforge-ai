@@ -20,7 +20,7 @@ from a checkout of the repository.
 
 | User wants | Run |
 |---|---|
-| A complete production package from one line (default choice) | `promptforge auto "<idea>"` (storyboard + per-shot 18/18 prompts + shot cards + edit decisions + audio plan + QC checklist + MANIFEST; add `--model seedance|kling|veo|sora`, `--style anime`, `--seconds`, `--aspect` as needed) |
+| A complete production package from one line (default choice) | `promptforge auto "<idea>"` (storyboard + per-shot 18/18 prompts + shot cards + edit decisions + audio plan + QC checklist + MANIFEST; add `--model seedance|kling|veo|sora|muse`, `--style anime`, `--seconds`, `--aspect` as needed) |
 | A shot-by-shot plan for a video | `promptforge storyboard "<idea>" --seconds 25 --shots 5` |
 | A whole series of videos at once | `promptforge batch project.json -o out/ --cinematic` (JSON or Markdown manifest; per-item storyboards + index page) |
 | One polished prompt to paste into a video model | `promptforge cinematic "<idea>" --genre epic --camera imax --self-check` (add `--variant pov|talking-head`, `--dialogue "line"`, `--character "..."` as needed) |
@@ -40,7 +40,7 @@ from a checkout of the repository.
 | Are this film's assets legally clean? | `promptforge assets scaffold --board board.json` then `assets validate assets.json` — stock/licensed/public-domain assets without provider + license + original URL block publishing |
 | Resume a half-finished production | `promptforge checkpoint init --board board.json`, then `checkpoint resume` — only unfinished or checksum-stale segments re-run (max 3 attempts each); `checkpoint done <seg> --artifact <file>` records the SHA-256 |
 | Reuse technique from a proven production | `promptforge cases list` / `cases show milk-wave-slow-motion`, then add `--reference <case-id>` to `storyboard` / `cinematic` / `shotcard` / `auto` — injects that case's camera/lighting/motion technique (free text like `--reference "参考牛奶浪"` resolves too) |
-| Everything checked before spending generation money | `promptforge dry-run board.json` (add `--prompts <package-dir>` for strict lint over compiled prompts, `--target seedance|kling|veo|sora` for dialect limits) — dialect + lint + static-word ban + continuity + narrative + required fields + ledger in one verdict; any error exits 1. `auto --dry-run-gate` withholds `shots/*.txt` when blocked |
+| Everything checked before spending generation money | `promptforge dry-run board.json` (add `--prompts <package-dir>` for strict lint over compiled prompts, `--target seedance|kling|veo|sora|muse` for dialect limits) — dialect + lint + static-word ban + continuity + narrative + required fields + ledger in one verdict; any error exits 1. `auto --dry-run-gate` withholds `shots/*.txt` when blocked |
 | Named assets that must resolve | `promptforge assets register --registry registry.json --type product --label "..."` (typed ids C/S/P/PRD/KF/REF), `storyboard --assets registry.json` to pre-register, `assets check-refs board.json` to verify every `@ID` mention resolves (unregistered = exit 1) |
 | A printable panel sheet for review | `promptforge preview --from-json board.json --grid 9 -o grid.html` (3×3 pages; `--grid 6` for 3×2; `--review review.json` feeds the per-panel review badges) |
 
@@ -50,7 +50,7 @@ from a checkout of the repository.
   `storyboard` / `preview` sets aspect and pacing (9:16 vertical for the
   short platforms, 16:9 for youtube/bilibili, 1:1 for square).
 - `--format md|json|srt|csv` on `storyboard` for downstream tools.
-- `--model-target seedance|kling|veo|sora` on `storyboard` / `cinematic`
+- `--model-target seedance|kling|veo|sora|muse` on `storyboard` / `cinematic`
   validates the result against that model's documented limits
   (duration window — Veo and Sora have discrete allowed lengths —
   aspect ratios, Kling's prompt cap and separate negative field,
@@ -74,7 +74,9 @@ from a checkout of the repository.
 
 If the PromptForge MCP server is configured in the host, the same work
 is available as tools: `make_storyboard`, `storyboard_srt`,
-`make_character_sheet`, `check_skill`, `preview_storyboard`
+`make_character_sheet`, `portrait_lock` (exhaustively locked portrait
+JSON + de-slop audit), `build_ugc_matrix` (hook×demo ad matrix, one
+face per hook), `check_skill`, `preview_storyboard`
 (grid 6/9 + review_json), `fix_prompt`, `qc_storyboard`,
 `make_subtitles`, `make_shot_card`, `auto_package`, `share_card`,
 `continue_storyboard`, `direct_voice`, `reference_qc`, `dub_plan`,

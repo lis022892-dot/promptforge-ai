@@ -117,6 +117,14 @@ def _run_case(case: dict) -> list[str]:
         for name in expect.get("missing_contains", []):
             if name not in r["missing"]:
                 failures.append(f"expected lint item {name!r} to be missing, it passed")
+        warnings = r.get("warnings", [])
+        if "warnings_min" in expect and len(warnings) < expect["warnings_min"]:
+            failures.append(f"lint warnings {len(warnings)} < expected min {expect['warnings_min']}")
+        if "warnings_max" in expect and len(warnings) > expect["warnings_max"]:
+            failures.append(f"lint warnings {len(warnings)} > expected max {expect['warnings_max']}")
+        for rule in expect.get("warning_rules_contains", []):
+            if rule not in [w.get("rule") for w in warnings]:
+                failures.append(f"expected lint warning rule {rule!r}, got {[w.get('rule') for w in warnings]}")
 
     elif kind == "cinematic":
         from .cinematic import build_cinematic_prompt, lint_prompt

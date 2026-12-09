@@ -257,6 +257,18 @@ DEFAULT_GENRE = {
     "camera": ["establishing wide shot", "medium shot", "close-up"],
     "music": "fitting background music, balanced mix",
 }
+
+# Six-school stamps (v2.0): every genre carries its Muse school and
+# measured prompt-length budget (schools.py, from the 205-prompt
+# study). Stamped here so GENRES stays the single genre surface
+# every consumer already reads.
+from .schools import GENRE_BUDGETS as _GENRE_BUDGETS
+from .schools import GENRE_SCHOOL as _GENRE_SCHOOL
+
+for _gname, _g in GENRES.items():
+    _g["school"] = _GENRE_SCHOOL.get(_gname)
+    _budget = _GENRE_BUDGETS.get(_gname)
+    _g["prompt_budget"] = list(_budget) if _budget else None
 PLATFORMS: dict[str, dict] = {
     "short": {"aspect_ratio": "9:16", "note": "Vertical short platform: hook in first 1s, keep faces centre-safe, captions on."},
     "douyin": {"aspect_ratio": "9:16", "note": "抖音/TikTok: 前1秒强钩子，字幕常开，结尾留互动问题。"},
@@ -1760,6 +1772,200 @@ def validate_continuation(prev_board: dict, board: dict) -> list[str]:
                             "must continue")
     problems += validate_snapshot_chain(board)
     problems += validate_state_chain(board)
+    return problems
+
+
+# ------------------------------------------------------------------
+# Multi-act discipline (v2.0, six-school study school 5): Muse
+# generations cap at ~10s, so anything longer is built as acts.
+# The measured rules that make 30-60s pieces cohere: split into
+# ≤10s acts (never one long generation), repeat the subject
+# paragraph verbatim in every act, chain via the previous act's
+# last frame / resume_from_snapshot_id, and carry one strong
+# visual symbol (costume/prop) across acts.
+# ------------------------------------------------------------------
+
+def _board_subject_paragraph(board: dict) -> str:
+    lock = str(board.get("character_lock") or "").strip()
+    if lock:
+        return lock
+    c01 = next((a for a in board.get("assets", [])
+                if a.get("id") == "C01"), {})
+    return str(c01.get("label") or board.get("title") or "").strip()
+
+
+def _board_visual_symbol(board: dict) -> str:
+    prop = board.get("prop_lock") or {}
+    if prop.get("label"):
+        return str(prop["label"])
+    for asset in board.get("assets", []):
+        if asset.get("kind") in ("prop", "costume") and asset.get("label"):
+            return str(asset["label"])
+    return ""
+
+
+def split_board_into_acts(board: dict, max_act_seconds: float = 10.0,
+                          subject_paragraph: str | None = None,
+                          visual_symbol: str | None = None) -> list[dict]:
+    """Split a storyboard into ≤``max_act_seconds`` acts.
+
+    Shots are grouped greedily without splitting a shot; a single
+    shot longer than the cap becomes its own act flagged
+    ``over_cap``. Every act repeats ``subject_paragraph`` verbatim
+    (default: the board's character lock) and carries
+    ``visual_symbol`` (default: the board's prop/costume lock).
+    Acts after the first chain from the previous act's last frame
+    via ``resume_from_snapshot_id`` (the previous last shot's
+    ``end_snapshot_id``)."""
+    shots = board.get("shots") or []
+    subject = (subject_paragraph if subject_paragraph is not None
+               else _board_subject_paragraph(board))
+    symbol = (visual_symbol if visual_symbol is not None
+              else _board_visual_symbol(board))
+    acts: list[dict] = []
+    current: list[dict] = []
+    current_seconds = 0.0
+
+    def flush() -> None:
+        nonlocal current, current_seconds
+        if not current:
+            return
+        acts.append({
+            "act": len(acts) + 1,
+            "shots": current,
+            "seconds": round(current_seconds, 3),
+            "subject_paragraph": subject,
+            "visual_symbol": symbol,
+            "over_cap": current_seconds > max_act_seconds,
+        })
+        current, current_seconds = [], 0.0
+
+    for shot in shots:
+        secs = float(shot.get("seconds") or shot.get("duration_seconds") or 0)
+        if current and current_seconds + secs > max_act_seconds:
+            flush()
+        current.append(shot)
+        current_seconds += secs
+    flush()
+    for i, act in enumerate(acts):
+        if i == 0:
+            act["resume_from_snapshot_id"] = None
+            act["chain"] = "opening act — establish subject + visual symbol"
+        else:
+            prev_last = acts[i - 1]["shots"][-1]
+            act["resume_from_snapshot_id"] = prev_last.get("end_snapshot_id")
+            act["chain"] = ("resume from previous act's last frame "
+                            "(resume_from_snapshot_id); repeat the "
+                            "subject paragraph verbatim")
+    return acts
+
+
+def _normalize_subject(text: str) -> str:
+    return re.sub(r"\s+", " ", str(text or "")).strip().lower()
+
+
+def validate_act_consistency(acts: list[dict],
+                             max_act_seconds: float = 10.0) -> list[str]:
+    """The act contract: every act ≤ cap, subject paragraph
+    byte-stable across acts (normalized whitespace/case), one
+    visual symbol carried through, chain ids present after act 1."""
+    problems: list[str] = []
+    if not acts:
+        return ["act plan is empty"]
+    subjects = {_normalize_subject(a.get("subject_paragraph"))
+                for a in acts}
+    subjects.discard("")
+    if len(subjects) > 1:
+        problems.append(
+            "subject paragraph drifts between acts — repeat it "
+            "verbatim in every act or the character redesigns "
+            "itself per act")
+    if not subjects:
+        problems.append(
+            "no subject paragraph on the acts — every act must "
+            "restate who the subject is, verbatim")
+    symbols = {str(a.get("visual_symbol") or "").strip() for a in acts}
+    symbols.discard("")
+    if not symbols:
+        problems.append(
+            "no visual symbol carried across acts — give the "
+            "subject one strong costume/prop symbol to hold "
+            "continuity (Muse face-lock across segments is weak)")
+    elif len(symbols) > 1:
+        problems.append(
+            f"visual symbol changes between acts {sorted(symbols)} "
+            f"— one symbol must carry the whole piece")
+    for act in acts:
+        secs = float(act.get("seconds") or 0)
+        if secs > max_act_seconds:
+            problems.append(
+                f"act {act.get('act', '?')} runs {secs:g}s, over "
+                f"the {max_act_seconds:g}s single-generation cap "
+                f"— split it")
+        if act.get("act", 1) > 1 and not act.get("resume_from_snapshot_id"):
+            problems.append(
+                f"act {act.get('act', '?')} has no "
+                f"resume_from_snapshot_id — chain it from the "
+                f"previous act's last frame")
+    return problems
+
+
+def plan_acts(total_seconds: float, subject_paragraph: str,
+              visual_symbol: str,
+              max_act_seconds: float = 10.0) -> dict:
+    """Text-level act plan for a piece of ``total_seconds``:
+    act count, per-act seconds, the verbatim subject paragraph
+    and visual symbol each act must carry. For boards, prefer
+    :func:`split_board_into_acts`."""
+    import math
+    count = max(1, math.ceil(total_seconds / max_act_seconds))
+    per = round(total_seconds / count, 3)
+    acts = [{
+        "act": i + 1,
+        "seconds": per,
+        "subject_paragraph": subject_paragraph,
+        "visual_symbol": visual_symbol,
+        "resume_from_snapshot_id": None if i == 0 else f"act-{i}-last-frame",
+    } for i in range(count)]
+    return {"total_seconds": total_seconds, "acts": acts,
+            "problems": validate_act_consistency(acts, max_act_seconds)}
+
+
+def validate_ref_filenames(board: dict) -> list[str]:
+    """Preflight: every reference filename on the board must be
+    ASCII — non-ASCII names trigger an upstream HTTP 400 on Muse
+    reference upload. Scans board assets and shot asset_refs for
+    filename-like values."""
+    from .cinematic import ascii_ref_name
+
+    problems: list[str] = []
+    names: list[str] = []
+
+    def collect(value) -> None:
+        if isinstance(value, str) and re.search(
+                r"\.(?:png|jpe?g|webp|gif|mp4|mov|wav|mp3)$",
+                value, re.I):
+            names.append(value)
+        elif isinstance(value, dict):
+            for key in ("filename", "file", "path", "ref_file",
+                        "image", "src"):
+                if isinstance(value.get(key), str):
+                    collect(value[key])
+        elif isinstance(value, (list, tuple)):
+            for item in value:
+                collect(item)
+
+    collect(board.get("assets"))
+    for shot in board.get("shots") or []:
+        collect(shot.get("asset_refs"))
+        collect(shot.get("reference_images"))
+    for name in names:
+        base = name.replace("\\", "/").rsplit("/", 1)[-1]
+        if any(ord(ch) > 127 for ch in base):
+            problems.append(
+                f"reference filename {base!r} contains non-ASCII "
+                f"characters — Muse upload rejects it (HTTP "
+                f"400); rename to {ascii_ref_name(base)!r}")
     return problems
 
 

@@ -120,6 +120,8 @@ mcp-publisher publish        # reads ./server.json
 | `make_storyboard` | `idea`, optional `total_seconds`, `shots`, `platform`, `provider`, `model`, `reference` (casebook case, v1.9) | Storyboard in Markdown |
 | `storyboard_srt` | `idea`, optional `total_seconds`, `shots`, `provider`, `model`, `reference` | SRT subtitle text |
 | `make_character_sheet` | `name`, `appearance`, `outfit`, optional `palette`, `personality` | Character sheet in Markdown |
+| `portrait_lock` | `name`, optional `medium`, `spec_json`, `version` | Exhaustively locked portrait JSON prompt (every model-randomizable variable pinned, absences as `none`, de-slop negatives, guidance 4 / steps 28) + de-slop audit (v2.0) |
+| `build_ugc_matrix` | `demo_json`, `hooks_json`, `faces_json`, optional `budget_total_usd` | UGC hook×demo matrix: per-video two-shot boards (one face per hook, shared demo), budget-guard cost + per-video cost, 定妆→试样→铺量 gates (v2.0) |
 | `check_skill` | `path` | JSON safety report with score and grade (read-only) |
 | `preview_storyboard` | `idea`, optional `total_seconds`, `shots`, `platform`, `provider`, `model`, `reference`, `grid` (6/9), `review_json` | The storyboard as one self-contained HTML preview page (v0.6); with `grid`, the print-ready panel grid with review badges (v1.9) |
 | `fix_prompt` | `prompt`, optional `genre`, `duration`, `aspect`, `camera` | Before/after lint scores plus the rebuilt five-stage cinematic prompt (v0.6) |
@@ -133,6 +135,7 @@ mcp-publisher publish        # reads ./server.json
 | `list_backends` | optional `kind` (`video`/`image`/`tts`/`music`/`stock`/`render`) | Backend registry: capabilities, dialect bindings, planning cost models with stated price basis, license notes (v1.8) |
 | `pipeline_info` | optional `name` | Pipeline preset list, or one preset plus its validation report (artifact chain, backends, gates) (v1.8) |
 | `check_assets` | `ledger_json` or `ledger`, optional `board_json` or `board` | Asset license ledger validation + summary; stock/licensed/public-domain assets without provenance block publishing (v1.8). With a board, also the asset reference-chain check: unregistered `@ID` mentions are errors (v1.9) |
+| `route_genre` | `goal` （起号练手/带货/分成/接单/连载）, optional `monetization` | Six-school goal routing: ranked schools + genres with prompt-length budget bands, reference dependence, mechanism, monetization and red lines (v2.0) |
 | `resume_plan` | `state_path` | Segment checkpoint status + resume plan: segments to run, blocked segments, next segment (v1.8) |
 | `list_cases` | optional `genre` | Casebook technique library summaries `{id, title, genres, tags}` (v1.9) |
 | `get_case` | `case_id` (exact id or free text) | One case in full: technique dimensions, evidence, applies_when/avoid_when (v1.9) |

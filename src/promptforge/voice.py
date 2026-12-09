@@ -451,8 +451,77 @@ def analyze_wav(path: str) -> dict:
     }
 
 
-def score_take(metrics: dict, line: str = "") -> dict:
-    """Naturalness score 0-100 with reasons. Flat pitch is the big sin."""
+# Transcription verifies words only; it cannot tell a male voice from
+# a female one or judge naturalness (a model once gave a female
+# character a male voice and repeated the last line — only listening
+# caught it). Machine checks words; ears check identity/naturalness.
+_LISTEN_TEST_NOTE = (
+    "Transcription verifies words only — it cannot judge speaker "
+    "gender or naturalness. A human must listen to the take before it "
+    "ships (机器查台词，人耳查像不像）。")
+
+
+def gender_sanity(median_f0_hz: float, expected_gender: str,
+                  age_band: str = "young adult") -> dict:
+    """Sanity-check measured median F0 against the expected speaker
+    gender/age pitch band (`_PITCH_RANGES`). Inside the band: match;
+    within 15% outside an edge: borderline; beyond: mismatch. If the
+    F0 sits inside the opposite gender's band, the reason says so."""
+    gender = (expected_gender or "").strip().lower()
+    if gender not in ("female", "male", "unspecified"):
+        gender = "unspecified"
+    band_name = (age_band or "young adult").strip().lower() or "young adult"
+    try:
+        f0 = float(median_f0_hz)
+    except (TypeError, ValueError):
+        f0 = 0.0
+    band = _PITCH_RANGES.get((gender, band_name)) if gender != "unspecified" else None
+    base = {"expected_gender": gender, "age_band": band_name,
+            "median_f0_hz": f0,
+            "expected_band_hz": list(band) if band else None}
+    if gender == "unspecified":
+        return {**base, "verdict": "unknown",
+                "reason": ("no expected gender given; F0 alone cannot "
+                           "confirm speaker identity")}
+    if band is None:
+        return {**base, "verdict": "unknown",
+                "reason": f"unknown age band {band_name!r}; cannot check F0"}
+    if f0 <= 0:
+        return {**base, "verdict": "unknown",
+                "reason": "no voiced F0 measured; cannot check speaker gender"}
+    lo, hi = band
+    opp_gender = "male" if gender == "female" else "female"
+    opp = _PITCH_RANGES.get((opp_gender, band_name))
+    opp_note = ""
+    if opp and opp[0] <= f0 <= opp[1]:
+        opp_note = (f"; median F0 sits inside the {opp_gender} band "
+                    f"({opp[0]}-{opp[1]} Hz) — sounds {opp_gender}-range")
+    if lo <= f0 <= hi:
+        return {**base, "verdict": "match",
+                "reason": (f"median F0 {f0:g} Hz is inside the expected "
+                           f"{gender} {band_name} band ({lo}-{hi} Hz)")}
+    if f0 < lo and f0 >= lo * 0.85:
+        return {**base, "verdict": "borderline",
+                "reason": (f"median F0 {f0:g} Hz is just below the expected "
+                           f"{gender} {band_name} band ({lo}-{hi} Hz), "
+                           f"within 15% of the edge{opp_note}")}
+    if f0 > hi and f0 <= hi * 1.15:
+        return {**base, "verdict": "borderline",
+                "reason": (f"median F0 {f0:g} Hz is just above the expected "
+                           f"{gender} {band_name} band ({lo}-{hi} Hz), "
+                           f"within 15% of the edge{opp_note}")}
+    return {**base, "verdict": "mismatch",
+            "reason": (f"median F0 {f0:g} Hz is outside the expected "
+                       f"{gender} {band_name} band ({lo}-{hi} Hz){opp_note}")}
+
+
+def score_take(metrics: dict, line: str = "", expected_gender: str = "",
+               age_band: str = "young adult") -> dict:
+    """Naturalness score 0-100 with reasons. Flat pitch is the big sin.
+
+    With ``expected_gender`` set, a gender/identity gate runs on the
+    median F0: mismatch -40, borderline -10. Every result carries
+    ``listen_test_required`` — transcription cannot judge identity."""
     score, reasons = 100.0, []
     semis = metrics["f0_range_semitones"]
     if semis < 2.0:
@@ -498,32 +567,81 @@ def score_take(metrics: dict, line: str = "") -> dict:
     if metrics["voiced_fraction"] < 0.25:
         score -= 15
         reasons.append("mostly silence")
-    return {"score": max(0.0, round(score, 1)), "reasons": reasons}
+    gender_check = None
+    if (expected_gender or "").strip():
+        gender_check = gender_sanity(metrics.get("median_f0_hz", 0),
+                                     expected_gender, age_band)
+        verdict = gender_check["verdict"]
+        g = gender_check["expected_gender"]
+        f0 = gender_check["median_f0_hz"]
+        band = gender_check["expected_band_hz"]
+        if verdict == "mismatch":
+            score -= 40
+            opp_gender = "male" if g == "female" else "female"
+            opp = _PITCH_RANGES.get((opp_gender, gender_check["age_band"]))
+            if opp and opp[0] <= f0 <= opp[1]:
+                reasons.append(
+                    f"gender mismatch: expected {g} voice, median F0 "
+                    f"{f0:g} Hz is in the {opp_gender} band — transcription "
+                    "cannot catch this; listen before shipping")
+            else:
+                reasons.append(
+                    f"gender mismatch: expected {g} voice "
+                    f"({band[0]}-{band[1]} Hz), median F0 {f0:g} Hz falls "
+                    "outside it — transcription cannot catch this; "
+                    "listen before shipping")
+        elif verdict == "borderline":
+            score -= 10
+            reasons.append(
+                f"gender borderline: median F0 {f0:g} Hz is within 15% "
+                f"outside the expected {g} band ({band[0]}-{band[1]} Hz) "
+                "— listen to confirm identity before shipping")
+        elif verdict == "match":
+            reasons.append(
+                f"gender check match: median F0 {f0:g} Hz inside the "
+                f"expected {g} band ({band[0]}-{band[1]} Hz)")
+        elif g in ("female", "male"):
+            reasons.append(f"gender check unknown: {gender_check['reason']}")
+    return {"score": max(0.0, round(score, 1)), "reasons": reasons,
+            "gender_check": gender_check,
+            "listen_test_required": True,
+            "listen_test_note": _LISTEN_TEST_NOTE}
 
 
-def score_takes(paths, line: str = "") -> list[dict]:
+def score_takes(paths, line: str = "", expected_gender: str = "",
+                age_band: str = "young adult") -> list[dict]:
     """Analyze and rank takes, best first."""
     out = []
     for p in paths:
         m = analyze_wav(p)
-        s = score_take(m, line)
+        s = score_take(m, line, expected_gender, age_band)
         out.append({**m, **s})
     out.sort(key=lambda r: -r["score"])
     return out
 
 
-def takes_report(paths, line: str = "") -> str:
-    rows = score_takes(paths, line)
+def takes_report(paths, line: str = "", expected_gender: str = "",
+                 age_band: str = "young adult") -> str:
+    rows = score_takes(paths, line, expected_gender, age_band)
     lines = [f"Voice QC — {len(rows)} take(s)" + (f" for: \"{line}\"" if line else ""), ""]
     for i, r in enumerate(rows):
         lines.append(f"{i + 1}. {r['path']} — score {r['score']}/100")
         lines.append(f"   F0 median {r['median_f0_hz']} Hz, movement "
                      f"{r['f0_range_semitones']} semitones, pauses "
                      f"{r['pauses_s'] or 'none'}, voiced {r['voiced_fraction']}")
+        if (expected_gender or "").strip() and r.get("gender_check"):
+            gc = r["gender_check"]
+            band = (f"{gc['expected_band_hz'][0]}-{gc['expected_band_hz'][1]} Hz"
+                    if gc["expected_band_hz"] else "n/a")
+            lines.append(f"   Gender check: expected {gc['expected_gender']} "
+                         f"({gc['age_band']}), median F0 "
+                         f"{gc['median_f0_hz']:g} Hz, band {band} — "
+                         f"{gc['verdict']}: {gc['reason']}")
         for reason in r["reasons"]:
             lines.append(f"   - {reason}")
     if rows:
         lines += ["", f"Pick: {rows[0]['path']}"]
+    lines += ["", "Listen test required:", _LISTEN_TEST_NOTE]
     return "\n".join(lines)
 
 

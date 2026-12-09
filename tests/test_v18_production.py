@@ -162,7 +162,7 @@ def test_guard_rejects_bad_config():
 def test_all_presets_validate_clean():
     assert set(list_pipelines()) == {"ai-short-film", "stock-documentary",
                                      "clip-factory", "podcast-clips",
-                                     "localize-dub"}
+                                     "localize-dub", "ugc-matrix"}
     for name in list_pipelines():
         report = validate_pipeline(load_pipeline(name))
         assert report["ok"], (name, report["problems"])

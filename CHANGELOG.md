@@ -3,7 +3,9 @@
 ## 2.0.0 — 2026-12-09
 
 Motion catalog layer: storyboards now get a packaging plan, not
-just generation prompts. 626 tests pass; eval suite at 102 cases.
+just generation prompts. UGC matrix layer: hook×demo ad production
+with locked ordinary-person faces. 725 tests pass; eval suite at
+108 cases.
 
 Method note: the catalog-and-match structure — shots chosen from a
 template catalog under one whole-film look, instead of packaging
@@ -14,6 +16,28 @@ preset and scoring rule is original PromptForge work written
 against our own beats and genres. No third-party template content
 ships; standard library only, zero new network egress.
 
+- **Six-school Muse ceiling layer** (`schools.py`, `specs.py`):
+  an empirical study of 205 viral Muse prompts + 8 real MP4s
+  (LiEvancool, 2026-12) measured the native ceiling (720p /
+  24fps / ~10s / no audio input), 19.5% fake-spec claims, 36.1%
+  hidden reference dependence, the 5-action self-cut failure,
+  and school-specific prompt lengths (401字 POV vs 3,758字
+  long scripts). Encoded as: a `muse` dialect with dated
+  capability card; warning-level lint family in `lint_prompt`
+  (spec-honesty, reference-dependency + ASCII filename
+  preflight, action-density cap 2-3/10s, sound-layer for
+  sensory genres, per-genre length budgets from six schools);
+  `split_board_into_acts` / `validate_act_consistency` /
+  `plan_acts` multi-act discipline (≤10s acts, verbatim subject
+  paragraph, visual symbol, snapshot chaining);
+  `route_genre(goal, monetization)` goal routing （起号练手/
+  带货/分成/接单/连载） via CLI `route` and MCP; UGC school
+  rules in the matrix builder (English prompts for Western
+  faces, neutral first frame, A/B-roll with 7-9s lines,
+  product static, Chinese dialogue → silent + dub);
+  `verify-specs` ffprobe claim-vs-actual verification. Study
+  numbers are practitioner measurements, cited as such; all
+  code is original.
 - **Motion template catalog** (`data/motion/templates.json`): 24
   packaging-shot templates in six categories — hook-title,
   data-chart, chapter-card, product-ui, steps-proof, end-cta.
@@ -46,11 +70,47 @@ ships; standard library only, zero new network egress.
 - **Evals**: 4 motion cases (hook-to-CTA arc under ember-dark,
   history → paper-ink, pinned look, unmatchable board falls back
   and still validates) — suite grows 98 → 102, all passing.
+- **Portrait lock** (`character --portrait-lock`, MCP
+  `portrait_lock`): an exhaustively locked portrait JSON prompt —
+  every variable an image model could randomize pinned to one
+  concrete value (degrees/cm/mm/hex/counts), absences locked as
+  "none" and mirrored into `negative_prompt`, drift axes
+  counter-steered via `critical_constraints`, de-slop negatives
+  always present, guidance 4 / steps 28 fixed, post-processing
+  matched to the capture medium; `portrait_deslop_check` audits
+  vague values, missing absence locks, boosters and hex-less
+  colors. Structure after agentara/skills portrait-clone (MIT);
+  implementation our own. Method: leaf_sanren's TikTok UGC matrix
+  study (2026-12-09) — realism comes from light, camera and
+  fabric folds, never from added blemishes.
+- **UGC matrix pipeline** (`pipeline ugc`, MCP `build_ugc_matrix`,
+  preset `ugc-matrix`): one shared demo + N hooks, one locked
+  face per hook enforced 1:1 so face-vs-hook attribution stays
+  clean; hooks validated (unbelievable claim + "watch this"
+  bridge, product name absent until the demo, every number
+  achievable, ≤25 words); per-video cost via the budget guard
+  (5-hook sample: $0.5074/video at registry planning prices);
+  定妆→试样→铺量 gates and publish-to-inbox human final check
+  encoded in the preset.
+- **Quoted-action-text lint warning**: quoted words inside action
+  descriptions can render as literal on-screen text on some video
+  models (Gemini Omni observed); `lint_prompt` now returns
+  `warnings` with a fix (strip quotes + "no text on screen")
+  under the existing no-readable-text item — the checklist stays
+  18. `fix_quoted_action_text` applies the fix. Two eval cases
+  added (suite 102 → 104).
+- **Voice gender gate** (`voice-qc --expect-gender`): F0 median
+  checked against the expected gender/age pitch band — mismatch
+  −40, borderline −10 — because transcription cannot tell male
+  from female voices; every QC report now ends with a
+  listen-test-required note （机器查台词，人耳查像不像）.
 - **Safety**: the motion module reads no environment variables,
   spawns no subprocess, evaluates no code, and adds no network
   egress; the catalog loads strictly (a malformed catalog raises
-  at import, mirroring the casebook). Skill self-check stays
-  100/A.
+  at import, mirroring the casebook). `verify-specs` shells out
+  to ffprobe read-only (list-form argv, no shell, 60s timeout)
+  and degrades gracefully when ffprobe is absent. Skill
+  self-check stays 100/A, egress only github.com.
 
 ## 1.9.0 — 2026-12-09
 

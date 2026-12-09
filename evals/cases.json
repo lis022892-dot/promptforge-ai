@@ -1,1548 +1,1613 @@
 {
-  "cases": [
-    {
-      "expect": {
-        "score_max": 3,
-        "score_min": 0
-      },
-      "id": "lint-naive-scores-low",
-      "kind": "lint",
-      "prompt": "epic cinematic 4K video of a swordsman"
-    },
-    {
-      "expect": {
-        "score_min": 13,
-        "score_max": 13
-      },
-      "id": "lint-complete-prompt-scores-full",
-      "kind": "lint",
-      "prompt": "Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. Guardrails: no readable text, no logos."
-    },
-    {
-      "expect": {
-        "missing_contains": [
-          "audio rule"
-        ],
-        "score_max": 12,
-        "score_min": 12
-      },
-      "id": "lint-missing-audio-rule",
-      "kind": "lint",
-      "prompt": "Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud and scratches on worn boots. 0-3s: the gate opens; handheld, breath-like float. Ending: no dialogue, just the empty street. Guardrails: no readable text, no logos."
-    },
-    {
-      "expect": {
-        "contains": [
-          "Panavision",
-          "production audio only",
-          "no readable text"
-        ],
-        "lint_min": 15
-      },
-      "genre": "epic",
-      "id": "cinematic-epic-self-check",
-      "idea": "a lone swordsman in the rain at night",
-      "kind": "cinematic"
-    },
-    {
-      "aspect": "9:16",
-      "expect": {
-        "contains": [
-          "Vertical 9:16"
-        ],
-        "lint_min": 15
-      },
-      "genre": "romance",
-      "id": "cinematic-vertical-aspect",
-      "idea": "a dancer spins in a sunlit studio",
-      "kind": "cinematic"
-    },
-    {
-      "expect": {
-        "contains": [
-          "flickering tube light"
-        ],
-        "lint_min": 15
-      },
-      "genre": "horror",
-      "id": "cinematic-horror-pack-flaws",
-      "idea": "someone explores an abandoned hospital wing",
-      "kind": "cinematic"
-    },
-    {
-      "camera": "16mm",
-      "expect": {
-        "contains": [
-          "Bolex H16",
-          "Switar"
-        ],
-        "lint_min": 15
-      },
-      "genre": "travel",
-      "id": "cinematic-16mm-camera-anchor",
-      "idea": "a street market in the morning",
-      "kind": "cinematic"
-    },
-    {
-      "expect": {
-        "aspect": "9:16",
-        "contains": [
-          "whip pan"
-        ],
-        "genre": "comedy",
-        "shots": 5
-      },
-      "id": "storyboard-comedy-detection",
-      "idea": "a funny cat chef slips on a banana peel",
-      "kind": "storyboard",
-      "platform": "short",
-      "seconds": 25,
-      "shots": 5
-    },
-    {
-      "expect": {
-        "aspect": "9:16",
-        "genre": "healing",
-        "shots": 4
-      },
-      "id": "storyboard-chinese-healing-detection",
-      "idea": "一只小羊在海边看日落的治愈日常",
-      "kind": "storyboard",
-      "platform": "douyin",
-      "seconds": 20,
-      "shots": 4
-    },
-    {
-      "expect": {
-        "aspect": "16:9",
-        "genre": "education",
-        "shots": 6
-      },
-      "id": "storyboard-youtube-landscape",
-      "idea": "how to explain black holes to a ten year old",
-      "kind": "storyboard",
-      "platform": "youtube",
-      "seconds": 60,
-      "shots": 6
-    },
-    {
-      "expect": {
-        "contains": [
-          "-->"
-        ],
-        "genre": "tech"
-      },
-      "format": "srt",
-      "id": "storyboard-srt-export-shape",
-      "idea": "a tech reviewer unboxes a tiny robot",
-      "kind": "storyboard",
-      "platform": "short",
-      "seconds": 15,
-      "shots": 3
-    },
-    {
-      "expect": {
-        "after_min": 15,
-        "before_max": 3,
-        "lift_min": 6
-      },
-      "id": "fix-naive-cat-video",
-      "kind": "fix",
-      "prompt": "a cat video"
-    },
-    {
-      "expect": {
-        "after_min": 15,
-        "aspect": "9:16"
-      },
-      "id": "fix-vertical-detection",
-      "kind": "fix",
-      "prompt": "vertical 9:16 video of a dancer in the rain"
-    },
-    {
-      "duration": 25,
-      "expect": {
-        "warn_contains": "8s single-generation maximum",
-        "warns": true
-      },
-      "id": "dialect-veo-overlong-board",
-      "kind": "dialect",
-      "target": "veo",
-      "text": "a plain prompt"
-    },
-    {
-      "aspect": "16:9",
-      "duration": 5,
-      "expect": {
-        "warn_contains": "not a documented generation length",
-        "warns": true
-      },
-      "id": "dialect-veo-discrete-length",
-      "kind": "dialect",
-      "target": "veo",
-      "text": "a plain prompt"
-    },
-    {
-      "aspect": "16:9",
-      "duration": 8,
-      "expect": {
-        "warn_contains": "negativePrompt",
-        "warns": true
-      },
-      "id": "dialect-veo-inline-negative",
-      "kind": "dialect",
-      "target": "veo",
-      "text": "A lighthouse at dusk.\nGuardrails: no text, no logos"
-    },
-    {
-      "aspect": "9:16",
-      "duration": 6,
-      "expect": {
-        "warns": false
-      },
-      "id": "dialect-veo-clean",
-      "kind": "dialect",
-      "target": "veo",
-      "text": "a plain prompt about the sea"
-    },
-    {
-      "aspect": "16:9",
-      "duration": 12,
-      "expect": {
-        "warns": false
-      },
-      "id": "dialect-sora-allowed-length",
-      "kind": "dialect",
-      "target": "sora",
-      "text": "a plain prompt"
-    },
-    {
-      "duration": 10,
-      "expect": {
-        "warn_contains": "4s/8s/12s/16s/20s",
-        "warns": true
-      },
-      "id": "dialect-sora-discrete-length",
-      "kind": "dialect",
-      "target": "sora",
-      "text": "a plain prompt"
-    },
-    {
-      "aspect": "1:1",
-      "duration": 8,
-      "expect": {
-        "warn_contains": "not supported",
-        "warns": true
-      },
-      "id": "dialect-sora-square-aspect",
-      "kind": "dialect",
-      "target": "sora",
-      "text": "a plain prompt"
-    },
-    {
-      "duration": 10,
-      "expect": {
-        "warn_contains": "negative_prompt field",
-        "warns": true
-      },
-      "id": "dialect-kling-inline-negative",
-      "kind": "dialect",
-      "target": "kling",
-      "text": "A cat walks across a roof.\nNegative: blur, watermark"
-    },
-    {
-      "aspect": "4:3",
-      "duration": 10,
-      "expect": {
-        "warns": false
-      },
-      "id": "dialect-seedance-clean-board",
-      "kind": "dialect",
-      "target": "seedance",
-      "text": "a plain prompt"
-    },
-    {
-      "expect": {
-        "contains": [
-          "worn trench coat",
-          "venetian-blind shadows"
-        ],
-        "lint_min": 15
-      },
-      "genre": "noir",
-      "id": "cinematic-noir-pack",
-      "idea": "a detective waits under a streetlamp in the rain",
-      "kind": "cinematic"
-    },
-    {
-      "expect": {
-        "contains": [
-          "scratched visor",
-          "neon-drenched night city"
-        ],
-        "lint_min": 15
-      },
-      "genre": "cyberpunk",
-      "id": "cinematic-cyberpunk-pack",
-      "idea": "a courier crosses a neon market at midnight",
-      "kind": "cinematic"
-    },
-    {
-      "expect": {
-        "contains": [
-          "stained pages",
-          "observational documentary"
-        ],
-        "lint_min": 15
-      },
-      "genre": "documentary",
-      "id": "cinematic-documentary-pack",
-      "idea": "a lighthouse keeper starts his shift before dawn",
-      "kind": "cinematic"
-    },
-    {
-      "expect": {
-        "contains": [
-          "chipped enamel plate",
-          "honest food film"
-        ],
-        "lint_min": 15
-      },
-      "genre": "food",
-      "id": "cinematic-food-pack",
-      "idea": "a grandmother rolls noodles by hand in a small kitchen",
-      "kind": "cinematic"
-    },
-    {
-      "expect": {
-        "contains": [
-          "mud on the shoes",
-          "grassroots sports story"
-        ],
-        "lint_min": 15
-      },
-      "genre": "sports",
-      "id": "cinematic-sports-pack",
-      "idea": "a young goalkeeper trains alone at sunrise",
-      "kind": "cinematic"
-    },
-    {
-      "expect": {
-        "aspect": "9:16",
-        "genre": "food",
-        "shots": 4
-      },
-      "id": "storyboard-food-detection",
-      "idea": "a street food chef flips noodles in a night market",
-      "kind": "storyboard",
-      "platform": "douyin",
-      "seconds": 20,
-      "shots": 4
-    },
-    {
-      "expect": {
-        "aspect": "16:9",
-        "genre": "sports",
-        "shots": 5
-      },
-      "id": "storyboard-sports-detection",
-      "idea": "a high school football team plays the final match",
-      "kind": "storyboard",
-      "platform": "youtube",
-      "seconds": 30,
-      "shots": 5
-    },
-    {
-      "cinematic": true,
-      "expect": {
-        "cinematic_lint_min": 15,
-        "failed": 0,
-        "ok": 2
-      },
-      "id": "batch-two-items-with-cinematic",
-      "items": [
-        {
-          "genre": "noir",
-          "idea": "a detective in the rain"
-        },
-        {
-          "genre": "food",
-          "idea": "a street food stall at night",
-          "platform": "douyin",
-          "seconds": 20,
-          "shots": 4
-        }
-      ],
-      "kind": "batch"
-    },
-    {
-      "expect": {
-        "failed": 1,
-        "ok": 1
-      },
-      "id": "batch-bad-item-recorded-not-fatal",
-      "items": [
-        {
-          "idea": "a calm morning in a tea house"
-        },
-        {
-          "idea": "an impossible marathon",
-          "seconds": 9999
-        }
-      ],
-      "kind": "batch"
-    },
-    {
-      "id": "lint-imperative-negatives-flagged",
-      "kind": "lint",
-      "prompt": "Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. Don't show text or logos anywhere.",
-      "expect": {
-        "score_min": 11,
-        "score_max": 11,
-        "missing_contains": [
-          "no-readable-text guardrail",
-          "negatives named as elements, not instructions"
-        ]
-      }
-    },
-    {
-      "id": "lint-missing-cut-points",
-      "kind": "lint",
-      "prompt": "Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. Guardrails: no readable text, no logos. Camera imperfections kept: gentle focus breathing, slight exposure drift. Style exclusions: not anime, not video-game render. End state: the camera holds on the final frame. Start state: the action resumes at 50% from a different viewpoint.",
-      "expect": {
-        "score_min": 16,
-        "score_max": 16,
-        "missing_contains": [
-          "action cut points stated (non-final beats)"
-        ]
-      }
-    },
-    {
-      "id": "storyboard-cut-points-rendered",
-      "kind": "storyboard",
-      "idea": "a high school football player throws the winning pass",
-      "platform": "short",
-      "seconds": 25,
-      "shots": 5,
-      "expect": {
-        "genre": "sports",
-        "aspect": "9:16",
-        "shots": 5,
-        "contains": [
-          "## Assets",
-          "C01",
-          "- Cut point:",
-          "of the movement (33-50% window",
-          "## Tail frame (action cut point)"
-        ]
-      }
-    },
-    {
-      "id": "storyboard-snapshots-rendered",
-      "kind": "storyboard",
-      "idea": "a swordsman in the rain",
-      "platform": "short",
-      "seconds": 25,
-      "shots": 5,
-      "expect": {
-        "contains": [
-          "Snapshots: SNAP-00 -> SNAP-01",
-          "- Snapshot: SNAP-05"
-        ]
-      }
-    },
-    {
-      "id": "cinematic-snapshot-chain",
-      "kind": "cinematic",
-      "idea": "a swordsman in the rain",
-      "genre": "epic",
-      "expect": {
-        "lint_min": 16,
-        "contains": [
-          "SNAP-00",
-          "SNAP-01",
-          "SNAP-03"
-        ]
-      }
-    },
-    {
-      "id": "qc-checklist-clean",
-      "kind": "qc",
-      "idea": "a cat chef",
-      "seconds": 20,
-      "shots": 3,
-      "expect": {
-        "contains": [
-          "Frame QC",
-          "first_frame",
-          "SNAP-00",
-          "continuity"
-        ]
-      }
-    },
-    {
-      "id": "qc-reshoot-verdict",
-      "kind": "qc",
-      "idea": "a cat chef",
-      "seconds": 20,
-      "shots": 2,
-      "observations": {
-        "shots": {
-          "2": {
-            "last_frame": "fail"
-          }
-        }
-      },
-      "expect": {
-        "verdict": "regenerate_segment",
-        "reshoot_shots": [
-          2
-        ]
-      }
-    },
-    {
-      "id": "qc-post-fix-verdict",
-      "kind": "qc",
-      "idea": "a cat chef",
-      "seconds": 20,
-      "shots": 2,
-      "observations": {
-        "shots": {
-          "1": {
-            "first_frame": "pass",
-            "last_frame": "pass",
-            "identity": "pass",
-            "guardrails": {
-              "verdict": "fail",
-              "note": "readable shop sign in the background"
-            },
-            "voiceover": "pass"
-          },
-          "2": {
-            "first_frame": "pass",
-            "last_frame": "pass",
-            "identity": "pass",
-            "continuity": "pass",
-            "guardrails": "pass",
-            "voiceover": "pass"
-          }
-        }
-      },
-      "expect": {
-        "verdict": "post_fix",
-        "reshoot_shots": []
-      }
-    },
-    {
-      "id": "subtitles-whisperx-regroup",
-      "kind": "subtitles",
-      "transcript": {
-        "language": "en",
-        "segments": [
-          {
-            "text": "Hello world.",
-            "start": 0.0,
-            "end": 1.0,
-            "speaker": "SPEAKER_00",
-            "words": [
-              {
-                "word": "Hello",
-                "start": 0.0,
-                "end": 0.4,
-                "score": 0.95,
-                "speaker": "SPEAKER_00"
-              },
-              {
-                "word": "world.",
-                "start": 0.5,
-                "end": 1.0,
-                "score": 0.9,
-                "speaker": "SPEAKER_00"
-              }
-            ]
-          },
-          {
-            "text": "Hi there.",
-            "start": 2.0,
-            "end": 3.0,
-            "speaker": "SPEAKER_01",
-            "words": [
-              {
-                "word": "Hi",
-                "start": 2.0,
-                "end": 2.3,
-                "score": 0.9,
-                "speaker": "SPEAKER_01"
-              },
-              {
-                "word": "there.",
-                "start": 2.4,
-                "end": 3.0,
-                "score": 0.9,
-                "speaker": "SPEAKER_01"
-              }
-            ]
-          }
-        ]
-      },
-      "expect": {
-        "source": "whisperx",
-        "cues": 2,
-        "texts": [
-          "Hello world.",
-          "Hi there."
-        ]
-      }
-    },
-    {
-      "id": "shotcard-lights-before-defects",
-      "kind": "shotcard",
-      "idea": "a swordsman in the rain",
-      "genre": "noir",
-      "expect": {
-        "genre": "noir",
-        "order": [
-          "[Character lock]",
-          "[Light list]",
-          "[Imperfection list]",
-          "[Blocking & performance]",
-          "[Style reference]"
-        ],
-        "contains": [
-          "Key light:",
-          "Point sources:",
-          "no other fill light"
-        ]
-      }
-    },
-    {
-      "id": "auto-seaside-package",
-      "kind": "auto",
-      "idea": "a boy rides a bicycle carrying a girl along the sea in Japan",
-      "expect": {
-        "genre": "travel",
-        "shots": 3,
-        "lint_min_all": 18,
-        "grade_kelvin": 6500,
-        "files_min": 14,
-        "contains": [
-          "no laughing, no grinning",
-          "SNAP-01",
-          "6500K",
-          "two-pass loudnorm",
-          "Beauty close-up",
-          "catchlight",
-          "Action signature"
-        ],
-        "vividness_min_all": 80,
-        "closeup_shot": 2
-      }
-    },
-    {
-      "id": "auto-kling-dialect",
-      "kind": "auto",
-      "idea": "a swordsman duels in the rain at night",
-      "model": "kling",
-      "expect": {
-        "genre": "wuxia",
-        "lint_min_all": 18,
-        "files_min": 14,
-        "contains": [
-          "negative_prompt"
-        ]
-      }
-    },
-    {
-      "id": "auto-dialogue-native-speech",
-      "kind": "auto",
-      "idea": "two students greet each other on a campus path and talk",
-      "seconds": 30,
-      "expect": {
-        "lint_min_all": 18,
-        "contains": [
-          "native synced speech",
-          "young voice"
-        ]
-      }
-    },
-    {
-      "id": "auto-anime-style",
-      "kind": "auto",
-      "style": "anime",
-      "idea": "a boy rides a bicycle carrying a girl along the sea in Japan",
-      "expect": {
-        "genre": "travel",
-        "lint_min_all": 18,
-        "vividness_min_all": 80,
-        "contains": [
-          "cel shading",
-          "anime eye highlights",
-          "no photorealistic skin"
-        ],
-        "not_contains": [
-          "not anime,"
-        ]
-      }
-    },
-    {
-      "id": "storyboard-dance-accents",
-      "kind": "storyboard",
-      "idea": "a young woman in a flowing white skirt dances ballet-modern in soft window light",
-      "seconds": 30,
-      "shots": 3,
-      "platform": "youtube",
-      "expect": {
-        "genre": "dance",
-        "grammar_clean": true,
-        "contains": [
-          "Musical accent",
-          "Choreography: bar 1",
-          "Prop @P01"
-        ]
-      }
-    },
-    {
-      "id": "storyboard-fixed-mug",
-      "kind": "storyboard",
-      "idea": "two people talk at a table with a red mug between them",
-      "seconds": 15,
-      "shots": 3,
-      "platform": "youtube",
-      "prop": "the red mug",
-      "prop_fixed": true,
-      "expect": {
-        "grammar_clean": true,
-        "contains": [
-          "Prop lock @P01: the red mug",
-          "fixed"
-        ]
-      }
-    },
-    {
-      "id": "cinematic-dance-classical",
-      "kind": "cinematic",
-      "idea": "a dancer in a red silk costume performs with water sleeves",
-      "genre": "dance",
-      "dance_style": "classical",
-      "expect": {
-        "lint_min": 16,
-        "contains": [
-          "Classical Chinese dance",
-          "water sleeves",
-          "musical accent",
-          "no reversed feet",
-          "no acne"
-        ]
-      }
-    },
-    {
-      "id": "cinematic-wrist-force",
-      "kind": "cinematic",
-      "idea": "a swordsman draws his blade in the rain",
-      "genre": "epic",
-      "force_sequence": "wrist",
-      "expect": {
-        "lint_min": 16,
-        "contains": [
-          "wrist first"
-        ],
-        "not_contains": [
-          "ground first"
-        ]
-      }
-    },
-    {
-      "id": "auto-dance-kpop-kling",
-      "kind": "auto",
-      "idea": "a K-pop stage dance in a neon-lit studio, sharp isolations on every accent",
-      "model": "kling",
-      "expect": {
-        "genre": "dance",
-        "lint_min_all": 18,
-        "contains": [
-          "K-pop stage",
-          "musical accent",
-          "no reversed feet"
-        ]
-      }
-    },
-    {
-      "id": "auto-fixed-prop",
-      "kind": "auto",
-      "idea": "two people at a table, a red mug between them, eyelines carry the scene",
-      "prop": "the red mug",
-      "prop_fixed": true,
-      "expect": {
-        "lint_min_all": 18,
-        "vividness_min_all": 80,
-        "contains": [
-          "Prop lock @P01: the red mug",
-          "fixed at its anchor in every shot"
-        ]
-      }
-    },
-    {
-      "id": "auto-dance-latin",
-      "kind": "auto",
-      "idea": "a latin dancer spins in a ruffled skirt under warm stage light",
-      "dance_style": "latin",
-      "expect": {
-        "genre": "dance",
-        "lint_min_all": 18,
-        "vividness_min_all": 80,
-        "contains": [
-          "Latin",
-          "figure-eight",
-          "musical accent"
-        ]
-      }
-    },
-    {
-      "id": "auto-dialogue-voice-direction",
-      "kind": "auto",
-      "idea": "two friends talk over coffee about a book ending",
-      "expect": {
-        "contains": [
-          "Voice direction (per line)",
-          "stress on",
-          "voice-qc"
-        ]
-      }
-    },
-    {
-      "id": "auto-dialogue-voice-scene",
-      "kind": "auto",
-      "idea": "two friends talk over coffee about a book ending",
-      "expect": {
-        "contains": [
-          "Voice direction (per line)",
-          "Chatterbox"
-        ]
-      }
-    },
-    {
-      "id": "narrative-spine-passes",
-      "kind": "narrative",
-      "idea": "a lone swordsman duels at dawn on a cliff",
-      "genre": "epic",
-      "seconds": 25,
-      "shots": 5,
-      "expect": {
-        "score_min": 90,
-        "blocked": false,
-        "shape": "spine"
-      }
-    },
-    {
-      "id": "narrative-kishotenketsu-healing",
-      "kind": "narrative",
-      "idea": "a boy rides a bicycle carrying a girl along the sea at sunset",
-      "genre": "healing",
-      "seconds": 20,
-      "shots": 3,
-      "expect": {
-        "score_min": 90,
-        "blocked": false,
-        "shape": "kishotenketsu"
-      }
-    },
-    {
-      "id": "narrative-seg1-gap-open",
-      "kind": "narrative",
-      "idea": "a lone swordsman duels at dawn on a cliff",
-      "genre": "epic",
-      "seconds": 15,
-      "shots": 3,
-      "segment": "seg1",
-      "expect": {
-        "score_min": 90,
-        "blocked": false
-      }
-    },
-    {
-      "id": "narrative-seaside-counterexample",
-      "kind": "narrative",
-      "board": {
-        "title": "seaside ride (counterexample: pictures without change)",
-        "genre": "healing",
-        "total_seconds": 20,
-        "narrative": {
-          "story_sentence": "a boy rides a bicycle carrying a girl along the sea",
-          "shape": "kishotenketsu",
-          "value_name": "closeness",
-          "value_start": "0",
-          "want": "a pleasant ride along the sea",
-          "need": "",
-          "obstacle": "",
-          "reframe": "",
-          "stakes": "the ride ends",
-          "turn": "",
-          "opening_image": "a boy rides a bicycle carrying a girl along the sea",
-          "final_image": "a boy rides a bicycle carrying a girl along the sea",
-          "hook": {
-            "type": "visual",
-            "open_loop": "",
-            "close_beat": 3,
-            "first_frame_mid_action": false
-          },
-          "segment": "full",
-          "turn_done": false,
-          "setups": []
-        },
-        "shots": [
-          {
-            "index": 1,
-            "start": 0.0,
-            "end": 10.0,
-            "seconds": 10.0,
-            "beat_role": "setup",
-            "value_name": "closeness",
-            "value_before": "0",
-            "value_after": "0",
-            "causal_link": "and_then",
-            "info_gap": 0.0,
-            "open_question": "",
-            "setup_ref": "",
-            "payoff_ref": "",
-            "micro_reward": "",
-            "micro_reward_times": [],
-            "obstacle_intro": false
-          },
-          {
-            "index": 2,
-            "start": 10.0,
-            "end": 15.0,
-            "seconds": 5.0,
-            "beat_role": "attempt",
-            "value_name": "closeness",
-            "value_before": "0",
-            "value_after": "0",
-            "causal_link": "and_then",
-            "info_gap": 0.0,
-            "open_question": "",
-            "setup_ref": "",
-            "payoff_ref": "",
-            "micro_reward": "",
-            "micro_reward_times": [],
-            "obstacle_intro": false
-          },
-          {
-            "index": 3,
-            "start": 15.0,
-            "end": 20.0,
-            "seconds": 5.0,
-            "beat_role": "attempt",
-            "value_name": "closeness",
-            "value_before": "0",
-            "value_after": "0",
-            "causal_link": "and_then",
-            "info_gap": 0.0,
-            "open_question": "",
-            "setup_ref": "",
-            "payoff_ref": "",
-            "micro_reward": "",
-            "micro_reward_times": [],
-            "obstacle_intro": false
-          }
-        ]
-      },
-      "expect": {
-        "blocked": true,
-        "score_max": 60,
-        "error_rules_contains": [
-          "N3",
-          "N4"
-        ]
-      }
-    },
-    {
-      "id": "cinematic-history-pack",
-      "kind": "cinematic",
-      "idea": "a Tang dynasty general studies a campaign map by lamplight",
-      "genre": "history",
-      "expect": {
-        "contains": [
-          "chipped bronze cup"
-        ],
-        "lint_min": 15
-      }
-    },
-    {
-      "id": "storyboard-history-detection",
-      "kind": "storyboard",
-      "idea": "三国谋士夜观星象定下火攻之计",
-      "platform": "short",
-      "seconds": 25,
-      "shots": 5,
-      "expect": {
-        "genre": "history",
-        "shots": 5
-      }
-    },
-    {
-      "id": "cinematic-drama-pack",
-      "kind": "cinematic",
-      "idea": "a hidden heir slides a signed contract across the boardroom table",
-      "genre": "drama",
-      "expect": {
-        "contains": [
-          "creased contract page"
-        ],
-        "lint_min": 15
-      }
-    },
-    {
-      "id": "storyboard-drama-detection",
-      "kind": "storyboard",
-      "idea": "被赶出豪门的她三年后逆袭归来",
-      "platform": "short",
-      "seconds": 25,
-      "shots": 5,
-      "expect": {
-        "genre": "drama",
-        "shots": 5
-      }
-    },
-    {
-      "id": "cinematic-pets-pack",
-      "kind": "cinematic",
-      "idea": "a kitten discovers a sun patch on the living room floor",
-      "genre": "pets",
-      "expect": {
-        "contains": [
-          "scratched sofa corner"
-        ],
-        "lint_min": 15
-      }
-    },
-    {
-      "id": "storyboard-pets-detection",
-      "kind": "storyboard",
-      "idea": "我家猫咪偷吃小鱼干被抓包",
-      "platform": "short",
-      "seconds": 25,
-      "shots": 5,
-      "expect": {
-        "genre": "pets",
-        "shots": 5
-      }
-    },
-    {
-      "id": "cinematic-asmr-pack",
-      "kind": "cinematic",
-      "idea": "slow tea pouring and rain sounds for sleep",
-      "genre": "asmr",
-      "expect": {
-        "contains": [
-          "bubble clinging to the glass rim"
-        ],
-        "lint_min": 15
-      }
-    },
-    {
-      "id": "storyboard-asmr-detection",
-      "kind": "storyboard",
-      "idea": "解压的牛奶浪慢动作配水滴声",
-      "platform": "short",
-      "seconds": 25,
-      "shots": 5,
-      "expect": {
-        "genre": "asmr",
-        "shots": 5
-      }
-    },
-    {
-      "id": "cinematic-beauty-pack",
-      "kind": "cinematic",
-      "idea": "a five-minute morning makeup routine at a bright vanity",
-      "genre": "beauty",
-      "expect": {
-        "contains": [
-          "flyaway hair"
-        ],
-        "lint_min": 15
-      }
-    },
-    {
-      "id": "storyboard-beauty-detection",
-      "kind": "storyboard",
-      "idea": "新手化妆教程，五分钟出门妆",
-      "platform": "short",
-      "seconds": 25,
-      "shots": 5,
-      "expect": {
-        "genre": "beauty",
-        "shots": 5
-      }
-    },
-    {
-      "id": "cinematic-wuxia-pack",
-      "kind": "cinematic",
-      "idea": "a wuxia swordsman crosses a misty stone bridge",
-      "genre": "wuxia",
-      "expect": {
-        "contains": [
-          "nicked sword guard"
-        ],
-        "lint_min": 15
-      }
-    },
-    {
-      "id": "storyboard-wuxia-detection",
-      "kind": "storyboard",
-      "idea": "白衣剑客在竹林决斗",
-      "platform": "short",
-      "seconds": 25,
-      "shots": 5,
-      "expect": {
-        "genre": "wuxia",
-        "shots": 5
-      }
-    },
-    {
-      "id": "cinematic-fitness-pack",
-      "kind": "cinematic",
-      "idea": "a morning yoga workout by a bright window",
-      "genre": "fitness",
-      "expect": {
-        "contains": [
-          "chalk dust on the grip"
-        ],
-        "lint_min": 15
-      }
-    },
-    {
-      "id": "storyboard-fitness-detection",
-      "kind": "storyboard",
-      "idea": "健身房深蹲突破平台期",
-      "platform": "short",
-      "seconds": 25,
-      "shots": 5,
-      "expect": {
-        "genre": "fitness",
-        "shots": 5
-      }
-    },
-    {
-      "id": "cinematic-knowledge-pack",
-      "kind": "cinematic",
-      "idea": "a talking head explainer on compound interest",
-      "genre": "knowledge",
-      "expect": {
-        "contains": [
-          "crooked book stack"
-        ],
-        "lint_min": 15
-      }
-    },
-    {
-      "id": "storyboard-knowledge-detection",
-      "kind": "storyboard",
-      "idea": "口播讲清一个认知误区",
-      "platform": "short",
-      "seconds": 25,
-      "shots": 5,
-      "expect": {
-        "genre": "knowledge",
-        "shots": 5
-      }
-    },
-    {
-      "id": "cinematic-mystery-pack",
-      "kind": "cinematic",
-      "idea": "a whodunit in a locked library at midnight",
-      "genre": "mystery",
-      "expect": {
-        "contains": [
-          "torn ticket stub"
-        ],
-        "lint_min": 15
-      }
-    },
-    {
-      "id": "storyboard-mystery-detection",
-      "kind": "storyboard",
-      "idea": "密室案件，线索指向管家",
-      "platform": "short",
-      "seconds": 25,
-      "shots": 5,
-      "expect": {
-        "genre": "mystery",
-        "shots": 5
-      }
-    },
-    {
-      "id": "cinematic-scifi-pack",
-      "kind": "cinematic",
-      "idea": "a spaceship crew sees an alien planet through the viewport",
-      "genre": "scifi",
-      "expect": {
-        "contains": [
-          "frost feathering one viewport corner"
-        ],
-        "lint_min": 15
-      }
-    },
-    {
-      "id": "storyboard-scifi-detection",
-      "kind": "storyboard",
-      "idea": "星舰穿越小行星带",
-      "platform": "short",
-      "seconds": 25,
-      "shots": 5,
-      "expect": {
-        "genre": "scifi",
-        "shots": 5
-      }
-    },
-    {
-      "id": "cinematic-home-pack",
-      "kind": "cinematic",
-      "idea": "a studio room makeover in one weekend",
-      "genre": "home",
-      "expect": {
-        "contains": [
-          "paint drip dried on the skirting board"
-        ],
-        "lint_min": 15
-      }
-    },
-    {
-      "id": "storyboard-home-detection",
-      "kind": "storyboard",
-      "idea": "小户型房间改造前后对比",
-      "platform": "short",
-      "seconds": 25,
-      "shots": 5,
-      "expect": {
-        "genre": "home",
-        "shots": 5
-      }
-    },
-    {
-      "id": "cinematic-cars-pack",
-      "kind": "cinematic",
-      "idea": "driving a classic car along a coastal road at golden hour",
-      "genre": "cars",
-      "expect": {
-        "contains": [
-          "stone chip on the mirror cap"
-        ],
-        "lint_min": 15
-      }
-    },
-    {
-      "id": "storyboard-cars-detection",
-      "kind": "storyboard",
-      "idea": "跑车山路自驾看日落",
-      "platform": "short",
-      "seconds": 25,
-      "shots": 5,
-      "expect": {
-        "genre": "cars",
-        "shots": 5
-      }
-    },
-    {
-      "id": "cinematic-music-pack",
-      "kind": "cinematic",
-      "idea": "a singer performs a new song under stage lights",
-      "genre": "music",
-      "expect": {
-        "contains": [
-          "worn pickguard scratch"
-        ],
-        "lint_min": 15
-      }
-    },
-    {
-      "id": "storyboard-music-detection",
-      "kind": "storyboard",
-      "idea": "乐队现场演出一首新歌",
-      "platform": "short",
-      "seconds": 25,
-      "shots": 5,
-      "expect": {
-        "genre": "music",
-        "shots": 5
-      }
-    },
-    {
-      "id": "cinematic-nature-pack",
-      "kind": "cinematic",
-      "idea": "wildlife in a misty forest at dawn",
-      "genre": "nature",
-      "expect": {
-        "contains": [
-          "broken branch in the foreground"
-        ],
-        "lint_min": 15
-      }
-    },
-    {
-      "id": "storyboard-nature-detection",
-      "kind": "storyboard",
-      "idea": "雪山草原的极光之夜",
-      "platform": "short",
-      "seconds": 25,
-      "shots": 5,
-      "expect": {
-        "genre": "nature",
-        "shots": 5
-      }
-    },
-    {
-      "id": "cinematic-workplace-pack",
-      "kind": "cinematic",
-      "idea": "office life: the meeting that changed everything",
-      "genre": "workplace",
-      "expect": {
-        "contains": [
-          "sticky note curling off the monitor"
-        ],
-        "lint_min": 15
-      }
-    },
-    {
-      "id": "storyboard-workplace-detection",
-      "kind": "storyboard",
-      "idea": "打工人周报汇报翻车现场",
-      "platform": "short",
-      "seconds": 25,
-      "shots": 5,
-      "expect": {
-        "genre": "workplace",
-        "shots": 5
-      }
-    },
-    {
-      "id": "cinematic-gaming-pack",
-      "kind": "cinematic",
-      "idea": "a gaming clutch moment on the final round",
-      "genre": "gaming",
-      "expect": {
-        "contains": [
-          "worn WASD keycap shine"
-        ],
-        "lint_min": 15
-      }
-    },
-    {
-      "id": "storyboard-gaming-detection",
-      "kind": "storyboard",
-      "idea": "电竞决赛最后一波团战",
-      "platform": "short",
-      "seconds": 25,
-      "shots": 5,
-      "expect": {
-        "genre": "gaming",
-        "shots": 5
-      }
-    },
-    {
-      "id": "narrative-history-spine",
-      "kind": "narrative",
-      "idea": "a Tang dynasty general decides the campaign on one river crossing",
-      "genre": "history",
-      "seconds": 25,
-      "shots": 5,
-      "expect": {
-        "score_min": 90,
-        "blocked": false,
-        "shape": "spine"
-      }
-    },
-    {
-      "id": "narrative-nature-kishotenketsu",
-      "kind": "narrative",
-      "idea": "mist lifts over a quiet valley as first light crosses the ridge",
-      "genre": "nature",
-      "seconds": 20,
-      "shots": 3,
-      "expect": {
-        "score_min": 90,
-        "blocked": false,
-        "shape": "kishotenketsu"
-      }
-    },
-    {
-      "id": "narrative-asmr-kishotenketsu",
-      "kind": "narrative",
-      "idea": "milk waves fold and settle in slow motion, sound first",
-      "genre": "asmr",
-      "seconds": 20,
-      "shots": 3,
-      "expect": {
-        "score_min": 90,
-        "blocked": false,
-        "shape": "kishotenketsu"
-      }
-    },
-    {
-      "id": "narrative-drama-spine",
-      "kind": "narrative",
-      "idea": "a hidden heir returns to the boardroom with one signed paper",
-      "genre": "drama",
-      "seconds": 25,
-      "shots": 5,
-      "expect": {
-        "score_min": 90,
-        "blocked": false,
-        "shape": "spine"
-      }
-    },
-    {
-      "id": "dryrun-compiled-pass",
-      "kind": "dryrun",
-      "idea": "a lighthouse keeper watches a storm roll in",
-      "seconds": 15,
-      "shots": 3,
-      "genre": "epic",
-      "duration": 5,
-      "prompts_from": "cinematic",
-      "target": "seedance",
-      "strict": true,
-      "expect": {
-        "ok": true,
-        "lint_min": 18,
-        "narrative_min": 100
-      }
-    },
-    {
-      "id": "dryrun-broken-board-blocked",
-      "kind": "dryrun",
-      "board": {
-        "genre": "epic",
-        "platform": "short",
-        "total_seconds": 10,
-        "shots": [
-          {
-            "index": 1,
-            "visual_prompt": "a frozen motionless statue in a still frame",
-            "camera": "",
-            "start_state": {},
-            "end_state": {},
-            "cut_point": {}
-          }
-        ]
-      },
-      "strict": true,
-      "expect": {
-        "ok": false,
-        "errors_min": 2,
-        "error_rules_contains": [
-          "required.",
-          "static."
-        ]
-      }
-    },
-    {
-      "id": "case-ref-milk-wave-storyboard",
-      "kind": "case_ref",
-      "idea": "a slow-motion milk wave product shot",
-      "reference": "milk-wave-slow-motion",
-      "via": "storyboard",
-      "expect": {
-        "case_id": "milk-wave-slow-motion",
-        "contains": [
-          "typography safe-area",
-          "Composition anchor (reference milk-wave-slow-motion)",
-          "Motion technique (reference milk-wave-slow-motion)"
-        ]
-      }
-    },
-    {
-      "id": "case-ref-milk-wave-cinematic",
-      "kind": "case_ref",
-      "idea": "a slow-motion milk wave product shot",
-      "reference": "参考牛奶浪",
-      "via": "cinematic",
-      "genre": "product",
-      "expect": {
-        "case_id": "milk-wave-slow-motion",
-        "contains": [
-          "45-degree side light",
-          "locked-off macro",
-          "white-on-white"
-        ]
-      }
-    },
-    {
-      "id": "motion-tech-hook-to-cta",
-      "kind": "motion",
-      "idea": "a free local tool turns one line into a storyboard in seconds",
-      "genre": "tech",
-      "seconds": 30,
-      "shots": 5,
-      "expect": {
-        "look": "ember-dark",
-        "first_category": "hook-title",
-        "last_category": "end-cta",
-        "fallbacks_max": 0,
-        "valid": true
-      }
-    },
-    {
-      "id": "motion-history-paper-ink",
-      "kind": "motion",
-      "idea": "a general crosses the river at dawn and the court holds its breath",
-      "genre": "history",
-      "seconds": 40,
-      "shots": 5,
-      "expect": {
-        "look": "paper-ink",
-        "valid": true
-      }
-    },
-    {
-      "id": "motion-pinned-look",
-      "kind": "motion",
-      "idea": "a free local tool turns one line into a storyboard in seconds",
-      "genre": "tech",
-      "seconds": 30,
-      "shots": 5,
-      "look": "clean-light",
-      "expect": {
-        "look": "clean-light",
-        "valid": true
-      }
-    },
-    {
-      "id": "motion-unmatchable-fallback",
-      "kind": "motion",
-      "board": {
-        "genre": "horror",
-        "shots": [
-          {
-            "index": 1,
-            "beat": "Reaction",
-            "seconds": 42,
-            "visual_prompt": "mist over a still lake at dawn",
-            "voiceover_en": "",
-            "note": ""
-          },
-          {
-            "index": 2,
-            "beat": "Reaction",
-            "seconds": 42,
-            "visual_prompt": "a corridor of closed doors",
-            "voiceover_en": "",
-            "note": ""
-          },
-          {
-            "index": 3,
-            "beat": "Reaction",
-            "seconds": 42,
-            "visual_prompt": "footprints ending mid-room",
-            "voiceover_en": "",
-            "note": ""
-          }
-        ]
-      },
-      "expect": {
-        "fallbacks_min": 1,
-        "valid": true
-      }
+ "cases": [
+  {
+   "expect": {
+    "score_max": 3,
+    "score_min": 0
+   },
+   "id": "lint-naive-scores-low",
+   "kind": "lint",
+   "prompt": "epic cinematic 4K video of a swordsman"
+  },
+  {
+   "expect": {
+    "score_min": 13,
+    "score_max": 13
+   },
+   "id": "lint-complete-prompt-scores-full",
+   "kind": "lint",
+   "prompt": "Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. Guardrails: no readable text, no logos."
+  },
+  {
+   "expect": {
+    "missing_contains": [
+     "audio rule"
+    ],
+    "score_max": 12,
+    "score_min": 12
+   },
+   "id": "lint-missing-audio-rule",
+   "kind": "lint",
+   "prompt": "Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud and scratches on worn boots. 0-3s: the gate opens; handheld, breath-like float. Ending: no dialogue, just the empty street. Guardrails: no readable text, no logos."
+  },
+  {
+   "expect": {
+    "contains": [
+     "Panavision",
+     "production audio only",
+     "no readable text"
+    ],
+    "lint_min": 15
+   },
+   "genre": "epic",
+   "id": "cinematic-epic-self-check",
+   "idea": "a lone swordsman in the rain at night",
+   "kind": "cinematic"
+  },
+  {
+   "aspect": "9:16",
+   "expect": {
+    "contains": [
+     "Vertical 9:16"
+    ],
+    "lint_min": 15
+   },
+   "genre": "romance",
+   "id": "cinematic-vertical-aspect",
+   "idea": "a dancer spins in a sunlit studio",
+   "kind": "cinematic"
+  },
+  {
+   "expect": {
+    "contains": [
+     "flickering tube light"
+    ],
+    "lint_min": 15
+   },
+   "genre": "horror",
+   "id": "cinematic-horror-pack-flaws",
+   "idea": "someone explores an abandoned hospital wing",
+   "kind": "cinematic"
+  },
+  {
+   "camera": "16mm",
+   "expect": {
+    "contains": [
+     "Bolex H16",
+     "Switar"
+    ],
+    "lint_min": 15
+   },
+   "genre": "travel",
+   "id": "cinematic-16mm-camera-anchor",
+   "idea": "a street market in the morning",
+   "kind": "cinematic"
+  },
+  {
+   "expect": {
+    "aspect": "9:16",
+    "contains": [
+     "whip pan"
+    ],
+    "genre": "comedy",
+    "shots": 5
+   },
+   "id": "storyboard-comedy-detection",
+   "idea": "a funny cat chef slips on a banana peel",
+   "kind": "storyboard",
+   "platform": "short",
+   "seconds": 25,
+   "shots": 5
+  },
+  {
+   "expect": {
+    "aspect": "9:16",
+    "genre": "healing",
+    "shots": 4
+   },
+   "id": "storyboard-chinese-healing-detection",
+   "idea": "一只小羊在海边看日落的治愈日常",
+   "kind": "storyboard",
+   "platform": "douyin",
+   "seconds": 20,
+   "shots": 4
+  },
+  {
+   "expect": {
+    "aspect": "16:9",
+    "genre": "education",
+    "shots": 6
+   },
+   "id": "storyboard-youtube-landscape",
+   "idea": "how to explain black holes to a ten year old",
+   "kind": "storyboard",
+   "platform": "youtube",
+   "seconds": 60,
+   "shots": 6
+  },
+  {
+   "expect": {
+    "contains": [
+     "-->"
+    ],
+    "genre": "tech"
+   },
+   "format": "srt",
+   "id": "storyboard-srt-export-shape",
+   "idea": "a tech reviewer unboxes a tiny robot",
+   "kind": "storyboard",
+   "platform": "short",
+   "seconds": 15,
+   "shots": 3
+  },
+  {
+   "expect": {
+    "after_min": 15,
+    "before_max": 3,
+    "lift_min": 6
+   },
+   "id": "fix-naive-cat-video",
+   "kind": "fix",
+   "prompt": "a cat video"
+  },
+  {
+   "expect": {
+    "after_min": 15,
+    "aspect": "9:16"
+   },
+   "id": "fix-vertical-detection",
+   "kind": "fix",
+   "prompt": "vertical 9:16 video of a dancer in the rain"
+  },
+  {
+   "duration": 25,
+   "expect": {
+    "warn_contains": "8s single-generation maximum",
+    "warns": true
+   },
+   "id": "dialect-veo-overlong-board",
+   "kind": "dialect",
+   "target": "veo",
+   "text": "a plain prompt"
+  },
+  {
+   "aspect": "16:9",
+   "duration": 5,
+   "expect": {
+    "warn_contains": "not a documented generation length",
+    "warns": true
+   },
+   "id": "dialect-veo-discrete-length",
+   "kind": "dialect",
+   "target": "veo",
+   "text": "a plain prompt"
+  },
+  {
+   "aspect": "16:9",
+   "duration": 8,
+   "expect": {
+    "warn_contains": "negativePrompt",
+    "warns": true
+   },
+   "id": "dialect-veo-inline-negative",
+   "kind": "dialect",
+   "target": "veo",
+   "text": "A lighthouse at dusk.\nGuardrails: no text, no logos"
+  },
+  {
+   "aspect": "9:16",
+   "duration": 6,
+   "expect": {
+    "warns": false
+   },
+   "id": "dialect-veo-clean",
+   "kind": "dialect",
+   "target": "veo",
+   "text": "a plain prompt about the sea"
+  },
+  {
+   "aspect": "16:9",
+   "duration": 12,
+   "expect": {
+    "warns": false
+   },
+   "id": "dialect-sora-allowed-length",
+   "kind": "dialect",
+   "target": "sora",
+   "text": "a plain prompt"
+  },
+  {
+   "duration": 10,
+   "expect": {
+    "warn_contains": "4s/8s/12s/16s/20s",
+    "warns": true
+   },
+   "id": "dialect-sora-discrete-length",
+   "kind": "dialect",
+   "target": "sora",
+   "text": "a plain prompt"
+  },
+  {
+   "aspect": "1:1",
+   "duration": 8,
+   "expect": {
+    "warn_contains": "not supported",
+    "warns": true
+   },
+   "id": "dialect-sora-square-aspect",
+   "kind": "dialect",
+   "target": "sora",
+   "text": "a plain prompt"
+  },
+  {
+   "duration": 10,
+   "expect": {
+    "warn_contains": "negative_prompt field",
+    "warns": true
+   },
+   "id": "dialect-kling-inline-negative",
+   "kind": "dialect",
+   "target": "kling",
+   "text": "A cat walks across a roof.\nNegative: blur, watermark"
+  },
+  {
+   "aspect": "4:3",
+   "duration": 10,
+   "expect": {
+    "warns": false
+   },
+   "id": "dialect-seedance-clean-board",
+   "kind": "dialect",
+   "target": "seedance",
+   "text": "a plain prompt"
+  },
+  {
+   "expect": {
+    "contains": [
+     "worn trench coat",
+     "venetian-blind shadows"
+    ],
+    "lint_min": 15
+   },
+   "genre": "noir",
+   "id": "cinematic-noir-pack",
+   "idea": "a detective waits under a streetlamp in the rain",
+   "kind": "cinematic"
+  },
+  {
+   "expect": {
+    "contains": [
+     "scratched visor",
+     "neon-drenched night city"
+    ],
+    "lint_min": 15
+   },
+   "genre": "cyberpunk",
+   "id": "cinematic-cyberpunk-pack",
+   "idea": "a courier crosses a neon market at midnight",
+   "kind": "cinematic"
+  },
+  {
+   "expect": {
+    "contains": [
+     "stained pages",
+     "observational documentary"
+    ],
+    "lint_min": 15
+   },
+   "genre": "documentary",
+   "id": "cinematic-documentary-pack",
+   "idea": "a lighthouse keeper starts his shift before dawn",
+   "kind": "cinematic"
+  },
+  {
+   "expect": {
+    "contains": [
+     "chipped enamel plate",
+     "honest food film"
+    ],
+    "lint_min": 15
+   },
+   "genre": "food",
+   "id": "cinematic-food-pack",
+   "idea": "a grandmother rolls noodles by hand in a small kitchen",
+   "kind": "cinematic"
+  },
+  {
+   "expect": {
+    "contains": [
+     "mud on the shoes",
+     "grassroots sports story"
+    ],
+    "lint_min": 15
+   },
+   "genre": "sports",
+   "id": "cinematic-sports-pack",
+   "idea": "a young goalkeeper trains alone at sunrise",
+   "kind": "cinematic"
+  },
+  {
+   "expect": {
+    "aspect": "9:16",
+    "genre": "food",
+    "shots": 4
+   },
+   "id": "storyboard-food-detection",
+   "idea": "a street food chef flips noodles in a night market",
+   "kind": "storyboard",
+   "platform": "douyin",
+   "seconds": 20,
+   "shots": 4
+  },
+  {
+   "expect": {
+    "aspect": "16:9",
+    "genre": "sports",
+    "shots": 5
+   },
+   "id": "storyboard-sports-detection",
+   "idea": "a high school football team plays the final match",
+   "kind": "storyboard",
+   "platform": "youtube",
+   "seconds": 30,
+   "shots": 5
+  },
+  {
+   "cinematic": true,
+   "expect": {
+    "cinematic_lint_min": 15,
+    "failed": 0,
+    "ok": 2
+   },
+   "id": "batch-two-items-with-cinematic",
+   "items": [
+    {
+     "genre": "noir",
+     "idea": "a detective in the rain"
+    },
+    {
+     "genre": "food",
+     "idea": "a street food stall at night",
+     "platform": "douyin",
+     "seconds": 20,
+     "shots": 4
     }
-  ]
+   ],
+   "kind": "batch"
+  },
+  {
+   "expect": {
+    "failed": 1,
+    "ok": 1
+   },
+   "id": "batch-bad-item-recorded-not-fatal",
+   "items": [
+    {
+     "idea": "a calm morning in a tea house"
+    },
+    {
+     "idea": "an impossible marathon",
+     "seconds": 9999
+    }
+   ],
+   "kind": "batch"
+  },
+  {
+   "id": "lint-imperative-negatives-flagged",
+   "kind": "lint",
+   "prompt": "Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. Don't show text or logos anywhere.",
+   "expect": {
+    "score_min": 11,
+    "score_max": 11,
+    "missing_contains": [
+     "no-readable-text guardrail",
+     "negatives named as elements, not instructions"
+    ]
+   }
+  },
+  {
+   "id": "lint-missing-cut-points",
+   "kind": "lint",
+   "prompt": "Widescreen 16:9 cinematic. Shot on an IMAX film camera with a Panavision lens, 35mm at f/4. Mud, scratches and a torn hem on worn boots. 0-3s: the gate opens; 3-8s: handheld, breath-like float, one slow push-in. Ending: no dialogue, just the empty street at dawn. Audio: production audio only, no score. Guardrails: no readable text, no logos. Camera imperfections kept: gentle focus breathing, slight exposure drift. Style exclusions: not anime, not video-game render. End state: the camera holds on the final frame. Start state: the action resumes at 50% from a different viewpoint.",
+   "expect": {
+    "score_min": 16,
+    "score_max": 16,
+    "missing_contains": [
+     "action cut points stated (non-final beats)"
+    ]
+   }
+  },
+  {
+   "id": "storyboard-cut-points-rendered",
+   "kind": "storyboard",
+   "idea": "a high school football player throws the winning pass",
+   "platform": "short",
+   "seconds": 25,
+   "shots": 5,
+   "expect": {
+    "genre": "sports",
+    "aspect": "9:16",
+    "shots": 5,
+    "contains": [
+     "## Assets",
+     "C01",
+     "- Cut point:",
+     "of the movement (33-50% window",
+     "## Tail frame (action cut point)"
+    ]
+   }
+  },
+  {
+   "id": "storyboard-snapshots-rendered",
+   "kind": "storyboard",
+   "idea": "a swordsman in the rain",
+   "platform": "short",
+   "seconds": 25,
+   "shots": 5,
+   "expect": {
+    "contains": [
+     "Snapshots: SNAP-00 -> SNAP-01",
+     "- Snapshot: SNAP-05"
+    ]
+   }
+  },
+  {
+   "id": "cinematic-snapshot-chain",
+   "kind": "cinematic",
+   "idea": "a swordsman in the rain",
+   "genre": "epic",
+   "expect": {
+    "lint_min": 16,
+    "contains": [
+     "SNAP-00",
+     "SNAP-01",
+     "SNAP-03"
+    ]
+   }
+  },
+  {
+   "id": "qc-checklist-clean",
+   "kind": "qc",
+   "idea": "a cat chef",
+   "seconds": 20,
+   "shots": 3,
+   "expect": {
+    "contains": [
+     "Frame QC",
+     "first_frame",
+     "SNAP-00",
+     "continuity"
+    ]
+   }
+  },
+  {
+   "id": "qc-reshoot-verdict",
+   "kind": "qc",
+   "idea": "a cat chef",
+   "seconds": 20,
+   "shots": 2,
+   "observations": {
+    "shots": {
+     "2": {
+      "last_frame": "fail"
+     }
+    }
+   },
+   "expect": {
+    "verdict": "regenerate_segment",
+    "reshoot_shots": [
+     2
+    ]
+   }
+  },
+  {
+   "id": "qc-post-fix-verdict",
+   "kind": "qc",
+   "idea": "a cat chef",
+   "seconds": 20,
+   "shots": 2,
+   "observations": {
+    "shots": {
+     "1": {
+      "first_frame": "pass",
+      "last_frame": "pass",
+      "identity": "pass",
+      "guardrails": {
+       "verdict": "fail",
+       "note": "readable shop sign in the background"
+      },
+      "voiceover": "pass"
+     },
+     "2": {
+      "first_frame": "pass",
+      "last_frame": "pass",
+      "identity": "pass",
+      "continuity": "pass",
+      "guardrails": "pass",
+      "voiceover": "pass"
+     }
+    }
+   },
+   "expect": {
+    "verdict": "post_fix",
+    "reshoot_shots": []
+   }
+  },
+  {
+   "id": "subtitles-whisperx-regroup",
+   "kind": "subtitles",
+   "transcript": {
+    "language": "en",
+    "segments": [
+     {
+      "text": "Hello world.",
+      "start": 0.0,
+      "end": 1.0,
+      "speaker": "SPEAKER_00",
+      "words": [
+       {
+        "word": "Hello",
+        "start": 0.0,
+        "end": 0.4,
+        "score": 0.95,
+        "speaker": "SPEAKER_00"
+       },
+       {
+        "word": "world.",
+        "start": 0.5,
+        "end": 1.0,
+        "score": 0.9,
+        "speaker": "SPEAKER_00"
+       }
+      ]
+     },
+     {
+      "text": "Hi there.",
+      "start": 2.0,
+      "end": 3.0,
+      "speaker": "SPEAKER_01",
+      "words": [
+       {
+        "word": "Hi",
+        "start": 2.0,
+        "end": 2.3,
+        "score": 0.9,
+        "speaker": "SPEAKER_01"
+       },
+       {
+        "word": "there.",
+        "start": 2.4,
+        "end": 3.0,
+        "score": 0.9,
+        "speaker": "SPEAKER_01"
+       }
+      ]
+     }
+    ]
+   },
+   "expect": {
+    "source": "whisperx",
+    "cues": 2,
+    "texts": [
+     "Hello world.",
+     "Hi there."
+    ]
+   }
+  },
+  {
+   "id": "shotcard-lights-before-defects",
+   "kind": "shotcard",
+   "idea": "a swordsman in the rain",
+   "genre": "noir",
+   "expect": {
+    "genre": "noir",
+    "order": [
+     "[Character lock]",
+     "[Light list]",
+     "[Imperfection list]",
+     "[Blocking & performance]",
+     "[Style reference]"
+    ],
+    "contains": [
+     "Key light:",
+     "Point sources:",
+     "no other fill light"
+    ]
+   }
+  },
+  {
+   "id": "auto-seaside-package",
+   "kind": "auto",
+   "idea": "a boy rides a bicycle carrying a girl along the sea in Japan",
+   "expect": {
+    "genre": "travel",
+    "shots": 3,
+    "lint_min_all": 18,
+    "grade_kelvin": 6500,
+    "files_min": 14,
+    "contains": [
+     "no laughing, no grinning",
+     "SNAP-01",
+     "6500K",
+     "two-pass loudnorm",
+     "Beauty close-up",
+     "catchlight",
+     "Action signature"
+    ],
+    "vividness_min_all": 80,
+    "closeup_shot": 2
+   }
+  },
+  {
+   "id": "auto-kling-dialect",
+   "kind": "auto",
+   "idea": "a swordsman duels in the rain at night",
+   "model": "kling",
+   "expect": {
+    "genre": "wuxia",
+    "lint_min_all": 18,
+    "files_min": 14,
+    "contains": [
+     "negative_prompt"
+    ]
+   }
+  },
+  {
+   "id": "auto-dialogue-native-speech",
+   "kind": "auto",
+   "idea": "two students greet each other on a campus path and talk",
+   "seconds": 30,
+   "expect": {
+    "lint_min_all": 18,
+    "contains": [
+     "native synced speech",
+     "young voice"
+    ]
+   }
+  },
+  {
+   "id": "auto-anime-style",
+   "kind": "auto",
+   "style": "anime",
+   "idea": "a boy rides a bicycle carrying a girl along the sea in Japan",
+   "expect": {
+    "genre": "travel",
+    "lint_min_all": 18,
+    "vividness_min_all": 80,
+    "contains": [
+     "cel shading",
+     "anime eye highlights",
+     "no photorealistic skin"
+    ],
+    "not_contains": [
+     "not anime,"
+    ]
+   }
+  },
+  {
+   "id": "storyboard-dance-accents",
+   "kind": "storyboard",
+   "idea": "a young woman in a flowing white skirt dances ballet-modern in soft window light",
+   "seconds": 30,
+   "shots": 3,
+   "platform": "youtube",
+   "expect": {
+    "genre": "dance",
+    "grammar_clean": true,
+    "contains": [
+     "Musical accent",
+     "Choreography: bar 1",
+     "Prop @P01"
+    ]
+   }
+  },
+  {
+   "id": "storyboard-fixed-mug",
+   "kind": "storyboard",
+   "idea": "two people talk at a table with a red mug between them",
+   "seconds": 15,
+   "shots": 3,
+   "platform": "youtube",
+   "prop": "the red mug",
+   "prop_fixed": true,
+   "expect": {
+    "grammar_clean": true,
+    "contains": [
+     "Prop lock @P01: the red mug",
+     "fixed"
+    ]
+   }
+  },
+  {
+   "id": "cinematic-dance-classical",
+   "kind": "cinematic",
+   "idea": "a dancer in a red silk costume performs with water sleeves",
+   "genre": "dance",
+   "dance_style": "classical",
+   "expect": {
+    "lint_min": 16,
+    "contains": [
+     "Classical Chinese dance",
+     "water sleeves",
+     "musical accent",
+     "no reversed feet",
+     "no acne"
+    ]
+   }
+  },
+  {
+   "id": "cinematic-wrist-force",
+   "kind": "cinematic",
+   "idea": "a swordsman draws his blade in the rain",
+   "genre": "epic",
+   "force_sequence": "wrist",
+   "expect": {
+    "lint_min": 16,
+    "contains": [
+     "wrist first"
+    ],
+    "not_contains": [
+     "ground first"
+    ]
+   }
+  },
+  {
+   "id": "auto-dance-kpop-kling",
+   "kind": "auto",
+   "idea": "a K-pop stage dance in a neon-lit studio, sharp isolations on every accent",
+   "model": "kling",
+   "expect": {
+    "genre": "dance",
+    "lint_min_all": 18,
+    "contains": [
+     "K-pop stage",
+     "musical accent",
+     "no reversed feet"
+    ]
+   }
+  },
+  {
+   "id": "auto-fixed-prop",
+   "kind": "auto",
+   "idea": "two people at a table, a red mug between them, eyelines carry the scene",
+   "prop": "the red mug",
+   "prop_fixed": true,
+   "expect": {
+    "lint_min_all": 18,
+    "vividness_min_all": 80,
+    "contains": [
+     "Prop lock @P01: the red mug",
+     "fixed at its anchor in every shot"
+    ]
+   }
+  },
+  {
+   "id": "auto-dance-latin",
+   "kind": "auto",
+   "idea": "a latin dancer spins in a ruffled skirt under warm stage light",
+   "dance_style": "latin",
+   "expect": {
+    "genre": "dance",
+    "lint_min_all": 18,
+    "vividness_min_all": 80,
+    "contains": [
+     "Latin",
+     "figure-eight",
+     "musical accent"
+    ]
+   }
+  },
+  {
+   "id": "auto-dialogue-voice-direction",
+   "kind": "auto",
+   "idea": "two friends talk over coffee about a book ending",
+   "expect": {
+    "contains": [
+     "Voice direction (per line)",
+     "stress on",
+     "voice-qc"
+    ]
+   }
+  },
+  {
+   "id": "auto-dialogue-voice-scene",
+   "kind": "auto",
+   "idea": "two friends talk over coffee about a book ending",
+   "expect": {
+    "contains": [
+     "Voice direction (per line)",
+     "Chatterbox"
+    ]
+   }
+  },
+  {
+   "id": "narrative-spine-passes",
+   "kind": "narrative",
+   "idea": "a lone swordsman duels at dawn on a cliff",
+   "genre": "epic",
+   "seconds": 25,
+   "shots": 5,
+   "expect": {
+    "score_min": 90,
+    "blocked": false,
+    "shape": "spine"
+   }
+  },
+  {
+   "id": "narrative-kishotenketsu-healing",
+   "kind": "narrative",
+   "idea": "a boy rides a bicycle carrying a girl along the sea at sunset",
+   "genre": "healing",
+   "seconds": 20,
+   "shots": 3,
+   "expect": {
+    "score_min": 90,
+    "blocked": false,
+    "shape": "kishotenketsu"
+   }
+  },
+  {
+   "id": "narrative-seg1-gap-open",
+   "kind": "narrative",
+   "idea": "a lone swordsman duels at dawn on a cliff",
+   "genre": "epic",
+   "seconds": 15,
+   "shots": 3,
+   "segment": "seg1",
+   "expect": {
+    "score_min": 90,
+    "blocked": false
+   }
+  },
+  {
+   "id": "narrative-seaside-counterexample",
+   "kind": "narrative",
+   "board": {
+    "title": "seaside ride (counterexample: pictures without change)",
+    "genre": "healing",
+    "total_seconds": 20,
+    "narrative": {
+     "story_sentence": "a boy rides a bicycle carrying a girl along the sea",
+     "shape": "kishotenketsu",
+     "value_name": "closeness",
+     "value_start": "0",
+     "want": "a pleasant ride along the sea",
+     "need": "",
+     "obstacle": "",
+     "reframe": "",
+     "stakes": "the ride ends",
+     "turn": "",
+     "opening_image": "a boy rides a bicycle carrying a girl along the sea",
+     "final_image": "a boy rides a bicycle carrying a girl along the sea",
+     "hook": {
+      "type": "visual",
+      "open_loop": "",
+      "close_beat": 3,
+      "first_frame_mid_action": false
+     },
+     "segment": "full",
+     "turn_done": false,
+     "setups": []
+    },
+    "shots": [
+     {
+      "index": 1,
+      "start": 0.0,
+      "end": 10.0,
+      "seconds": 10.0,
+      "beat_role": "setup",
+      "value_name": "closeness",
+      "value_before": "0",
+      "value_after": "0",
+      "causal_link": "and_then",
+      "info_gap": 0.0,
+      "open_question": "",
+      "setup_ref": "",
+      "payoff_ref": "",
+      "micro_reward": "",
+      "micro_reward_times": [],
+      "obstacle_intro": false
+     },
+     {
+      "index": 2,
+      "start": 10.0,
+      "end": 15.0,
+      "seconds": 5.0,
+      "beat_role": "attempt",
+      "value_name": "closeness",
+      "value_before": "0",
+      "value_after": "0",
+      "causal_link": "and_then",
+      "info_gap": 0.0,
+      "open_question": "",
+      "setup_ref": "",
+      "payoff_ref": "",
+      "micro_reward": "",
+      "micro_reward_times": [],
+      "obstacle_intro": false
+     },
+     {
+      "index": 3,
+      "start": 15.0,
+      "end": 20.0,
+      "seconds": 5.0,
+      "beat_role": "attempt",
+      "value_name": "closeness",
+      "value_before": "0",
+      "value_after": "0",
+      "causal_link": "and_then",
+      "info_gap": 0.0,
+      "open_question": "",
+      "setup_ref": "",
+      "payoff_ref": "",
+      "micro_reward": "",
+      "micro_reward_times": [],
+      "obstacle_intro": false
+     }
+    ]
+   },
+   "expect": {
+    "blocked": true,
+    "score_max": 60,
+    "error_rules_contains": [
+     "N3",
+     "N4"
+    ]
+   }
+  },
+  {
+   "id": "cinematic-history-pack",
+   "kind": "cinematic",
+   "idea": "a Tang dynasty general studies a campaign map by lamplight",
+   "genre": "history",
+   "expect": {
+    "contains": [
+     "chipped bronze cup"
+    ],
+    "lint_min": 15
+   }
+  },
+  {
+   "id": "storyboard-history-detection",
+   "kind": "storyboard",
+   "idea": "三国谋士夜观星象定下火攻之计",
+   "platform": "short",
+   "seconds": 25,
+   "shots": 5,
+   "expect": {
+    "genre": "history",
+    "shots": 5
+   }
+  },
+  {
+   "id": "cinematic-drama-pack",
+   "kind": "cinematic",
+   "idea": "a hidden heir slides a signed contract across the boardroom table",
+   "genre": "drama",
+   "expect": {
+    "contains": [
+     "creased contract page"
+    ],
+    "lint_min": 15
+   }
+  },
+  {
+   "id": "storyboard-drama-detection",
+   "kind": "storyboard",
+   "idea": "被赶出豪门的她三年后逆袭归来",
+   "platform": "short",
+   "seconds": 25,
+   "shots": 5,
+   "expect": {
+    "genre": "drama",
+    "shots": 5
+   }
+  },
+  {
+   "id": "cinematic-pets-pack",
+   "kind": "cinematic",
+   "idea": "a kitten discovers a sun patch on the living room floor",
+   "genre": "pets",
+   "expect": {
+    "contains": [
+     "scratched sofa corner"
+    ],
+    "lint_min": 15
+   }
+  },
+  {
+   "id": "storyboard-pets-detection",
+   "kind": "storyboard",
+   "idea": "我家猫咪偷吃小鱼干被抓包",
+   "platform": "short",
+   "seconds": 25,
+   "shots": 5,
+   "expect": {
+    "genre": "pets",
+    "shots": 5
+   }
+  },
+  {
+   "id": "cinematic-asmr-pack",
+   "kind": "cinematic",
+   "idea": "slow tea pouring and rain sounds for sleep",
+   "genre": "asmr",
+   "expect": {
+    "contains": [
+     "bubble clinging to the glass rim"
+    ],
+    "lint_min": 15
+   }
+  },
+  {
+   "id": "storyboard-asmr-detection",
+   "kind": "storyboard",
+   "idea": "解压的牛奶浪慢动作配水滴声",
+   "platform": "short",
+   "seconds": 25,
+   "shots": 5,
+   "expect": {
+    "genre": "asmr",
+    "shots": 5
+   }
+  },
+  {
+   "id": "cinematic-beauty-pack",
+   "kind": "cinematic",
+   "idea": "a five-minute morning makeup routine at a bright vanity",
+   "genre": "beauty",
+   "expect": {
+    "contains": [
+     "flyaway hair"
+    ],
+    "lint_min": 15
+   }
+  },
+  {
+   "id": "storyboard-beauty-detection",
+   "kind": "storyboard",
+   "idea": "新手化妆教程，五分钟出门妆",
+   "platform": "short",
+   "seconds": 25,
+   "shots": 5,
+   "expect": {
+    "genre": "beauty",
+    "shots": 5
+   }
+  },
+  {
+   "id": "cinematic-wuxia-pack",
+   "kind": "cinematic",
+   "idea": "a wuxia swordsman crosses a misty stone bridge",
+   "genre": "wuxia",
+   "expect": {
+    "contains": [
+     "nicked sword guard"
+    ],
+    "lint_min": 15
+   }
+  },
+  {
+   "id": "storyboard-wuxia-detection",
+   "kind": "storyboard",
+   "idea": "白衣剑客在竹林决斗",
+   "platform": "short",
+   "seconds": 25,
+   "shots": 5,
+   "expect": {
+    "genre": "wuxia",
+    "shots": 5
+   }
+  },
+  {
+   "id": "cinematic-fitness-pack",
+   "kind": "cinematic",
+   "idea": "a morning yoga workout by a bright window",
+   "genre": "fitness",
+   "expect": {
+    "contains": [
+     "chalk dust on the grip"
+    ],
+    "lint_min": 15
+   }
+  },
+  {
+   "id": "storyboard-fitness-detection",
+   "kind": "storyboard",
+   "idea": "健身房深蹲突破平台期",
+   "platform": "short",
+   "seconds": 25,
+   "shots": 5,
+   "expect": {
+    "genre": "fitness",
+    "shots": 5
+   }
+  },
+  {
+   "id": "cinematic-knowledge-pack",
+   "kind": "cinematic",
+   "idea": "a talking head explainer on compound interest",
+   "genre": "knowledge",
+   "expect": {
+    "contains": [
+     "crooked book stack"
+    ],
+    "lint_min": 15
+   }
+  },
+  {
+   "id": "storyboard-knowledge-detection",
+   "kind": "storyboard",
+   "idea": "口播讲清一个认知误区",
+   "platform": "short",
+   "seconds": 25,
+   "shots": 5,
+   "expect": {
+    "genre": "knowledge",
+    "shots": 5
+   }
+  },
+  {
+   "id": "cinematic-mystery-pack",
+   "kind": "cinematic",
+   "idea": "a whodunit in a locked library at midnight",
+   "genre": "mystery",
+   "expect": {
+    "contains": [
+     "torn ticket stub"
+    ],
+    "lint_min": 15
+   }
+  },
+  {
+   "id": "storyboard-mystery-detection",
+   "kind": "storyboard",
+   "idea": "密室案件，线索指向管家",
+   "platform": "short",
+   "seconds": 25,
+   "shots": 5,
+   "expect": {
+    "genre": "mystery",
+    "shots": 5
+   }
+  },
+  {
+   "id": "cinematic-scifi-pack",
+   "kind": "cinematic",
+   "idea": "a spaceship crew sees an alien planet through the viewport",
+   "genre": "scifi",
+   "expect": {
+    "contains": [
+     "frost feathering one viewport corner"
+    ],
+    "lint_min": 15
+   }
+  },
+  {
+   "id": "storyboard-scifi-detection",
+   "kind": "storyboard",
+   "idea": "星舰穿越小行星带",
+   "platform": "short",
+   "seconds": 25,
+   "shots": 5,
+   "expect": {
+    "genre": "scifi",
+    "shots": 5
+   }
+  },
+  {
+   "id": "cinematic-home-pack",
+   "kind": "cinematic",
+   "idea": "a studio room makeover in one weekend",
+   "genre": "home",
+   "expect": {
+    "contains": [
+     "paint drip dried on the skirting board"
+    ],
+    "lint_min": 15
+   }
+  },
+  {
+   "id": "storyboard-home-detection",
+   "kind": "storyboard",
+   "idea": "小户型房间改造前后对比",
+   "platform": "short",
+   "seconds": 25,
+   "shots": 5,
+   "expect": {
+    "genre": "home",
+    "shots": 5
+   }
+  },
+  {
+   "id": "cinematic-cars-pack",
+   "kind": "cinematic",
+   "idea": "driving a classic car along a coastal road at golden hour",
+   "genre": "cars",
+   "expect": {
+    "contains": [
+     "stone chip on the mirror cap"
+    ],
+    "lint_min": 15
+   }
+  },
+  {
+   "id": "storyboard-cars-detection",
+   "kind": "storyboard",
+   "idea": "跑车山路自驾看日落",
+   "platform": "short",
+   "seconds": 25,
+   "shots": 5,
+   "expect": {
+    "genre": "cars",
+    "shots": 5
+   }
+  },
+  {
+   "id": "cinematic-music-pack",
+   "kind": "cinematic",
+   "idea": "a singer performs a new song under stage lights",
+   "genre": "music",
+   "expect": {
+    "contains": [
+     "worn pickguard scratch"
+    ],
+    "lint_min": 15
+   }
+  },
+  {
+   "id": "storyboard-music-detection",
+   "kind": "storyboard",
+   "idea": "乐队现场演出一首新歌",
+   "platform": "short",
+   "seconds": 25,
+   "shots": 5,
+   "expect": {
+    "genre": "music",
+    "shots": 5
+   }
+  },
+  {
+   "id": "cinematic-nature-pack",
+   "kind": "cinematic",
+   "idea": "wildlife in a misty forest at dawn",
+   "genre": "nature",
+   "expect": {
+    "contains": [
+     "broken branch in the foreground"
+    ],
+    "lint_min": 15
+   }
+  },
+  {
+   "id": "storyboard-nature-detection",
+   "kind": "storyboard",
+   "idea": "雪山草原的极光之夜",
+   "platform": "short",
+   "seconds": 25,
+   "shots": 5,
+   "expect": {
+    "genre": "nature",
+    "shots": 5
+   }
+  },
+  {
+   "id": "cinematic-workplace-pack",
+   "kind": "cinematic",
+   "idea": "office life: the meeting that changed everything",
+   "genre": "workplace",
+   "expect": {
+    "contains": [
+     "sticky note curling off the monitor"
+    ],
+    "lint_min": 15
+   }
+  },
+  {
+   "id": "storyboard-workplace-detection",
+   "kind": "storyboard",
+   "idea": "打工人周报汇报翻车现场",
+   "platform": "short",
+   "seconds": 25,
+   "shots": 5,
+   "expect": {
+    "genre": "workplace",
+    "shots": 5
+   }
+  },
+  {
+   "id": "cinematic-gaming-pack",
+   "kind": "cinematic",
+   "idea": "a gaming clutch moment on the final round",
+   "genre": "gaming",
+   "expect": {
+    "contains": [
+     "worn WASD keycap shine"
+    ],
+    "lint_min": 15
+   }
+  },
+  {
+   "id": "storyboard-gaming-detection",
+   "kind": "storyboard",
+   "idea": "电竞决赛最后一波团战",
+   "platform": "short",
+   "seconds": 25,
+   "shots": 5,
+   "expect": {
+    "genre": "gaming",
+    "shots": 5
+   }
+  },
+  {
+   "id": "narrative-history-spine",
+   "kind": "narrative",
+   "idea": "a Tang dynasty general decides the campaign on one river crossing",
+   "genre": "history",
+   "seconds": 25,
+   "shots": 5,
+   "expect": {
+    "score_min": 90,
+    "blocked": false,
+    "shape": "spine"
+   }
+  },
+  {
+   "id": "narrative-nature-kishotenketsu",
+   "kind": "narrative",
+   "idea": "mist lifts over a quiet valley as first light crosses the ridge",
+   "genre": "nature",
+   "seconds": 20,
+   "shots": 3,
+   "expect": {
+    "score_min": 90,
+    "blocked": false,
+    "shape": "kishotenketsu"
+   }
+  },
+  {
+   "id": "narrative-asmr-kishotenketsu",
+   "kind": "narrative",
+   "idea": "milk waves fold and settle in slow motion, sound first",
+   "genre": "asmr",
+   "seconds": 20,
+   "shots": 3,
+   "expect": {
+    "score_min": 90,
+    "blocked": false,
+    "shape": "kishotenketsu"
+   }
+  },
+  {
+   "id": "narrative-drama-spine",
+   "kind": "narrative",
+   "idea": "a hidden heir returns to the boardroom with one signed paper",
+   "genre": "drama",
+   "seconds": 25,
+   "shots": 5,
+   "expect": {
+    "score_min": 90,
+    "blocked": false,
+    "shape": "spine"
+   }
+  },
+  {
+   "id": "dryrun-compiled-pass",
+   "kind": "dryrun",
+   "idea": "a lighthouse keeper watches a storm roll in",
+   "seconds": 15,
+   "shots": 3,
+   "genre": "epic",
+   "duration": 5,
+   "prompts_from": "cinematic",
+   "target": "seedance",
+   "strict": true,
+   "expect": {
+    "ok": true,
+    "lint_min": 18,
+    "narrative_min": 100
+   }
+  },
+  {
+   "id": "dryrun-broken-board-blocked",
+   "kind": "dryrun",
+   "board": {
+    "genre": "epic",
+    "platform": "short",
+    "total_seconds": 10,
+    "shots": [
+     {
+      "index": 1,
+      "visual_prompt": "a frozen motionless statue in a still frame",
+      "camera": "",
+      "start_state": {},
+      "end_state": {},
+      "cut_point": {}
+     }
+    ]
+   },
+   "strict": true,
+   "expect": {
+    "ok": false,
+    "errors_min": 2,
+    "error_rules_contains": [
+     "required.",
+     "static."
+    ]
+   }
+  },
+  {
+   "id": "case-ref-milk-wave-storyboard",
+   "kind": "case_ref",
+   "idea": "a slow-motion milk wave product shot",
+   "reference": "milk-wave-slow-motion",
+   "via": "storyboard",
+   "expect": {
+    "case_id": "milk-wave-slow-motion",
+    "contains": [
+     "typography safe-area",
+     "Composition anchor (reference milk-wave-slow-motion)",
+     "Motion technique (reference milk-wave-slow-motion)"
+    ]
+   }
+  },
+  {
+   "id": "case-ref-milk-wave-cinematic",
+   "kind": "case_ref",
+   "idea": "a slow-motion milk wave product shot",
+   "reference": "参考牛奶浪",
+   "via": "cinematic",
+   "genre": "product",
+   "expect": {
+    "case_id": "milk-wave-slow-motion",
+    "contains": [
+     "45-degree side light",
+     "locked-off macro",
+     "white-on-white"
+    ]
+   }
+  },
+  {
+   "id": "motion-tech-hook-to-cta",
+   "kind": "motion",
+   "idea": "a free local tool turns one line into a storyboard in seconds",
+   "genre": "tech",
+   "seconds": 30,
+   "shots": 5,
+   "expect": {
+    "look": "ember-dark",
+    "first_category": "hook-title",
+    "last_category": "end-cta",
+    "fallbacks_max": 0,
+    "valid": true
+   }
+  },
+  {
+   "id": "motion-history-paper-ink",
+   "kind": "motion",
+   "idea": "a general crosses the river at dawn and the court holds its breath",
+   "genre": "history",
+   "seconds": 40,
+   "shots": 5,
+   "expect": {
+    "look": "paper-ink",
+    "valid": true
+   }
+  },
+  {
+   "id": "motion-pinned-look",
+   "kind": "motion",
+   "idea": "a free local tool turns one line into a storyboard in seconds",
+   "genre": "tech",
+   "seconds": 30,
+   "shots": 5,
+   "look": "clean-light",
+   "expect": {
+    "look": "clean-light",
+    "valid": true
+   }
+  },
+  {
+   "id": "motion-unmatchable-fallback",
+   "kind": "motion",
+   "board": {
+    "genre": "horror",
+    "shots": [
+     {
+      "index": 1,
+      "beat": "Reaction",
+      "seconds": 42,
+      "visual_prompt": "mist over a still lake at dawn",
+      "voiceover_en": "",
+      "note": ""
+     },
+     {
+      "index": 2,
+      "beat": "Reaction",
+      "seconds": 42,
+      "visual_prompt": "a corridor of closed doors",
+      "voiceover_en": "",
+      "note": ""
+     },
+     {
+      "index": 3,
+      "beat": "Reaction",
+      "seconds": 42,
+      "visual_prompt": "footprints ending mid-room",
+      "voiceover_en": "",
+      "note": ""
+     }
+    ]
+   },
+   "expect": {
+    "fallbacks_min": 1,
+    "valid": true
+   }
+  },
+  {
+   "id": "lint-quoted-action-text-warning",
+   "kind": "lint",
+   "prompt": "She points at the camera when she says 'right now', handheld phone selfie, production audio, no logos, 9:16 vertical.",
+   "expect": {
+    "warnings_min": 1,
+    "warning_rules_contains": [
+     "quoted-action-text"
+    ]
+   }
+  },
+  {
+   "id": "lint-dialogue-quotes-no-warning",
+   "kind": "lint",
+   "prompt": "Handheld phone selfie in a car, production audio only, no readable text, 9:16 vertical. dialogue: \"ChatGPT can now edit your videos for you. Watch this.\"",
+   "expect": {
+    "warnings_max": 0
+   }
+  },
+  {
+   "id": "lint-spec-honesty-muse",
+   "kind": "lint",
+   "prompt": "15秒，超高清4K，30fps，车展时尚人像，闪光灯高光，9:16竖屏",
+   "expect": {
+    "warnings_min": 3,
+    "warning_rules_contains": [
+     "spec-honesty"
+    ]
+   }
+  },
+  {
+   "id": "lint-action-density-mv033",
+   "kind": "lint",
+   "prompt": "把人拉进客厅，拆开外卖，喂她吃虾，捏她的脸，她靠进怀里撞下巴，深夜客厅暖黄台灯",
+   "expect": {
+    "warnings_min": 1,
+    "warning_rules_contains": [
+     "action-density"
+    ]
+   }
+  },
+  {
+   "id": "lint-sound-layer-asmr",
+   "kind": "lint",
+   "prompt": "清宫夜雨荷塘，青衣剪影抬袖，助眠氛围，冷白闪电，9:16竖屏",
+   "expect": {
+    "warnings_min": 1,
+    "warning_rules_contains": [
+     "sound-layer"
+    ]
+   }
+  },
+  {
+   "id": "lint-reference-dependency",
+   "kind": "lint",
+   "prompt": "人物长相、服装全部严格按照，第二张图是脸部特写，甩镜转场卡点",
+   "expect": {
+    "warnings_min": 1,
+    "warning_rules_contains": [
+     "reference-dependency"
+    ]
+   }
+  }
+ ],
+ "description": "PromptForge regression evals. Run: promptforge eval (or promptforge eval --file evals/cases.json). Each case asserts score ranges, required phrases or warning triggers against the real generators; CI runs the suite on every push.",
+ "version": 1
 }

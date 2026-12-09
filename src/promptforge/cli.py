@@ -50,6 +50,10 @@ def main(argv: list[str] | None = None) -> int:
     ch.add_argument("--force-sequence", choices=["ground", "wrist", "breath", "hips", "custom"], default="ground",
                     help="action signature: where power starts (ground=feet first, wrist=swordsman, breath, hips=dancer; custom takes --force-sequence-text)")
     ch.add_argument("--force-sequence-text", default="", help="custom force-sequence sentence (with --force-sequence custom)")
+    ch.add_argument("--portrait-lock", action="store_true", help="emit an exhaustively locked portrait JSON prompt instead of the sheet: every variable an image model could randomize is pinned (concrete values, absence locked as 'none', de-slop negatives, fixed guidance 4 / steps 28); structure after agentara/skills portrait-clone (MIT)")
+    ch.add_argument("--spec", default=None, help="portrait-lock spec JSON file (nested sections mirroring the schema, plus name/medium/deviations); with --portrait-lock, overrides the positional appearance/outfit")
+    ch.add_argument("--medium", default="phone photo", help="portrait-lock capture medium: 'phone photo', 'phone selfie video frame grab', 'video still', 'film scan', 'DSLR still' (drives post-processing)")
+    ch.add_argument("--version", type=int, default=1, help="portrait-lock prompt_id version suffix")
     ch.add_argument("--format", choices=["md", "json"], default="md")
 
     c = sub.add_parser("check-skill", help="validate an Agent Skill folder (read-only)")
@@ -106,6 +110,29 @@ def main(argv: list[str] | None = None) -> int:
 
     lp = sub.add_parser("lint-prompt", help="score any video prompt against the 18-item cinematic checklist (camera/lens/focal anchors, imperfections, beats, movement, quiet ending, audio rule, text guardrail, aspect — plus v1.1: named-element negatives, camera imperfections, style exclusions, explicit end state + chained start state, action cut points — plus v1.2: no empty aesthetic filler words — plus v1.7: subject-native composition anchor, material-motion rule). Accepts a JSON prompt file too.")
     lp.add_argument("path", help="text file containing the prompt (plain text or JSON)")
+    lp.add_argument("--dialect", choices=MODEL_TARGETS, default=None,
+                    help="model dialect for spec-honesty warnings (default: muse ceiling rules)")
+    lp.add_argument("--genre", default=None,
+                    help="genre for sound-layer and length-budget warnings (default: auto-detect)")
+    lp.add_argument("--seconds", type=float, default=None,
+                    help="segment seconds for the action-density cap (default 10)")
+    lp.add_argument("--has-refs", action=argparse.BooleanOptionalAction, default=None,
+                    help="whether reference images are attached (default: unverifiable)")
+
+    rt = sub.add_parser("route", help="goal-first genre routing over the six Muse schools: 起号练手/带货/分成/接单/连载 -> ranked schools + genres with budget bands and red lines")
+    rt.add_argument("goal", help="creator goal: 起号练手, 带货, 分成, 接单 or 连载 (aliases accepted)")
+    rt.add_argument("--monetization", default=None, help="money path filter that re-ranks routes (e.g. 分成, 带货, 会员订阅)")
+    rt.add_argument("--format", choices=["text", "json"], default="text")
+
+    vs = sub.add_parser("verify-specs", help="verify claimed media specs against the real file (ffprobe): reports every spec the model ignored (e.g. claimed 15s 4K 30fps, actual 10.11s 720p 24fps); exit 1 when any claim is ignored")
+    vs.add_argument("path", help="media file to probe")
+    vs.add_argument("--claimed", required=True, help="claim string, e.g. \"15s 4K 30fps\" or \"15秒 超高清 30帧\"")
+    vs.add_argument("--format", choices=["text", "json"], default="text")
+
+    ac = sub.add_parser("acts", help="split a storyboard JSON into ≤10s acts (Muse multi-act discipline): verbatim subject paragraph + visual symbol per act, chained via resume_from_snapshot_id; exit 1 when the act contract fails")
+    ac.add_argument("--from-json", required=True, help="storyboard JSON file")
+    ac.add_argument("--max-seconds", type=float, default=10.0)
+    ac.add_argument("--format", choices=["text", "json"], default="text")
 
     fp = sub.add_parser("fix-prompt", help="rebuild a naive video prompt as a five-stage cinematic prompt, with before/after lint scores")
     fp.add_argument("prompt", nargs="?", help="the naive prompt text (or use --file)")
@@ -219,6 +246,8 @@ def main(argv: list[str] | None = None) -> int:
     vq = sub.add_parser("voice-qc", help="measure dialogue takes (pitch movement in semitones, pauses, speech rate) and rank them — flat intonation is the main failure this catches; pure-stdlib WAV analysis")
     vq.add_argument("takes", nargs="+", help="WAV take files to compare")
     vq.add_argument("--line", default="", help="the dialogue line the takes should say (enables pace + breath checks)")
+    vq.add_argument("--expect-gender", choices=["female", "male"], default="", help="expected speaker gender: adds an F0 gender sanity gate (transcription cannot tell male from female voices; a mismatch costs 40 points)")
+    vq.add_argument("--age-band", default="young adult", help="age band for the gender gate's pitch band (child/teen/young adult/adult/middle-aged/senior)")
     vq.add_argument("--json", action="store_true", help="machine-readable output")
 
     vd = sub.add_parser("voice-direct", help="direct one dialogue line: emotion, stress word, pauses, pace, prompt-ready voice spec and Chatterbox parameters")
@@ -301,6 +330,12 @@ def main(argv: list[str] | None = None) -> int:
     plv = pl_sub.add_parser("validate", help="validate a pipeline definition (artifact chain, backends, gates); exit 1 on errors")
     plv.add_argument("name", help="preset name or JSON path")
     plv.add_argument("--format", choices=["text", "json"], default="text")
+    plu = pl_sub.add_parser("ugc", help="build a UGC hook×demo matrix: one shared demo + N hooks, one face per hook (attribution stays clean), per-video cost via the budget guard")
+    plu.add_argument("--demo", required=True, help="demo spec JSON file ({\"title\", \"product_name\", \"seconds\", ...})")
+    plu.add_argument("--hooks", required=True, help="hooks JSON file (list of {id, text, claim, bridge, numbers})")
+    plu.add_argument("--faces", required=True, help="faces JSON file (list of {id, ...}; paired 1:1 with hooks)")
+    plu.add_argument("--budget", type=float, default=15.0, help="matrix budget cap USD for the cost verdict")
+    plu.add_argument("--format", choices=["md", "json"], default="md")
 
     ast = sub.add_parser("assets", help="asset license ledger: provenance for every asset (provider, license, original URL, usage); missing license evidence blocks publishing")
     ast_sub = ast.add_subparsers(dest="assets_cmd", required=True)
@@ -473,10 +508,14 @@ def main(argv: list[str] | None = None) -> int:
         from .voice import score_takes, takes_report
         try:
             if args.json:
-                print(json.dumps(score_takes(args.takes, args.line),
+                print(json.dumps(score_takes(args.takes, args.line,
+                                             expected_gender=args.expect_gender,
+                                             age_band=args.age_band),
                                  ensure_ascii=False, indent=2))
             else:
-                print(takes_report(args.takes, args.line))
+                print(takes_report(args.takes, args.line,
+                                   expected_gender=args.expect_gender,
+                                   age_band=args.age_band))
         except (OSError, ValueError, EOFError) as exc:
             print(f"promptforge: voice-qc failed: {exc}", file=sys.stderr)
             return 2
@@ -648,13 +687,58 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.cmd == "lint-prompt":
         from .cinematic import lint_prompt
-        r = lint_prompt(Path(args.path).read_text(encoding="utf-8"))
+        r = lint_prompt(Path(args.path).read_text(encoding="utf-8"),
+                        dialect=args.dialect, genre=args.genre,
+                        seconds=args.seconds, has_refs=args.has_refs)
         print(f"score: {r['score']}/{r['max']}")
         for name in r["passed"]:
             print(f"  [x] {name}")
         for name in r["missing"]:
             print(f"  [ ] {name}")
+        for w in r.get("warnings", []):
+            print(f"  [!] {w['rule']}: {w['message']}")
+            print(f"      span: {w['span']!r} in: {w['context']}")
+            print(f"      fix: {w['fix']}")
         return 0 if r["score"] >= 13 else 1
+    if args.cmd == "route":
+        from .schools import route_genre, route_to_markdown
+        result = route_genre(args.goal, monetization=args.monetization)
+        if args.format == "json":
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            print(route_to_markdown(result))
+        return 0 if result.get("ok") else 1
+    if args.cmd == "verify-specs":
+        from .specs import format_verify_report, verify_specs
+        report = verify_specs(args.path, args.claimed)
+        if args.format == "json":
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+        else:
+            print(format_verify_report(report))
+        return 0 if report.get("ok") else 1
+    if args.cmd == "acts":
+        from .core import split_board_into_acts, validate_act_consistency
+        from .preview import load_board_json
+        board = load_board_json(args.from_json)
+        acts = split_board_into_acts(board,
+                                     max_act_seconds=args.max_seconds)
+        problems = validate_act_consistency(
+            acts, max_act_seconds=args.max_seconds)
+        if args.format == "json":
+            print(json.dumps({"acts": acts, "problems": problems},
+                             ensure_ascii=False, indent=2, default=str))
+        else:
+            for act in acts:
+                print(f"act {act['act']}: {act['seconds']}s, "
+                      f"{len(act['shots'])} shots, "
+                      f"symbol: {act['visual_symbol'] or '-'}")
+                print(f"  subject: {act['subject_paragraph']}")
+                print(f"  chain: {act['chain']}")
+            for problem in problems:
+                print(f"  [!] {problem}")
+            if not problems:
+                print("act contract: OK")
+        return 0 if not problems else 1
     if args.cmd == "fix-prompt":
         from .fixprompt import fix_prompt, format_fix_report
 
@@ -754,6 +838,32 @@ def main(argv: list[str] | None = None) -> int:
             print(to_markdown(board))
         return 0
     if args.cmd == "character":
+        if args.portrait_lock:
+            from .character import (portrait_deslop_check, portrait_lock,
+                                    portrait_lock_summary, portrait_lock_to_json)
+            if args.spec:
+                try:
+                    spec = json.loads(Path(args.spec).read_text(encoding="utf-8"))
+                except (OSError, ValueError) as exc:
+                    print(f"promptforge: cannot load portrait spec from {args.spec}: {exc}", file=sys.stderr)
+                    return 2
+            else:
+                spec = {"name": args.name, "medium": args.medium,
+                        "outfit": {"top": {"item": args.outfit}}}
+            spec.setdefault("name", args.name)
+            spec.setdefault("medium", args.medium)
+            try:
+                lock = portrait_lock(spec, version=args.version)
+            except ValueError as exc:
+                print(f"promptforge: {exc}", file=sys.stderr)
+                return 2
+            print(portrait_lock_to_json(lock))
+            print(f"\n{portrait_lock_summary(lock)}", file=sys.stderr)
+            check = portrait_deslop_check(lock)
+            if not check["ok"]:
+                for issue in check["issues"]:
+                    print(f"  deslop: {issue['field']}: {issue['problem']} -> {issue['fix']}", file=sys.stderr)
+            return 0 if check["ok"] else 1
         overrides: dict = {}
         if args.dominant_side == "left":
             overrides["dominant_side"] = "left side leads; right side checks and balances"
@@ -989,6 +1099,18 @@ def main(argv: list[str] | None = None) -> int:
             if args.pipeline_cmd == "list":
                 for name in list_pipelines():
                     print(name)
+                return 0
+            if args.pipeline_cmd == "ugc":
+                from .pipelines import build_ugc_matrix, ugc_matrix_to_markdown
+                demo = json.loads(Path(args.demo).read_text(encoding="utf-8"))
+                hooks = json.loads(Path(args.hooks).read_text(encoding="utf-8"))
+                faces = json.loads(Path(args.faces).read_text(encoding="utf-8"))
+                matrix = build_ugc_matrix(demo, hooks, faces,
+                                          budget_total_usd=args.budget)
+                if args.format == "json":
+                    print(json.dumps(matrix, ensure_ascii=False, indent=2))
+                else:
+                    print(ugc_matrix_to_markdown(matrix))
                 return 0
             pipeline = load_pipeline(args.name)
             if args.pipeline_cmd == "show":

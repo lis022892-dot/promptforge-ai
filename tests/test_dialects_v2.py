@@ -59,7 +59,7 @@ def test_veo_and_sora_aspect_validation():
 
 
 def test_targets_include_v2_models():
-    assert TARGETS == ["none", "kling", "seedance", "sora", "veo"]
+    assert TARGETS == ["none", "kling", "muse", "seedance", "sora", "veo"]
 
 
 def test_cli_cinematic_veo_target_warns(capsys):

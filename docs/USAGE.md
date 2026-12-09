@@ -169,7 +169,7 @@ promptforge compare "a funny cat chef"
 ```
 
 Dialect sheets (limits, reference syntax, negative rules, sources):
-`src/promptforge/data/dialects/{seedance,kling,veo,sora}.md`. Veo and
+`src/promptforge/data/dialects/{seedance,kling,veo,sora,muse}.md`. Veo and
 Sora additionally validate *discrete* documented lengths — Veo
 generations are 4/6/8 s, Sora's `seconds` parameter is 4/8/12/16/20 —
 so an in-range but unlisted length (5 s for Veo, 10 s for Sora) warns

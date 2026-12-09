@@ -1,0 +1,207 @@
+{
+  "budget_default_usd": 15.0,
+  "category": "ugc-matrix",
+  "description": "TikTok-style UGC sales-video matrix: a sales video splits into a hook (first ~3 seconds) and a demo (product in use). The demo is made ONCE and shared by every video; hooks are batch-varied. ONE face pairs with ONE hook, strictly 1:1, so weekly data can attribute performance to the face x hook pair. Hook formula: unbelievable claim -> 'watch this' bridge -> product name revealed only in the demo. Numbers in hooks must be true and achievable. Finished videos land in the platform inbox/drafts for a human final check before posting. Practitioner reference (self-reported): ~$0.75 per finished video on a credits platform.",
+  "external_inputs": [
+    "product",
+    "demo_recording",
+    "reference_hooks"
+  ],
+  "name": "ugc-matrix",
+  "stages": [
+    {
+      "backends": [],
+      "checkpoint": true,
+      "director_gate": true,
+      "human_gate": true,
+      "inputs": [
+        "product",
+        "reference_hooks"
+      ],
+      "max_retries": 3,
+      "max_review_rounds": 2,
+      "name": "hook_research",
+      "outputs": [
+        "hook_list"
+      ],
+      "purpose": "Mine reference hooks and write a batch of hooks in the formula: unbelievable claim -> 'watch this' bridge -> product revealed only in the demo. Hooks stay product-name-free and short enough for ~3 seconds of speech.",
+      "review_focus": [
+        "every hook = unbelievable claim + watch-this bridge",
+        "product name absent from every hook (the reveal belongs to the demo)",
+        "every number in a hook is true and achievable by us",
+        "hook text fits ~3 seconds of speech (<= 25 words)"
+      ],
+      "success_criteria": [
+        "validate_hook returns no problems for every hook in the batch",
+        "each hook carries its claim, bridge and numbers with achievable flags"
+      ]
+    },
+    {
+      "backends": [
+        "generic-image"
+      ],
+      "checkpoint": true,
+      "director_gate": true,
+      "human_gate": true,
+      "inputs": [
+        "hook_list"
+      ],
+      "max_retries": 3,
+      "max_review_rounds": 2,
+      "name": "character_lock",
+      "outputs": [
+        "character_locks"
+      ],
+      "purpose": "定妆 (portrait lock): generate and lock ONE face per hook — a portrait lock JSON per face. Faces are visually checked by a human before any video spend; this is the 定妆 gate.",
+      "review_focus": [
+        "one locked face per hook, strictly 1:1 (attribution rule)",
+        "each face passes visual check: believable, on-brief, no artifacts",
+        "portrait lock JSON written per face before video generation"
+      ],
+      "success_criteria": [
+        "定妆 gate: every face visually approved by a human before any video spend",
+        "face count equals hook count with no duplicate face ids",
+        "no scaling past this gate until all faces pass the visual check"
+      ]
+    },
+    {
+      "backends": [
+        "seedance",
+        "kling",
+        "veo",
+        "sora",
+        "generic-video"
+      ],
+      "checkpoint": true,
+      "director_gate": true,
+      "human_gate": true,
+      "inputs": [
+        "character_locks",
+        "hook_list"
+      ],
+      "max_retries": 3,
+      "max_review_rounds": 2,
+      "name": "hook_generation",
+      "outputs": [
+        "hook_clips"
+      ],
+      "purpose": "Generate one talking-head hook clip per face/hook pair from the locked portrait. 试样 (sample) gate: generate a sample first, pass voice QC and a human listen test, then batch the rest.",
+      "review_focus": [
+        "voice QC: hook audio is intelligible and matches the hook text",
+        "listen test: a human hears each sample hook before batching",
+        "face in motion still matches the portrait lock"
+      ],
+      "success_criteria": [
+        "试样 gate: sample hook clips pass voice QC + human listen test before the batch runs",
+        "one hook clip per face/hook pair, no face reused across hooks",
+        "no scaling to the full batch before the sample passes"
+      ]
+    },
+    {
+      "backends": [
+        "ffmpeg-local",
+        "chatterbox-local",
+        "cloud-tts"
+      ],
+      "checkpoint": true,
+      "human_gate": false,
+      "inputs": [
+        "demo_recording",
+        "product"
+      ],
+      "max_retries": 3,
+      "name": "demo_segment",
+      "outputs": [
+        "demo_clip"
+      ],
+      "purpose": "Make the shared demo ONCE: cut the screen/product recording to ~15 seconds with speed ramps. Narration is cloned from each hook's opening voice, so every finished video sounds like one person — one narration variant per face over the same demo footage.",
+      "review_focus": [
+        "demo reveals the product name (the hook deliberately did not)",
+        "cut to ~15s with speed ramps; the payoff moment is unmissable",
+        "per-face narration variants cloned from each hook's opening voice"
+      ],
+      "success_criteria": [
+        "one shared demo_clip reused by every video in the matrix",
+        "a narration variant exists for every face in the batch"
+      ]
+    },
+    {
+      "backends": [
+        "ffmpeg-local"
+      ],
+      "checkpoint": true,
+      "human_gate": false,
+      "inputs": [
+        "hook_clips",
+        "demo_clip"
+      ],
+      "max_retries": 3,
+      "name": "assembly",
+      "outputs": [
+        "matrix_videos"
+      ],
+      "purpose": "铺量 (scale-out): join each hook clip to the shared demo into finished matrix videos. 1 face = 1 hook is enforced at assembly; per-video cost is estimated via the budget guard before generation spend.",
+      "review_focus": [
+        "1 face = 1 hook enforced: no face or hook appears in two videos",
+        "budget guard estimate run before generation; per-video cost recorded",
+        "hook -> demo join is clean (voice continuity, no dead air)"
+      ],
+      "success_criteria": [
+        "铺量 gate: scaling happens only after 定妆 and 试样 gates passed",
+        "matrix video count equals the face/hook pair count",
+        "per-video cost estimated and within the batch budget"
+      ]
+    },
+    {
+      "backends": [],
+      "checkpoint": true,
+      "director_gate": true,
+      "human_gate": true,
+      "inputs": [
+        "matrix_videos"
+      ],
+      "max_retries": 1,
+      "max_review_rounds": 2,
+      "name": "publish_inbox",
+      "outputs": [
+        "publish_queue"
+      ],
+      "purpose": "Videos land in the platform inbox/drafts, never auto-posted. A human does the final visual check on the phone and sets caption, music and visibility before posting; the AI-content label stays on.",
+      "review_focus": [
+        "human final visual check on every video before posting",
+        "caption, music and visibility set by the human on the phone",
+        "AI-content label on"
+      ],
+      "success_criteria": [
+        "every video sits in inbox/drafts awaiting human final check",
+        "nothing is posted without the human check"
+      ]
+    },
+    {
+      "backends": [],
+      "checkpoint": true,
+      "director_gate": true,
+      "human_gate": true,
+      "inputs": [
+        "publish_queue"
+      ],
+      "max_retries": 1,
+      "max_review_rounds": 2,
+      "name": "data_review",
+      "outputs": [
+        "next_hook_list"
+      ],
+      "purpose": "Weekly data review: attribute performance by face x hook pair (possible only because pairing is strictly 1:1). Winning pairs spawn the next hook batch; the loop returns to hook_research.",
+      "review_focus": [
+        "performance attributed per face x hook pair, not per video alone",
+        "winning pairs identified before writing the next batch",
+        "losing faces/hooks retired, not re-rolled blindly"
+      ],
+      "success_criteria": [
+        "next_hook_list written from the winning pairs' patterns",
+        "loop back to hook_research with the review attached"
+      ]
+    }
+  ],
+  "version": "1.0"
+}

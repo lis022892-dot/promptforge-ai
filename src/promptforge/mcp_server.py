@@ -89,6 +89,34 @@ TOOLS = [
         },
     },
     {
+        "name": "portrait_lock",
+        "description": "Build an exhaustively locked portrait JSON prompt for one consistent, ordinary-looking character: every variable an image model could randomize is pinned to one concrete value (degrees/cm/mm/hex/counts), absences locked as 'none' and mirrored into negative_prompt, drift axes counter-steered via critical_constraints, de-slop negatives always present, guidance 4 / steps 28 fixed, post-processing matched to the capture medium. Structure after agentara/skills portrait-clone (MIT). Pass spec_json (nested sections mirroring the schema, plus name/medium/deviations) or just name+medium for locked defaults. Returns the JSON lock plus a de-slop audit (vague values, missing absence locks, boosters, hex-less colors).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string"},
+                "medium": {"type": "string", "default": "phone photo", "description": "Capture medium: phone photo / phone selfie video frame grab / video still / film scan / DSLR still"},
+                "spec_json": {"type": "string", "description": "Full spec as a JSON string (sections: subject, face, hair, outfit, pose, scene, lighting, camera, ...; plus deviations: [{label, constraint, default}])"},
+                "version": {"type": "integer", "default": 1},
+            },
+            "required": ["name"],
+        },
+    },
+    {
+        "name": "build_ugc_matrix",
+        "description": "Build a UGC hook×demo ad matrix: one shared product demo + N hooks, one locked face per hook (1:1 pairing enforced so face-vs-hook attribution stays clean). Each hook is validated (unbelievable claim + 'watch this' bridge, product name absent until the demo, every number achievable, ≤25 words). Emits per-video two-shot boards (talking-head hook with portrait lock + shared demo with that face's cloned narration voice), a budget-guard cost estimate with per-video cost, the 定妆→试样→铺量 gates, and publish-to-inbox human-final-check settings. Inputs are JSON strings: demo_json, hooks_json (list), faces_json (list).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "demo_json": {"type": "string"},
+                "hooks_json": {"type": "string"},
+                "faces_json": {"type": "string"},
+                "budget_total_usd": {"type": "number", "default": 15.0},
+            },
+            "required": ["demo_json", "hooks_json", "faces_json"],
+        },
+    },
+    {
         "name": "check_skill",
         "description": "Validate an Agent Skill folder, scan for secrets / risky patterns, return a 0-100 safety score. Read-only.",
         "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]},
@@ -309,7 +337,7 @@ TOOLS = [
     },
     {
         "name": "pipeline_info",
-        "description": "List the declarative production pipeline presets (ai-short-film, stock-documentary, clip-factory, podcast-clips, localize-dub), or with a name return one preset plus its validation report (stage artifact chain, backend names, gates, review focus, success criteria). Returns JSON.",
+        "description": "List the declarative production pipeline presets (ai-short-film, stock-documentary, clip-factory, podcast-clips, localize-dub, ugc-matrix), or with a name return one preset plus its validation report (stage artifact chain, backend names, gates, review focus, success criteria). Returns JSON.",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -360,10 +388,22 @@ TOOLS = [
                 "board_json": {"type": "string", "description": "Storyboard JSON text"},
                 "board": {"type": "object", "description": "Storyboard JSON object (alternative to board_json)"},
                 "prompts": {"type": "array", "items": {"type": "string"}, "description": "Compiled per-shot prompt texts aligned with the shots (linted instead of the board's draft visual_prompts)"},
-                "target": {"type": "string", "default": "none", "enum": ["none", "seedance", "kling", "veo", "sora"], "description": "Model dialect to validate against"},
+                "target": {"type": "string", "default": "none", "enum": ["none", "seedance", "kling", "veo", "sora", "muse"], "description": "Model dialect to validate against"},
                 "strict": {"type": "boolean", "description": "Strict lint: below 18/18 is an error (default: true with prompts, false board-only)"},
                 "ledger_json": {"type": "string", "description": "Optional asset license ledger JSON text to include in the check"},
             },
+        },
+    },
+    {
+        "name": "route_genre",
+        "description": "Goal-first genre routing over the six Muse schools (v2.0, from a 205-prompt empirical study): give a creator goal （起号练手/带货/分成/接单/连载） and optionally a monetization path; returns ranked schools with our genres, prompt-length budget bands, reference dependence, mechanism, monetization and red lines. Also reminds of the Muse ceiling (720p/24fps/~10s). Returns JSON.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "goal": {"type": "string", "description": "Creator goal: 起号练手, 带货, 分成, 接单 or 连载 (aliases accepted)"},
+                "monetization": {"type": "string", "description": "Optional money path that re-ranks routes (e.g. 分成, 带货, 会员订阅）"},
+            },
+            "required": ["goal"],
         },
     },
     {
@@ -399,6 +439,24 @@ def handle(req: dict) -> dict | None:
             text = to_srt(board)
         elif name == "make_character_sheet":
             text = character_to_markdown(make_character_sheet(args["name"], args["appearance"], args["outfit"], args.get("palette", "warm pastel"), args.get("personality", "gentle and curious")))
+        elif name == "portrait_lock":
+            from .character import (portrait_deslop_check, portrait_lock,
+                                    portrait_lock_summary, portrait_lock_to_json)
+            spec = json.loads(args["spec_json"]) if args.get("spec_json") else {}
+            spec.setdefault("name", args["name"])
+            spec.setdefault("medium", args.get("medium", "phone photo"))
+            lock = portrait_lock(spec, version=int(args.get("version", 1)))
+            text = (portrait_lock_to_json(lock) + "\n\n"
+                    + portrait_lock_summary(lock) + "\n"
+                    + json.dumps(portrait_deslop_check(lock), ensure_ascii=False, indent=2))
+        elif name == "build_ugc_matrix":
+            from .pipelines import build_ugc_matrix, ugc_matrix_to_markdown
+            matrix = build_ugc_matrix(
+                json.loads(args["demo_json"]), json.loads(args["hooks_json"]),
+                json.loads(args["faces_json"]),
+                budget_total_usd=float(args.get("budget_total_usd", 15.0)))
+            text = (ugc_matrix_to_markdown(matrix) + "\n\n```json\n"
+                    + json.dumps(matrix, ensure_ascii=False, indent=2) + "\n```")
         elif name == "check_skill":
             text = json.dumps(check_skill(args["path"]), ensure_ascii=False, indent=2)
         elif name == "preview_storyboard":
@@ -609,6 +667,13 @@ def handle(req: dict) -> dict | None:
                              strict_lint=bool(strict), ledger=ledger)
             text = json.dumps({**report, "formatted": format_dry_run(report)},
                               ensure_ascii=False, indent=2)
+        elif name == "route_genre":
+            from .schools import route_genre
+
+            text = json.dumps(
+                route_genre(args.get("goal", ""),
+                            monetization=args.get("monetization")),
+                ensure_ascii=False, indent=2)
         elif name == "resume_plan":
             from .checkpoint import CheckpointState
 

@@ -9,7 +9,7 @@ from promptforge.dialects import (
 
 
 def test_registry_has_seedance_and_kling():
-    assert set(DIALECTS) == {"seedance", "kling", "veo", "sora"}
+    assert set(DIALECTS) == {"seedance", "kling", "veo", "sora", "muse"}
     with pytest.raises(ValueError):
         get_dialect("runway")
 

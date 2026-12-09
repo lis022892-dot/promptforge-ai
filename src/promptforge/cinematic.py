@@ -746,7 +746,467 @@ _FUNCTIONAL_CHECKS = [
 ]
 
 
-def lint_prompt(text: str) -> dict:
+# Quoted-action-text warnings (Omni observation): some video models
+# render words wrapped in quotes inside ACTION/motion descriptions as
+# literal on-screen text/subtitles. Decision: this is a warning-level
+# sub-check under the existing "no-readable-text guardrail" item, NOT
+# a 19th checklist item — the lint stays at 18 (docs and evals depend
+# on max=18), and a prompt can score 18/18 while still carrying these
+# warnings. Fix: strip the quotes and add a no-text clause.
+_QUOTED_SPAN_RE = re.compile(
+    r'"([^"\n]+?)"'
+    r"|“([^”\n]+?)”"
+    r"|«([^»\n]+?)»"
+    r"|‘([^’\n]+?)’"
+    r"|(?<![A-Za-z0-9])'([^'\n]+?)'(?![A-Za-z0-9])")
+_ACTION_CUE_RE = re.compile(
+    r"\b(?:says|saying|said|points|pointing|gesture|gestures|gesturing|"
+    r"while|when|speaks|speaking|spoke|mouths|mouthing|whispers|"
+    r"whispering|shouts|shouting|turns|turning|looks|looking|moves|"
+    r"moving)\b|\bat the word\b|\bon the word\b", re.I)
+_ACTION_LABEL_RE = re.compile(r"\b(?:action|motion|direction)\s*:", re.I)
+# Explicit dialogue declarations: the quote after the label is the
+# spoken line itself, which is legitimate — not a warning.
+_DIALOGUE_LABEL_RE = re.compile(
+    r"\b(?:dialogue|voiceover|voice-over|spoken line|narration|line|says)"
+    r"\s*(?:\([^)]*\))?\s*:", re.I)
+_NO_TEXT_CLAUSE_RE = re.compile(
+    r"no\s+text\s+on\s+screen|no\s+readable\s+text|no\s+on-screen\s+text|"
+    r"no\s+text\b|no\s+(?:burned-in\s+)?subtitles|no\s+subtitles", re.I)
+
+
+def _span_word_count(inner: str) -> int:
+    latin = len(re.findall(r"[A-Za-z0-9']+", inner))
+    cjk = sum(1 for ch in inner if "一" <= ch <= "鿿")
+    return latin + (cjk + 1) // 2
+
+
+def _sentence_around(text: str, start: int, end: int) -> tuple[str, int]:
+    """The sentence (or line) containing text[start:end], plus the
+    offset where that sentence starts in the full text."""
+    bounds = [text.rfind(c, 0, start) for c in ".!?\n"]
+    ctx_start = max(bounds) + 1
+    ctx_end = len(text)
+    for c in ".!?\n":
+        i = text.find(c, end)
+        if i != -1:
+            ctx_end = min(ctx_end, i + 1 if c != "\n" else i)
+    return text[ctx_start:ctx_end], ctx_start
+
+
+def _risky_quoted_spans(text: str) -> list[dict]:
+    """Quoted spans that sit in an action/motion context (or are
+    short non-dialogue quotes): the ones a model may paint on screen."""
+    spans = []
+    for m in _QUOTED_SPAN_RE.finditer(text):
+        inner = next(g for g in m.groups() if g is not None)
+        if not inner.strip():
+            continue
+        line_start = text.rfind("\n", 0, m.start()) + 1
+        line_end = text.find("\n", m.end())
+        line = text[line_start:line_end if line_end != -1 else len(text)]
+        label = _DIALOGUE_LABEL_RE.search(line)
+        if label and (m.start() - line_start) >= label.end():
+            continue  # spoken line after a dialogue label: legitimate
+        prev_start = text.rfind("\n", 0, max(0, line_start - 1)) + 1
+        prev_line = text[prev_start:line_start].strip()
+        if prev_line.endswith(":") and _DIALOGUE_LABEL_RE.search(prev_line):
+            continue  # dialogue label on the line above
+        raw_ctx, ctx_start = _sentence_around(text, m.start(), m.end())
+        lead = len(raw_ctx) - len(raw_ctx.lstrip())
+        context = raw_ctx.strip()
+        cue = bool(_ACTION_CUE_RE.search(context)
+                   or _ACTION_LABEL_RE.search(line))
+        if cue or _span_word_count(inner) <= 4:
+            spans.append({"start": m.start(), "end": m.end(),
+                          "inner": inner, "context": context,
+                          "rel_start": m.start() - ctx_start - lead,
+                          "rel_end": m.end() - ctx_start - lead})
+    return spans
+
+
+def _strip_span_from_context(span: dict) -> str:
+    ctx = span["context"]
+    stripped = ctx[:span["rel_start"]] + span["inner"] + ctx[span["rel_end"]:]
+    return re.sub(r"[ \t]{2,}", " ", stripped).strip()
+
+
+def _append_no_text_clause(sentence: str) -> str:
+    base = sentence.rstrip()
+    if base.endswith((".", "!", "?")):
+        base = base[:-1].rstrip()
+    return f"{base}; no text on screen."
+
+
+def quoted_action_text_warnings(text: str) -> list[dict]:
+    """Warn about quoted words in action descriptions: some video
+    models render them as literal on-screen text. Warning-level only
+    — the 18-item lint score is unaffected."""
+    clause_present = bool(_NO_TEXT_CLAUSE_RE.search(text))
+    warnings = []
+    for span in _risky_quoted_spans(text)[:10]:
+        stripped = _strip_span_from_context(span)
+        fix = stripped if clause_present else _append_no_text_clause(stripped)
+        warnings.append({
+            "rule": "quoted-action-text",
+            "span": span["inner"],
+            "context": span["context"],
+            "message": ("quoted words in action descriptions may render "
+                        "as on-screen text; remove the quotes and add a "
+                        "no-text clause"),
+            "fix": fix,
+        })
+    return warnings
+
+
+def fix_quoted_action_text(text: str) -> str:
+    """Strip quotes around risky spans and append a no-text clause
+    once, if any risky span existed and no clause is present."""
+    spans = _risky_quoted_spans(text)
+    if not spans:
+        return text
+    result = text
+    for span in reversed(spans):
+        result = result[:span["start"]] + span["inner"] + result[span["end"]:]
+    if not _NO_TEXT_CLAUSE_RE.search(text):
+        result = _append_no_text_clause(result)
+    return result
+
+
+# ------------------------------------------------------------------
+# Muse-ceiling warning family (v2.0). An empirical study of 205
+# viral Muse prompts + 8 real MP4s (LiEvancool, 2026-12) measured
+# the failure modes these checks encode: 19.5% of prompts claim
+# specs the model ignores (720p/24fps/~10s native ceiling), 36.1%
+# silently depend on reference images, 4-5 strong actions in 10s
+# make the model self-cut and drift faces, sensory pieces die
+# without an explicit sound layer, and prompt length is
+# school-specific (401字 POV vs 3,758字 long scripts). All are
+# warning-level: the 18-item score is untouched.
+# ------------------------------------------------------------------
+
+MUSE_CEILING = {"max_seconds": 10.0, "fps": 24, "height": 720}
+
+_FAKE_RES_RE = re.compile(
+    r"\b(?:4K|8K|UHD|ultra[ -]?hd)\b|超高清|4\s?K(?![a-z])", re.I)
+_FAKE_FPS_RE = re.compile(
+    r"\b(?:30|48|60|120)\s?(?:fps|帧(?:每秒)?|帧率)\b|"
+    r"\b(?:30|60)\s?帧\b", re.I)
+_DURATION_CLAIM_RE = re.compile(
+    r"(?P<num>\d+(?:\.\d+)?)\s?(?:s\b|sec(?:onds?)?\b|秒)", re.I)
+_ONE_TAKE_RE = re.compile(
+    r"一镜到底|one[ -]?(?:take|shot)|single[ -]?(?:take|shot)|"
+    r"no cuts?|不切镜|无剪辑", re.I)
+
+
+def spec_honesty_warnings(text: str,
+                          dialect: str | None = None) -> list[dict]:
+    """Flag spec claims Muse cannot honour: 4K/8K, 30/60fps,
+    single-generation durations over ~10s, one-take claims over
+    10s. Applies to the muse dialect (and when no dialect is
+    named, since Muse-class ceilings are the conservative
+    default); other dialects have their own documented limits in
+    ``dialects.validate_prompt_text``."""
+    if dialect not in (None, "muse"):
+        return []
+    warnings: list[dict] = []
+
+    def add(span: str, claim: str, fix: str) -> None:
+        warnings.append({
+            "rule": "spec-honesty",
+            "span": span,
+            "context": span,
+            "message": (
+                f"{claim} exceeds the Muse native ceiling "
+                f"(720p, 24fps, ~10s per segment, no audio input) "
+                f"— the model ignores it and the dead words dilute "
+                f"the effective instructions"),
+            "fix": fix,
+        })
+
+    for m in _FAKE_RES_RE.finditer(text):
+        add(m.group(0), f"resolution claim {m.group(0)!r}",
+            "delete the resolution claim; Muse renders 720p — "
+            "spend the words on skin micro-detail and real "
+            "optical behaviour instead")
+    for m in _FAKE_FPS_RE.finditer(text):
+        add(m.group(0), f"frame-rate claim {m.group(0)!r}",
+            "delete the frame-rate claim; Muse renders 24fps")
+    long_claims = []
+    for m in _DURATION_CLAIM_RE.finditer(text):
+        try:
+            value = float(m.group("num"))
+        except ValueError:
+            continue
+        if value > MUSE_CEILING["max_seconds"]:
+            long_claims.append((m.group(0), value))
+    for span, value in long_claims[:5]:
+        add(span, f"single-generation duration {value:g}s",
+            f"split into {max(2, round(value / 10))} acts of "
+            f"≤10s each (see split_board_into_acts); never write "
+            f"a >10s span as one generation")
+    one_take = _ONE_TAKE_RE.search(text)
+    if one_take and long_claims:
+        add(one_take.group(0),
+            f"one-take claim {one_take.group(0)!r} over a "
+            f">{MUSE_CEILING['max_seconds']:g}s span",
+            "drop the one-take claim or cut the span to ≤10s; "
+            "overloaded 10s segments self-cut at ~6.8s anyway "
+            "(MV033 measurement)")
+    return warnings[:10]
+
+
+def fix_spec_honesty(text: str) -> str:
+    """Strip fake-spec claims: remove 4K/8K and 30/60fps tokens,
+    rewrite >10s duration claims to a 10s segment note."""
+    result = _FAKE_RES_RE.sub("", text)
+    result = _FAKE_FPS_RE.sub("", result)
+
+    def _cap(m: re.Match) -> str:
+        value = float(m.group("num"))
+        if value > MUSE_CEILING["max_seconds"]:
+            return "10s (one act; split longer spans into ≤10s acts)"
+        return m.group(0)
+
+    result = _DURATION_CLAIM_RE.sub(_cap, result)
+    return re.sub(r"[ \t]{2,}", " ", result).strip()
+
+
+_REF_DEPENDENCY_RE = re.compile(
+    r"参考图|第二张图|第一张图|第三张图|按照[^。\n]{0,12}图|"
+    r"如图所示|按图|reference image|reference photo|"
+    r"as shown in the (?:reference|image|photo)|"
+    r"match(?:es)? the reference|@(?:Image|Video|Audio)\s*\d|"
+    r"三视图|脸部特写图|定妆图|母图", re.I)
+
+
+def reference_dependency_warnings(
+        text: str, has_refs: bool | None = None) -> list[dict]:
+    """Flag prompts that lean on reference images. 36.1% of viral
+    Muse prompts require refs (multi-shot: 96.8%) yet the public
+    library ships none — copying the text alone cannot reproduce
+    them. ``has_refs`` says whether the board actually carries
+    reference images: False → hard warning; None → unverifiable
+    warning; True → clean."""
+    hits = _REF_DEPENDENCY_RE.findall(text)
+    if not hits or has_refs is True:
+        return []
+    severity = "error" if has_refs is False else "warning"
+    if has_refs is False:
+        message = (
+            "prompt depends on reference images but none are "
+            "attached — the model cannot know what to match "
+            "(36.1% of viral prompts hide this dependency; "
+            "multi-shot prompts: 96.8%)")
+    else:
+        message = (
+            "prompt references images; verify reference images "
+            "are actually attached before generating (text-only "
+            "copies of ref-dependent prompts fail ~9 times in 10)")
+    return [{
+        "rule": "reference-dependency",
+        "severity": severity,
+        "span": hits[0],
+        "context": hits[0],
+        "message": message,
+        "fix": ("attach the reference images the text names "
+                "(full-body three-view + face close-up for "
+                "multi-shot work), or rewrite the prompt to be "
+                "self-contained"),
+    }]
+
+
+def ascii_ref_name(filename: str) -> str:
+    """ASCII-safe reference filename: non-ASCII names trigger an
+    upstream HTTP 400 on Muse reference upload. Transliteration
+    is lossy by design — the point is a stable, uploadable name."""
+    stem, dot, ext = filename.rpartition(".")
+    if not dot:
+        stem, ext = filename, ""
+    safe = re.sub(r"[^A-Za-z0-9_-]+", "_", stem).strip("_") or "ref"
+    safe_ext = re.sub(r"[^A-Za-z0-9]+", "", ext).lower() or "png"
+    return f"{safe}.{safe_ext}"
+
+
+def ref_filename_warnings(filenames) -> list[dict]:
+    """Preflight: reference-image filenames must be ASCII."""
+    warnings = []
+    for name in filenames or []:
+        name = str(name)
+        if any(ord(ch) > 127 for ch in name):
+            warnings.append({
+                "rule": "reference-filename",
+                "severity": "error",
+                "span": name,
+                "context": name,
+                "message": (
+                    f"reference filename {name!r} contains "
+                    f"non-ASCII characters — Muse reference "
+                    f"upload rejects it with HTTP 400"),
+                "fix": f"rename to {ascii_ref_name(name)!r} before upload",
+            })
+    return warnings
+
+
+# Strong action verbs: one occurrence ≈ one staged action. The
+# MV033 measurement: 5 strong actions in 10s → self-cut at 6.79s
+# + stranger face. Cap: 2-3 natural actions per 10s segment.
+_STRONG_ACTIONS_EN = (
+    "pulls", "drags", "opens", "tears", "feeds", "pinches",
+    "leans", "kisses", "hugs", "grabs", "throws", "catches",
+    "jumps", "spins", "dances", "runs", "chases", "hits",
+    "kicks", "punches", "falls", "climbs", "pours", "stirs",
+    "cuts", "bites", "chews", "swallows", "waves", "points",
+    "turns", "lifts", "drops", "pushes", "shakes", "wipes",
+    "applies", "sprays", "squeezes", "twists", "flips",
+)
+_STRONG_ACTIONS_ZH = (
+    "拉进", "拆开", "拆", "喂", "捏", "靠", "撞", "抱", "亲",
+    "抓", "扔", "接住", "跳", "转圈", "旋转", "跑", "追", "打",
+    "踢", "摔", "爬", "倒", "搅拌", "切", "咬", "嚼", "挥",
+    "指", "转身", "举起", "放下", "推", "摇", "擦", "涂", "喷",
+    "挤", "拧", "翻", "甩", "扑", "躲", "冲",
+)
+_ACTION_EN_RE = re.compile(
+    r"\b(?:" + "|".join(_STRONG_ACTIONS_EN) + r")\b", re.I)
+
+
+def count_strong_actions(text: str) -> tuple[int, list[str]]:
+    """Count strong staged actions (EN verb hits + ZH verb hits,
+    longest-first so 拉进 does not also count as 拉）. Returns
+    (count, matched verbs in order)."""
+    found: list[str] = []
+    found += [m.group(0).lower() for m in _ACTION_EN_RE.finditer(text)]
+    zh_text = text
+    for verb in sorted(_STRONG_ACTIONS_ZH, key=len, reverse=True):
+        hits = zh_text.count(verb)
+        if hits:
+            found += [verb] * hits
+            zh_text = zh_text.replace(verb, " ")
+    return len(found), found
+
+
+def action_density_warnings(text: str,
+                            seconds: float = 10.0) -> list[dict]:
+    """Warn when a ≤10s segment stages more than 3 strong
+    actions. Measured failure: 4-5 actions in 10s → the model
+    self-cuts at ~6.8s and a stranger face appears (MV033)."""
+    count, verbs = count_strong_actions(text)
+    cap = 3 if seconds <= 10 else max(3, round(seconds / 10 * 3))
+    if count <= cap:
+        return []
+    return [{
+        "rule": "action-density",
+        "span": ", ".join(verbs[:8]),
+        "context": f"{count} strong actions in {seconds:g}s",
+        "message": (
+            f"{count} strong actions in a {seconds:g}s segment "
+            f"(cap {cap}): overloaded segments self-cut at "
+            f"~6.8s and drift faces — measured on MV033 with 5 "
+            f"actions (拉进/拆/喂/捏/靠撞）"),
+        "fix": ("keep 2-3 natural actions per 10s; move the "
+                "rest to the next segment/act"),
+    }]
+
+
+_SENSORY_CUE_RE = re.compile(
+    r"ASMR|助眠|白噪音|雨声|雨打|雷声|风声|水声|溪流|海浪|"
+    r"虫鸣|鸟鸣|soundscape|ambien(?:ce|t sound)|rain sounds?|"
+    r"thunder|white noise|sleep sounds?|感官|沉浸式听", re.I)
+_SOUND_LAYER_RE = re.compile(
+    r"雨打|雨声|雷声|闷雷|风声|水声|滴水|溪流|海浪|虫鸣|鸟鸣|"
+    r"环境音|环境拟音|拟音|音效|白噪音|落叶声|脚步声|呼吸声|"
+    r"咀嚼|吞咽|敲击声|翻页声|sound of|sound[s]?\b|ambien|"
+    r"audio layer|diegetic|foley|thunder|rain on|waves? crash",
+    re.I)
+_SENSORY_GENRES = {"asmr", "nature"}
+
+
+def sound_layer_warnings(text: str,
+                         genre: str | None = None) -> list[dict]:
+    """Sensory/ASMR prompts must write the sound layer as the
+    protagonist: Muse always emits audio, and an unspecified
+    sound layer gets a cheap mismatched BGM that ruins the
+    piece."""
+    sensory = genre in _SENSORY_GENRES or bool(_SENSORY_CUE_RE.search(text))
+    if not sensory or _SOUND_LAYER_RE.search(text):
+        return []
+    return [{
+        "rule": "sound-layer",
+        "span": (genre or "sensory cues"),
+        "context": "no explicit sound description",
+        "message": (
+            "sensory/ASMR prompt without an explicit sound "
+            "layer: Muse forces audio, so unspecified sound "
+            "becomes a cheap mismatched BGM that ruins the "
+            "piece — write the sound as the protagonist"),
+        "fix": ("name the concrete sounds (e.g. 雨打荷叶、远处"
+                "闷雷、窗纸轻响） and their rhythm; keep music "
+                "out or subordinate"),
+    }]
+
+
+def length_budget_warnings(text: str,
+                           genre: str | None = None) -> list[dict]:
+    """Warn when a prompt's length is far outside its genre
+    school's measured band: >1.8× the band top (static-detail
+    weight starves motion) or, when the genre is explicit,
+    <0.35× the band bottom (under-specified for the school)."""
+    from .schools import genre_budget, prompt_length_units, school_of
+
+    resolved = genre
+    if resolved is None:
+        try:
+            from .core import detect_genre
+            resolved, _ = detect_genre(text)
+        except Exception:
+            resolved = None
+    if not resolved:
+        return []
+    budget = genre_budget(resolved)
+    if budget is None:
+        return []
+    lo, hi = budget
+    units = prompt_length_units(text)
+    school = school_of(resolved) or {}
+    if units > hi * 1.8:
+        return [{
+            "rule": "length-budget",
+            "span": f"{units} units",
+            "context": f"genre {resolved} band {lo}-{hi}",
+            "message": (
+                f"prompt is {units} length units, over 1.8× the "
+                f"{resolved} school band ({lo}-{hi}, "
+                f"{school.get('name', '')}): long static-detail "
+                f"prompts applied to motion genres starve the "
+                f"action — weight goes to the face, limbs go stiff"),
+            "fix": ("cut static detail to fit the band; spend "
+                    "words on strong verbs, beats and the sound "
+                    "layer instead"),
+        }]
+    if genre is not None and units < lo * 0.35:
+        return [{
+            "rule": "length-budget",
+            "span": f"{units} units",
+            "context": f"genre {resolved} band {lo}-{hi}",
+            "message": (
+                f"prompt is {units} length units, under 0.35× "
+                f"the {resolved} school band ({lo}-{hi}): "
+                f"under-specified for this school — one-line "
+                f"prompts ride the model's default taste and "
+                f"cannot hold a consistent series style"),
+            "fix": ("add the school's load-bearing detail "
+                    "(anti-beautification list for fashion, "
+                    "sound layer for sensory, subject lock for "
+                    "drama) up into the band"),
+        }]
+    return []
+
+
+def lint_prompt(text: str, *, dialect: str | None = None,
+                genre: str | None = None,
+                seconds: float | None = None,
+                has_refs: bool | None = None) -> dict:
     if text.lstrip().startswith("{"):
         text = _flatten_json_text(text)
     passed = [name for name, pat in _CHECKS if pat.search(text)]
@@ -758,5 +1218,17 @@ def lint_prompt(text: str) -> dict:
     order = [name for name, _ in _CHECKS] + [name for name, _ in _FUNCTIONAL_CHECKS]
     passed.sort(key=order.index)
     missing.sort(key=order.index)
+    # Warnings ride along without touching score/max: warning-level
+    # sub-checks (quoted text, Muse ceiling honesty, reference
+    # dependency, action density, sound layer, length budget) flag
+    # failure modes measured in the wild without diluting the
+    # 18-item score.
+    warnings = quoted_action_text_warnings(text)
+    warnings += spec_honesty_warnings(text, dialect=dialect)
+    warnings += reference_dependency_warnings(text, has_refs=has_refs)
+    warnings += action_density_warnings(text, seconds=seconds or 10.0)
+    warnings += sound_layer_warnings(text, genre=genre)
+    warnings += length_budget_warnings(text, genre=genre)
     return {"score": len(passed), "max": total,
-            "passed": passed, "missing": missing}
+            "passed": passed, "missing": missing,
+            "warnings": warnings}
