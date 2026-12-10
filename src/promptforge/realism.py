@@ -509,7 +509,8 @@ def realism_score(text: str, idea: str = "") -> dict:
         # is the guardrail working, not a fake tell.
         for m in pat.finditer(text):
             window = text[max(0, m.start() - 24):m.start()].lower()
-            if "no " in window or "never" in window or "without" in window:
+            if any(neg in window for neg in
+                   ("no ", "not ", "never", "nothing", "without")):
                 continue
             penalty += cost
             misses.append(name)
