@@ -17,9 +17,16 @@ What this layer does:
   steps-proof, end-cta). Each template declares the beats it fits,
   keyword hints (English + Chinese), a duration window, the fields
   a production must fill, and which looks it supports.
-- ``data/motion/looks.json`` — 7 look presets (palette, type voice,
+- ``data/motion/looks.json`` — 13 look presets (palette, type voice,
   motion feel). A look is a whole-film contract: every matched shot
-  carries the same look, so packaging never drifts mid-film.
+  carries the same look, so packaging never drifts mid-film. Six
+  v2.3 presets (line-boil, isometric-2-5d, hud-cyber, collage,
+  grid-bauhaus, variety-caption) also carry a ``style_card``:
+  the four-segment card (output spec / technique / creative seed /
+  signature) after mg-styles-15's template structure (MIT), with
+  params / motif motion / signature transition / weakness after
+  huashu-art-motion's recipe cards (MIT) — structures studied,
+  every card written from scratch.
 - :func:`match_motion` scores every template against every shot
   (beat fit, keyword hits, genre affinity, duration fit, position
   rules, look compatibility) and emits a match table: shot ->
@@ -860,6 +867,27 @@ def apply_personality(board: dict, name: str | None = None) -> dict:
     return out
 
 
+# Director-rule constants (v2.3, okapi 18-repo round). Beat
+# cadence and the transition-carry / never-dead-stopped rules
+# follow cinetic's directing method (Leonxlnx/cinetic, MIT);
+# the dead-stop rule also matches motionmaxxing's G2 dead-frame
+# gate (Tejashmakwana/motionmaxxing, Apache-2.0). Rules are
+# warnings only — they never change the 18-item QC count.
+BEAT_GAP_MAX_S = 2.2
+_BEAT_MARKER_RE = re.compile(
+    r"\bbeat\s*\d|\bbeats?\b|节拍|卡点|\bthen\b|随后|接着|紧接着|"
+    r"cut to|切到|→|->|;|；", re.I)
+_DEAD_STOP_RE = re.compile(
+    r"\bfreez(e|es|ing)\b|\bfrozen\b|static hold|dead[- ]stop|"
+    r"dead hold|hold(s|ing)? (completely )?still|motionless|"
+    r"completely still|fully still|静止|冻结|死持|定格不动|"
+    r"完全静止|画面不动", re.I)
+_TRANSITION_CARRY_RE = re.compile(
+    r"becomes?|turns? into|morphs?|carried by|carries|"
+    r"dives? into|opens? into|grows? into|expands? into|"
+    r"变成|变为|化作|携带|钻进|展开成|长成|过渡为", re.I)
+
+
 def _warn(rule: str, message: str, fix: str) -> dict:
     return {"level": "warning", "rule": rule, "message": message,
             "fix": fix}
@@ -882,7 +910,20 @@ def lint_motion(spec: dict) -> list[dict]:
     ``keyframes`` (bool), ``simultaneous_fraction``, ``enter_ms`` +
     ``exit_ms``. Range values may be scalars or [lo, hi] pairs
     (a pair must sit inside the budget). Returns warning findings
-    in the motion.* rule family; empty means clean."""
+    in the motion.* rule family; empty means clean.
+
+    Director rules (v2.3, okapi 18-repo round) read optional
+    shot-context fields when present: ``shot_seconds`` +
+    ``beat_markers`` (list) or ``shot_text`` for the beat-gap
+    rule (a new beat every 0.8–2.2 s — cinetic, MIT), hold text
+    fields (``hold``/``entrance``/``exit``/``motion_note``) or a
+    ``static_hold``/``freeze`` flag for the dead-stop rule
+    (never fully still — cinetic, MIT; dead-frame gate G2 —
+    motionmaxxing, Apache-2.0), and ``transition`` +
+    ``transition_carry`` for the transition-carry rule (the
+    watched object carries the cut — cinetic, MIT). Specs
+    without these fields are untouched, so generated specs stay
+    lint-clean."""
     findings: list[dict] = []
     if not isinstance(spec, dict):
         return [_warn("motion.spec", "motion spec is not a dict",
@@ -1023,6 +1064,67 @@ def lint_motion(spec: dict) -> list[dict]:
                 "take 65–75% of entrance time",
                 "shorten the exit or lengthen the entrance so the "
                 "ratio lands in 0.65–0.75"))
+
+    # Director rules (v2.3). Beat gap: attention needs a new beat
+    # every 0.8–2.2 s; a longer shot with no internal beat marker
+    # is one held idea outstaying its welcome (cinetic, MIT).
+    shot_seconds = spec.get("shot_seconds", spec.get("duration_s"))
+    if isinstance(shot_seconds, (int, float)) \
+            and not isinstance(shot_seconds, bool) \
+            and shot_seconds > BEAT_GAP_MAX_S:
+        markers = spec.get("beat_markers")
+        has_markers = isinstance(markers, (list, tuple)) and bool(markers)
+        if not has_markers:
+            text = str(spec.get("shot_text", ""))
+            has_markers = bool(_BEAT_MARKER_RE.search(text))
+        if not has_markers:
+            findings.append(_warn(
+                "motion.beat-gap",
+                f"shot runs {shot_seconds}s with no internal beat "
+                f"marker — past {BEAT_GAP_MAX_S}s without a new "
+                "beat the eye leaves (cinetic, MIT: a new beat "
+                "every 0.8–2.2 s)",
+                "split the shot, or add internal beats (a turn, a "
+                "reveal, a camera beat) so no stretch exceeds "
+                "2.2 s — 拆镜或加内部节拍"))
+
+    # Dead stop: motion never fully stops — a frozen hold reads
+    # as a paused video, not a held breath (cinetic, MIT;
+    # dead-frame gate G2, motionmaxxing, Apache-2.0).
+    dead = bool(spec.get("static_hold") or spec.get("freeze"))
+    if not dead:
+        hold_text = " ".join(
+            str(spec.get(k, "")) for k in
+            ("hold", "entrance", "exit", "motion_note", "note"))
+        dead = bool(_DEAD_STOP_RE.search(hold_text))
+    if dead:
+        findings.append(_warn(
+            "motion.dead-stop",
+            "spec calls for a fully still hold (freeze / static "
+            "hold / dead stop) — dead frames read as a paused "
+            "video, not a held moment (cinetic, MIT: always "
+            "moving, never dead-stopped; motionmaxxing G2 "
+            "dead-frame gate, Apache-2.0)",
+            "keep a living drift in the hold: slow push, breath, "
+            "secondary sway — hold the idea, not the pixels"))
+
+    # Transition carry: the cut is carried by the object the eye
+    # is already watching (a button becomes the progress bar),
+    # not pasted over the seam (cinetic, MIT).
+    transition = spec.get("transition")
+    if isinstance(transition, str) and transition.strip():
+        carried = bool(spec.get("transition_carry")) or bool(
+            _TRANSITION_CARRY_RE.search(transition))
+        if not carried:
+            findings.append(_warn(
+                "motion.transition-carry",
+                f"transition {transition.strip()!r} does not say "
+                "what carries it — a cut pasted over the seam "
+                "breaks the eye's thread (cinetic, MIT: the "
+                "watched object carries the transition)",
+                "name the carrier: the watched object becomes, "
+                "opens into, or is dived into the next shot "
+                "(button -> progress bar, tile -> its interior)"))
     return findings
 
 

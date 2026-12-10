@@ -564,3 +564,77 @@ def test_mcp_motion_spec_tool():
     payload = json.loads(resp["result"]["content"][0]["text"])
     assert payload["emotion_motion"]["easing"] == "ease-out-back"
     assert payload["findings"][0]["rule"] == "motion.linear-spatial"
+
+
+# --- v2.3 director rules + style cards (okapi 18-repo round) ----
+
+def test_lint_beat_gap_fires_and_clears():
+    rules = [f["rule"] for f in lint_motion({"shot_seconds": 5.0})]
+    assert rules == ["motion.beat-gap"]
+    finding = lint_motion({"shot_seconds": 5.0})[0]
+    assert "cinetic" in finding["message"]
+    assert "拆镜" in finding["fix"]
+    # at or under the 2.2 s beat cadence: clean
+    assert lint_motion({"shot_seconds": 2.2}) == []
+    # declared beat markers clear it
+    assert lint_motion({"shot_seconds": 5.0,
+                        "beat_markers": ["turn", "reveal"]}) == []
+    # beat language in the shot text clears it too
+    assert lint_motion({"shot_seconds": 5.0,
+                        "shot_text": "she runs, then leaps"}) == []
+    assert lint_motion({"shot_seconds": 5.0,
+                        "shot_text": "她奔跑，随后跃起"}) == []
+
+
+def test_lint_dead_stop_fires_and_clears():
+    for spec in ({"static_hold": True},
+                 {"freeze": True},
+                 {"hold": "freeze on the logo"},
+                 {"hold": "完全静止两秒"},
+                 {"motion_note": "dead stop, then cut"}):
+        rules = [f["rule"] for f in lint_motion(spec)]
+        assert rules == ["motion.dead-stop"], spec
+    finding = lint_motion({"static_hold": True})[0]
+    assert "cinetic" in finding["message"]
+    assert "motionmaxxing" in finding["message"]
+    # a living hold is fine — plain "hold" wording stays legal
+    assert lint_motion({"hold": "hold the payoff word lit"}) == []
+    assert lint_motion({"hold": "slow push-in through the hold"}) == []
+
+
+def test_lint_transition_carry_fires_and_clears():
+    rules = [f["rule"] for f in lint_motion(
+        {"transition": "crossfade to next scene"})]
+    assert rules == ["motion.transition-carry"]
+    finding = lint_motion({"transition": "crossfade"})[0]
+    assert "cinetic" in finding["message"]
+    # carrier named in the transition text clears it
+    assert lint_motion(
+        {"transition": "the button becomes the progress bar"}) == []
+    assert lint_motion(
+        {"transition": "镜头钻进瓷砖，内部即下一镜"}) == []
+    # explicit carry flag clears it; no transition declared, no rule
+    assert lint_motion({"transition": "match cut",
+                        "transition_carry": "the red circle"}) == []
+    assert lint_motion({}) == []
+
+
+def test_v23_style_cards_complete():
+    expected = {"line-boil", "isometric-2-5d", "hud-cyber",
+                "collage", "grid-bauhaus", "variety-caption"}
+    assert expected <= set(LOOKS)
+    assert len(LOOKS) == 13
+    card_fields = {"output_spec", "technique", "creative_seed",
+                   "signature", "params", "motif_motion",
+                   "signature_transition", "weakness"}
+    for look_id in expected:
+        card = LOOKS[look_id].get("style_card")
+        assert isinstance(card, dict), look_id
+        assert card_fields <= set(card), look_id
+        for field in card_fields - {"params"}:
+            assert isinstance(card[field], str) and card[field].strip()
+        assert isinstance(card["params"], dict) and card["params"]
+    # the pre-v2.3 house picks are unchanged by the expansion
+    assert choose_look({"genre": "tech"})[0] == "ember-dark"
+    assert choose_look({"genre": "history"})[0] == "paper-ink"
+    assert choose_look({"genre": "asmr"})[0] == "sunset-pop"

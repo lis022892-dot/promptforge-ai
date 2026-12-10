@@ -122,7 +122,15 @@ def build_qc_checklist(board: dict) -> dict:
             "snapshot_id": s.get("start_snapshot_id"),
             "instruction": (f"Compare the clip's FIRST frame with snapshot "
                             f"{s.get('start_snapshot_id')}: it must already be "
-                            f"mid-action, not a frozen neutral pose."),
+                            f"mid-action, not a frozen neutral pose. Frame 1 "
+                            f"is also the thumbnail every feed shows, so judge "
+                            f"it frozen, at thumbnail size: the subject must "
+                            f"be unmistakable, the hook already visible (big "
+                            f"type, a strong image, or an open conflict), "
+                            f"and the frame readable without motion — if it "
+                            f"needs movement to make sense, or reads as "
+                            f"generic AI gloss, it fails as a thumbnail even "
+                            f"when the snapshot matches."),
             "expect": state_to_text(s["start_state"]) if isinstance(s.get("start_state"), dict) else "",
         })
         checks.append({
@@ -376,6 +384,13 @@ def review_sampling_plan(board: dict, max_frames: int = 24) -> dict:
     "watch the whole video" for seam/identity checks. Highlight
     detection (which seconds to clip) is the one job where
     whole-video understanding earns its cost — see the study note.
+
+    Two picks are mandatory per shot (v2.3, okapi 18-repo round):
+    the exact t=0 first frame, because frame 1 is the thumbnail
+    every feed shows — an AI-gloss first frame earns no click —
+    and a mid-shot still, because viewers pause: a frozen frame
+    mid-action is where melted hands, morphing props and
+    machine-made texture show (the pause-frame audit).
     """
     shots = board.get("shots", [])
     picks: list[dict] = []
@@ -392,14 +407,21 @@ def review_sampling_plan(board: dict, max_frames: int = 24) -> dict:
         start = float(s.get("start", 0.0))
         end = float(s.get("end", start + float(s.get("seconds", 0.0))))
         idx = s.get("index")
-        add(start + 0.05, idx, "first frame — identity and framing vs prompt")
+        add(start, idx,
+            "first frame at t=0 — the thumbnail （首帧缩略图）: subject "
+            "unmistakable, hook visible, readable frozen; identity "
+            "and framing vs prompt")
         pct = float((s.get("cut_point") or {}).get("progress_pct", 40)) / 100.0
         add(start + (end - start) * pct, idx,
             "cut-point frame — action phase and seam overlap")
-        add(max(start, end - 0.05), idx, "last frame — end state vs next shot start")
+        mid_why = ("mid-shot still — pause-frame audit （暂停帧人作感）: "
+                   "frozen mid-action, hands/props/texture must still "
+                   "look human-made, no melt or morph")
         if s.get("is_beauty_closeup"):
-            add(start + (end - start) * 0.5, idx,
-                "beauty close-up mid-hold — face quality at the peak")
+            mid_why += ("; beauty close-up mid-hold — face quality "
+                        "at the peak")
+        add(start + (end - start) * 0.5, idx, mid_why)
+        add(max(start, end - 0.05), idx, "last frame — end state vs next shot start")
     picks.sort(key=lambda p: p["time_s"])
     capped = picks[:max_frames] if max_frames > 0 else picks
     return {
@@ -411,6 +433,8 @@ def review_sampling_plan(board: dict, max_frames: int = 24) -> dict:
             "does each cut-point frame show the action mid-phase (not finished, not unstarted)?",
             "does each last frame match the next shot's first frame state (prop, pose, gaze)?",
             "any melted hands, extra people, readable text or logos?",
+            "as a thumbnail, does the t=0 frame name its subject and hook at small size?",
+            "paused on each mid-shot still, does the frame still look human-made (hands, props, texture)?",
         ],
         "feed_back": "record answers as evaluate_qc observations per shot",
     }

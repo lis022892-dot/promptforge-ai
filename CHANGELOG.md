@@ -1,5 +1,48 @@
 # Changelog
 
+## 2.3.0 — 2026-12-10
+
+Director-layer rules from the okapi 18-repo study round
+(@okapi_fukugyo's list, verified 2026-12-10). The 18-item QC
+count is unchanged; every new rule is warning-level.
+
+- **First frame is the thumbnail.** The `first_frame` QC check
+  now also judges frame 1 frozen, at thumbnail size: subject
+  unmistakable, hook already visible (big type, strong image,
+  open conflict), readable without motion — an AI-gloss first
+  frame fails even when the snapshot matches. The review
+  sampling plan mandates two picks per shot: the exact t=0
+  frame （首帧缩略图） and a mid-shot still for the pause-frame
+  audit （暂停帧人作感 — melted hands and morphing props show
+  when viewers pause), with matching review questions.
+- **Three motion-lint warnings** (`lint_motion`, reading
+  optional shot-context fields; generated specs stay clean):
+  `motion.beat-gap` — a shot past 2.2 s with no internal beat
+  marker (a new beat every 0.8–2.2 s; cinetic, MIT);
+  `motion.dead-stop` — a spec calling for a freeze/static hold
+  (always moving, never dead-stopped; cinetic, MIT; dead-frame
+  gate G2, motionmaxxing, Apache-2.0);
+  `motion.transition-carry` — a declared transition that does
+  not name its carrier (the watched object carries the cut;
+  cinetic, MIT).
+- **Six style presets** join the look catalog (7 → 13):
+  line-boil, isometric-2-5d, hud-cyber, collage, grid-bauhaus,
+  variety-caption. Each carries a `style_card`: output spec /
+  technique / creative seed / signature after mg-styles-15's
+  template structure (MIT), plus params / motif motion /
+  signature transition / weakness after huashu-art-motion's
+  recipe cards (MIT). Structures studied; all card content is
+  original. Genre-to-look picks for pre-existing genres are
+  unchanged.
+- Eval suite grows 115 → 119 cases (the three director rules
+  plus a director-clean spec).
+
+Sources: Leonxlnx/cinetic (MIT), Tejashmakwana/motionmaxxing
+(Apache-2.0), Vincentwei1021/mg-styles-15 (MIT),
+alchaincyf/huashu-art-motion (MIT) — studied via the okapi
+18-repo list; methods adapted, no third-party code or template
+content ships. Zero new dependencies, zero new network egress.
+
 ## 2.2.0 — 2026-12-10
 
 Frame QC learns two post-production contracts. `safe_area`:
