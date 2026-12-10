@@ -50,6 +50,8 @@ from .character import make_action_signature, signature_to_text
 from .cinematic import GENRE_PACKS, _BEAUTY_GENRES, build_cinematic_prompt, lint_prompt
 from .core import detect_genre, make_storyboard, state_to_text, to_markdown
 from .fixprompt import _strip_filler
+from .realism import (REALISM_THRESHOLD, realism_block, realism_repairs,
+                      realism_score)
 from .shotcard import build_shot_card, shot_card_to_text
 
 MODELS = ("generic", "seedance", "kling", "veo", "sora")
@@ -510,6 +512,9 @@ def _shot_prompt(idea: str, genre: str, aspect: str, shot: dict,
             f"Start state: continuous from {shot['start_snapshot_id']}. "
             f"End state: holds on the final frame. "
             f"Cut point: cut at {shot['cut_point']['progress_pct']}% of the movement.")
+        # Realism discipline sits early too: the char trim drops
+        # trailing lines, and fake-tell prevention must survive it.
+        lines.append(realism_block(idea, style, compact=True))
         from .narrative import narrative_prompt_line as _nline
         if _nline(shot):
             lines.append(_nline(shot))
@@ -595,6 +600,7 @@ def _shot_prompt(idea: str, genre: str, aspect: str, shot: dict,
                      else _CLOSEUP_BLOCK_LIVE)
     if model != "kling":
         lines.append(_vividness_block(style, signature=signature))
+        lines.append(realism_block(idea, style))
     if model == "seedance":
         lines.append(
             "Reference roles: @Image 1 = subject identity and outfit "
@@ -636,7 +642,9 @@ def _negative_text(genre: str) -> str:
     mirroring the guardrails inside the positive prompt."""
     parts = ["no readable text", "no logos", "no watermark",
              "no text artifacts", "no extra fingers", "no deformed hands",
-             "no face changing between shots", "no flicker"]
+             "no face changing between shots", "no flicker",
+             "no split screen", "no panels", "no duplicated figures",
+             "no painted-on colour patch", "no instant transformation"]
     if genre in _BEAUTY_GENRES:
         parts += ["no acne", "no pimples", "no blemishes",
                   "no enlarged pores", "no rough skin texture",
@@ -849,6 +857,30 @@ def _qc_checklist(board: dict, genre: str, shot_reports: list[dict]) -> str:
         "9. skin check on close-ups (beauty genres): acne/blemish/rough "
         "grain = reshoot that shot",
         "",
+        "## Gate R — realism acceptance (fake-tell screen, every shot)",
+        "",
+        "Watch the take the way someone who knows the real activity "
+        "would. Any hit regenerates that segment:",
+        "",
+        "1. prop contact: every action prop visibly touches its "
+        "surface — a real contact frame exists, the state changes "
+        "after contact, hands do not fidget with the tool",
+        "2. gradual build: the result accumulates over repetitions; "
+        "nothing appears complete in a single touch",
+        "3. material edges: colour and finish feather out; no hard "
+        "patch edge, skin sheen and highlight continue across the "
+        "worked area",
+        "4. process logic: preparation, tool loading, a check-and-"
+        "adjust pause, both sides matched where the task is "
+        "two-sided",
+        "5. set and light: the set is lived-in, not catalogue-"
+        "perfect; no light source beyond the shot's light list",
+        "6. frame integrity: one single continuous frame — no split "
+        "panels, no duplicated figures; the two sides of the "
+        "subject are not mirror-identical",
+        "7. motion weight: contact compresses the surface briefly, "
+        "hair and cloth lag, actions settle with breath",
+        "",
         "## Gate N — narrative acceptance (N1-N5, checked at build time)",
         "",
         "The finished film must retell as the story sentence in the "
@@ -997,6 +1029,17 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
             rounds += extra
             vivid = vividness_score(text, style)
             v_rounds += 1
+        # Realism repair (v2.4): below threshold, append the missing
+        # process-mechanics sentences and re-lint (max 2 rounds).
+        real = realism_score(text, idea)
+        r_rounds = 0
+        while real["score"] < REALISM_THRESHOLD and r_rounds < 2:
+            for sentence in realism_repairs(real["misses"]):
+                text += "\n" + sentence
+            text, report, extra = _lint_fix_loop(text)
+            rounds += extra
+            real = realism_score(text, idea)
+            r_rounds += 1
         if model == "kling":
             # 2500-char ceiling: trim to a target with headroom, then
             # spend the headroom on lint/vividness repair sentences
@@ -1016,6 +1059,15 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
                         if sentence and len(text) + 1 + len(sentence) <= limit:
                             text += "\n" + sentence
                             grew = True
+                    # Realism spends headroom before vividness: the
+                    # compact vividness block is already in the text,
+                    # while process mechanics are what the trim ate.
+                    real = realism_score(text, idea)
+                    for sentence in realism_repairs(real["misses"],
+                                                    compact=True):
+                        if len(text) + 1 + len(sentence) <= limit:
+                            text += "\n" + sentence
+                            grew = True
                     vivid = vividness_score(text, style)
                     checks = (_VIVIDNESS_CHECKS_ANIME if style == "anime"
                               else _VIVIDNESS_CHECKS_LIVE)
@@ -1028,6 +1080,7 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
                         break
             report = lint_prompt(text)
             vivid = vividness_score(text, style)
+            real = realism_score(text, idea)
         aes = aesthetic_score(text)
         compiled_prompts.append(text)
         files[f"shots/shot-{shot['index']:02d}.txt"] = text + "\n"
@@ -1040,6 +1093,7 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
             "closeup": shot["index"] == closeup_idx,
             "lint": report, "repair_rounds": rounds, "aesthetic": aes,
             "vividness": vivid, "vividness_rounds": v_rounds,
+            "realism": real, "realism_rounds": r_rounds,
         })
         if model != "generic":
             from .dialects import format_warnings, validate_prompt_text
@@ -1128,7 +1182,12 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
              "vividness_score": r["vividness"]["score"],
              "vividness_max": r["vividness"]["max"],
              "vividness_misses": r["vividness"]["misses"],
-             "vividness_rounds": r["vividness_rounds"]}
+             "vividness_rounds": r["vividness_rounds"],
+             "realism_score": r["realism"]["score"],
+             "realism_max": r["realism"]["max"],
+             "realism_misses": r["realism"]["misses"],
+             "realism_pack": r["realism"]["pack"],
+             "realism_rounds": r["realism_rounds"]}
             for r in shot_reports],
         "dialect_warnings": dialect_warnings,
         "capability_card": capability,
@@ -1180,6 +1239,10 @@ def build_auto_package(idea: str, model: str = "generic", seconds: int = 30,
             for r in shot_reports),
         "Vividness: " + ", ".join(
             f"shot {r['shot']} {r['vividness']['score']}/100"
+            for r in shot_reports),
+        "Realism: " + ", ".join(
+            f"shot {r['shot']} {r['realism']['score']}/100"
+            f" ({r['realism']['pack']})"
             for r in shot_reports),
     ]
     short = [r for r in shot_reports if r["lint"]["score"] < r["lint"]["max"]]
@@ -1258,6 +1321,11 @@ def _learn_md(manifest: dict) -> str:
                 f"shot {r['shot']}: vividness {r['vividness_score']}/100 "
                 f"below {VIVIDNESS_THRESHOLD} "
                 f"(missing: {', '.join(r['vividness_misses']) or 'none'})")
+        if r["realism_score"] < REALISM_THRESHOLD:
+            findings.append(
+                f"shot {r['shot']}: realism {r['realism_score']}/100 "
+                f"below {REALISM_THRESHOLD} "
+                f"(missing: {', '.join(r['realism_misses']) or 'none'})")
         if r["aesthetic_misses"]:
             findings.append(
                 f"shot {r['shot']}: Tier-0 aesthetic misses "
@@ -1278,6 +1346,13 @@ def _learn_md(manifest: dict) -> str:
             "A shot stayed stiff: add one concrete secondary-motion "
             "detail tied to the scene (wind, water, fabric) instead of "
             "generic life-sign wording.")
+    if any(r["realism_score"] < REALISM_THRESHOLD
+           for r in manifest["shot_reports"]):
+        suggestions.append(
+            "A shot still reads fake on process: name the real "
+            "activity's preparation, tool loading and check-and-"
+            "adjust steps concretely (mirror, tasting, test pass) "
+            "instead of describing only the finished result.")
     if manifest["dialect_warnings"]:
         suggestions.append(
             f"{len(manifest['dialect_warnings'])} dialect warning(s) for "

@@ -123,6 +123,15 @@ def main(argv: list[str] | None = None) -> int:
     lp.add_argument("--has-refs", action=argparse.BooleanOptionalAction, default=None,
                     help="whether reference images are attached (default: unverifiable)")
 
+    rl = sub.add_parser("realism", help="realism layer (v2.4): detect the real-world process pack for an idea (makeup/cooking/drinks/crafts/instrument/sports/gardening/painting), print its process staging block, and optionally score a prompt file for fake tells (prop contact, gradual build, check-and-adjust, material edges, set perfection, light discipline, split panels); exit 1 when the score is below threshold")
+    rl.add_argument("idea", help="the one-line idea the process is detected from")
+    rl.add_argument("--prompt", default=None,
+                    help="optional prompt text file to score for fake tells")
+    rl.add_argument("--style", choices=["live", "anime"], default="live",
+                    help="visual style for the staging block (default live)")
+    rl.add_argument("--compact", action="store_true",
+                    help="print the compact block used for char-limited dialects")
+
     rt = sub.add_parser("route", help="goal-first genre routing over the six Muse schools: 起号练手/带货/分成/接单/连载 -> ranked schools + genres with budget bands and red lines")
     rt.add_argument("goal", help="creator goal: 起号练手, 带货, 分成, 接单 or 连载 (aliases accepted)")
     rt.add_argument("--monetization", default=None, help="money path filter that re-ranks routes (e.g. 分成, 带货, 会员订阅)")
@@ -460,9 +469,68 @@ def main(argv: list[str] | None = None) -> int:
     moli.add_argument("spec", help="motion spec JSON file (or a storyboard JSON: every shot's motion_design is linted)")
     moli.add_argument("--format", choices=["text", "json"], default="text")
 
+    rp = sub.add_parser("replicate", help="measure a reference video (probe, scene cuts, motion minima, BPM strong-beat peaks) and build a replication prompt pack: dual-track routing (micro-physiology close-up vs strong-verb segmented), 10%%-grid coordinates, required sound layer, ASCII filename lint, stitch commands")
+    rp.add_argument("video", nargs="?", help="reference video path (not needed with --measurements)")
+    rp.add_argument("--measurements", default=None, metavar="JSON", help="measurements JSON from an external measurer (e.g. the Forge replication station) instead of measuring the video here")
+    rp.add_argument("--idea", default="", help="what the reference shows, in one line (feeds the five-stage prompt)")
+    rp.add_argument("--subject", default="", help="subject/character lock text reused verbatim across segments")
+    rp.add_argument("--genre", default="healing", help="genre pack for the five-stage prompt (default: healing)")
+    rp.add_argument("--sound", default=None, help="explicit sound layer text; required when the reference has no measurable audio (a pack without a sound layer is an error)")
+    rp.add_argument("--coordinates", default=None, metavar="JSON", help="filled 10%%-grid coordinate sheet JSON (head/eyes/anchor percentages, viewer perspective)")
+    rp.add_argument("--scale", choices=["auto", "close", "full"], default="auto", help="shot scale for track routing: close = micro-physiology, full = strong-verb, auto = decide from duration/cuts")
+    rp.add_argument("--model-target", choices=MODEL_TARGETS, default="none", help="validate segment prompts against a video model's documented limits (dialect layer)")
+    rp.add_argument("--out", default=None, metavar="DIR", help="write replication_pack.json + replication_pack.md into DIR (filenames ASCII-linted)")
+    rp.add_argument("--format", choices=["md", "json"], default="md", help="stdout format when --out is not given")
+
     sub.add_parser("mcp", help="run the MCP server on stdio")
 
     args = p.parse_args(argv)
+    if args.cmd == "replicate":
+        from .replicate import (ascii_lint, build_pack, measure_video,
+                                render_markdown)
+        try:
+            if args.measurements:
+                measurements = json.loads(
+                    Path(args.measurements).read_text(encoding="utf-8"))
+            elif args.video:
+                measurements = measure_video(args.video)
+            else:
+                print("promptforge: replicate needs a video path or "
+                      "--measurements", file=sys.stderr)
+                return 2
+            coordinates = None
+            if args.coordinates:
+                coordinates = json.loads(
+                    Path(args.coordinates).read_text(encoding="utf-8"))
+            pack = build_pack(
+                measurements, idea=args.idea, subject=args.subject,
+                genre=args.genre, sound_layer=args.sound,
+                coordinates=coordinates, scale=args.scale,
+                model_target=args.model_target)
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            print(f"promptforge: replicate failed: {exc}",
+                  file=sys.stderr)
+            return 2
+        if args.out:
+            out_dir = Path(args.out)
+            out_dir.mkdir(parents=True, exist_ok=True)
+            names = ascii_lint(["replication_pack.json",
+                                "replication_pack.md"])
+            (out_dir / names["names"][0]).write_text(
+                json.dumps(pack, ensure_ascii=False, indent=2) + "\n",
+                encoding="utf-8")
+            (out_dir / names["names"][1]).write_text(
+                render_markdown(pack), encoding="utf-8")
+            print(f"wrote {out_dir / names['names'][0]} and "
+                  f"{out_dir / names['names'][1]} "
+                  f"(track {pack['routing']['track']}, "
+                  f"{len(pack['segments'])} segment(s))")
+            return 0
+        if args.format == "json":
+            print(json.dumps(pack, ensure_ascii=False, indent=2))
+        else:
+            print(render_markdown(pack))
+        return 0
     if args.cmd == "continue":
         from .core import continuation_suggestions, make_continuation
         try:
@@ -730,6 +798,32 @@ def main(argv: list[str] | None = None) -> int:
             print(f"      span: {w['span']!r} in: {w['context']}")
             print(f"      fix: {w['fix']}")
         return 0 if r["score"] >= 13 else 1
+    if args.cmd == "realism":
+        from .realism import (REALISM_THRESHOLD, process_chain,
+                              realism_block, realism_repairs, realism_score)
+        chain = process_chain(args.idea)
+        print(f"process pack: {chain['pack']}")
+        print()
+        print(realism_block(args.idea, args.style, compact=args.compact))
+        if args.prompt:
+            text = Path(args.prompt).read_text(encoding="utf-8")
+            r = realism_score(text, args.idea)
+            print()
+            print(f"realism score: {r['score']}/{r['max']} "
+                  f"(base {r['base_score']}, penalty {r['penalty']})")
+            for name in r["hits"]:
+                print(f"  [x] {name}")
+            for name in r["misses"]:
+                print(f"  [ ] {name}")
+            for name in r["inapplicable"]:
+                print(f"  [-] {name} (not applicable)")
+            fixes = realism_repairs(r["misses"])
+            if fixes:
+                print("repairs:")
+                for sentence in fixes:
+                    print(f"  + {sentence}")
+            return 0 if r["score"] >= REALISM_THRESHOLD else 1
+        return 0
     if args.cmd == "route":
         from .schools import route_genre, route_to_markdown
         result = route_genre(args.goal, monetization=args.monetization)

@@ -310,6 +310,11 @@ def _run_case(case: dict) -> list[str]:
                 if r["vividness_score"] < expect["vividness_min_all"]:
                     failures.append(
                         f"auto shot {r['shot']} vividness {r['vividness_score']} < expected min {expect['vividness_min_all']}")
+        if "realism_min_all" in expect:
+            for r in manifest["shot_reports"]:
+                if r["realism_score"] < expect["realism_min_all"]:
+                    failures.append(
+                        f"auto shot {r['shot']} realism {r['realism_score']} < expected min {expect['realism_min_all']}")
         if "closeup_shot" in expect and manifest["closeup_shot"] != expect["closeup_shot"]:
             failures.append(f"auto closeup shot {manifest['closeup_shot']} != expected {expect['closeup_shot']}")
         if "files_min" in expect and len(result["files"]) < expect["files_min"]:
@@ -501,6 +506,29 @@ def _run_case(case: dict) -> list[str]:
                     bad = lint_motion(spec)
                     if bad:
                         failures.append(f"shot {shot.get('index')} spec not lint-clean: {[f['rule'] for f in bad]}")
+
+    elif kind == "realism":
+        from .realism import process_chain, realism_block, realism_score
+
+        idea = case.get("idea", "")
+        chain = process_chain(idea)
+        if "pack" in expect and chain["pack"] != expect["pack"]:
+            failures.append(f"realism pack {chain['pack']!r} != expected {expect['pack']!r}")
+        block = realism_block(idea, case.get("style", "live"),
+                              compact=bool(case.get("compact")))
+        _check_text(failures, block, expect)
+        if case.get("prompt") is not None:
+            report = realism_score(case["prompt"], idea)
+            if "score_min" in expect and report["score"] < expect["score_min"]:
+                failures.append(f"realism score {report['score']} < expected min {expect['score_min']}")
+            if "score_max" in expect and report["score"] > expect["score_max"]:
+                failures.append(f"realism score {report['score']} > expected max {expect['score_max']}")
+            for name in expect.get("misses_contains", []):
+                if name not in report["misses"]:
+                    failures.append(f"realism misses {report['misses']} missing {name!r}")
+            for name in expect.get("hits_contains", []):
+                if name not in report["hits"]:
+                    failures.append(f"realism hits {report['hits']} missing {name!r}")
 
     else:
         failures.append(f"unknown case kind {kind!r}")

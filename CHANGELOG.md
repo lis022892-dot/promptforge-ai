@@ -1,5 +1,60 @@
 # Changelog
 
+## 2.4.0 — 2026-12-11
+
+The realism release. Generated clips read as fake when the action
+has no real-world process behind it — a powder puff that never
+touches the cheek, blush appearing as a saturated patch, a set
+arranged like a catalogue. Viewers who know how the real activity
+works spot the missing mechanics instantly. This release encodes
+real process mechanics into the prompt grammar and screens every
+prompt for fake tells before generation.
+
+- **Realism layer** (`realism.py`, new): eight process packs
+  (makeup, cooking, drinks, crafts, instruments, sports,
+  gardening, painting) carry the real activity's preparation,
+  tool loading, contact pattern, gradual build, check-and-adjust
+  loop and material behaviour as prompt-ready staging sentences,
+  with a generic fallback chain. The makeup pack encodes the
+  mechanics a makeup-literate viewer checks: hair tucked back,
+  mirror in the free hand, excess tapped off the puff, quick
+  light pats that build colour gradually, both cheeks matched,
+  blush living under the skin like blood colour — and pressed
+  powder is matte, so no powder cloud ever escapes a puff press.
+- **`realism_score`**: a 0–100 fake-tell screen (prop contact,
+  gradual build, check loop, material edges, symmetry, lived-in
+  set, light discipline, motion weight) with hard penalties for
+  split-screen wording, catalogue-perfect sets, instant
+  transformations, painted-on patches and powder-cloud physics.
+  Negated guardrails ("no split screen") are not penalised;
+  inapplicable signals are named, never silently passed.
+- **Auto pipeline**: every shot prompt now carries the real
+  process staging block (compact form for Kling's character
+  ceiling, placed early so the trim cannot eat it), a realism
+  repair loop runs beside the vividness loop (threshold 80, max
+  2 rounds), and the manifest/LEARN report records realism
+  scores, packs and misses per shot. Negative prompts gain
+  split-screen/panel/duplicated-figure/patch/instant-transform
+  elements.
+- **Gate R** joins the QC checklist: seven fake-tell acceptance
+  items checked on dense frames (contact frames exist, result
+  builds over repetitions, edges feather, process logic holds,
+  set lived-in, single frame, motion weight). Frame QC gains
+  `process_contact` and `fake_tells` checks; both regenerate
+  the segment on failure.
+- **Replication station** (`replicate` command): measure a
+  reference clip (ffprobe, contact sheet, 10% grid coordinates,
+  beat map, first-frame audit), emit dual-track prompt packs
+  (micro-physiology / strong-verb) and white-model two-stage
+  packs, with segment-tail merging and stitch QC.
+- New CLI command `promptforge realism <idea> [--prompt file]`
+  and MCP tool `realism_check` (30 tools). Eval suite grows
+  119 → 123 cases (four realism cases).
+
+Zero new dependencies, zero new network egress. All process
+content is original; the fake-tell taxonomy comes from our own
+production case cards.
+
 ## 2.3.0 — 2026-12-10
 
 Director-layer rules from the okapi 18-repo study round

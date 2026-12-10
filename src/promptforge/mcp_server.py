@@ -117,6 +117,20 @@ TOOLS = [
         },
     },
     {
+        "name": "realism_check",
+        "description": "Realism layer (v2.4): detect the real-world process pack for an idea (makeup/cooking/drinks/crafts/instrument/sports/gardening/painting), return its process staging block (preparation, tool loading, contact pattern, gradual build, check-and-adjust, material behaviour), and optionally score a prompt for fake tells — prop contact, gradual build, check loop, material edges, set perfection, light discipline, split panels — with repair sentences.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "idea": {"type": "string"},
+                "prompt": {"type": "string", "description": "Optional prompt text to score for fake tells"},
+                "style": {"type": "string", "default": "live", "enum": ["live", "anime"]},
+                "compact": {"type": "boolean", "default": False},
+            },
+            "required": ["idea"],
+        },
+    },
+    {
         "name": "check_skill",
         "description": "Validate an Agent Skill folder, scan for secrets / risky patterns, return a 0-100 safety score. Read-only.",
         "inputSchema": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]},
@@ -485,6 +499,19 @@ def handle(req: dict) -> dict | None:
                 budget_total_usd=float(args.get("budget_total_usd", 15.0)))
             text = (ugc_matrix_to_markdown(matrix) + "\n\n```json\n"
                     + json.dumps(matrix, ensure_ascii=False, indent=2) + "\n```")
+        elif name == "realism_check":
+            from .realism import (process_chain, realism_block,
+                                  realism_repairs, realism_score)
+            chain = process_chain(args["idea"])
+            out = {"pack": chain["pack"],
+                   "block": realism_block(args["idea"],
+                                          args.get("style", "live"),
+                                          compact=bool(args.get("compact")))}
+            if args.get("prompt"):
+                report = realism_score(args["prompt"], args["idea"])
+                report["repairs"] = realism_repairs(report["misses"])
+                out["score"] = report
+            text = json.dumps(out, ensure_ascii=False, indent=2)
         elif name == "check_skill":
             text = json.dumps(check_skill(args["path"]), ensure_ascii=False, indent=2)
         elif name == "preview_storyboard":

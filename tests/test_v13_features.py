@@ -124,7 +124,8 @@ def test_qc_evaluate_scores_and_lists_reshoots():
     board = make_storyboard("a cat chef", 20, 2, "short")
     all_pass = {"shots": {str(n): {"first_frame": "pass", "last_frame": "pass",
                                    "identity": "pass", "guardrails": "pass",
-                                   "voiceover": "pass", "continuity": "pass"}
+                                   "voiceover": "pass", "continuity": "pass",
+                                   "process_contact": "pass", "fake_tells": "pass"}
                           for n in (1, 2)}}
     report = evaluate_qc(board, all_pass)
     assert report["summary"]["verdict"] == "ready"
@@ -141,7 +142,8 @@ def test_qc_four_level_verdicts_and_notes():
     board = make_storyboard("a cat chef", 20, 2, "short")
     full = {"shots": {str(n): {"first_frame": "pass", "last_frame": "pass",
                                "identity": "pass", "guardrails": "pass",
-                               "voiceover": "pass", "continuity": "pass"}
+                               "voiceover": "pass", "continuity": "pass",
+                                   "process_contact": "pass", "fake_tells": "pass"}
                       for n in (1, 2)}}
     # A guardrails-only failure is fixable in post, not a reshoot.
     full["shots"]["1"]["guardrails"] = {"verdict": "fail",

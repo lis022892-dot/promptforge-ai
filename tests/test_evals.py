@@ -26,7 +26,8 @@ def test_shipped_suite_covers_every_kind():
     kinds = {c["kind"] for c in load_cases(CASES_FILE)}
     assert kinds == {"lint", "cinematic", "storyboard", "fix", "dialect", "batch",
                      "qc", "subtitles", "shotcard", "auto", "narrative",
-                     "dryrun", "case_ref", "motion", "motion_design"}
+                     "dryrun", "case_ref", "motion", "motion_design",
+                     "realism"}
 
 
 def test_runner_catches_a_wrong_assertion():

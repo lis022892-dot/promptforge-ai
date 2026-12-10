@@ -518,7 +518,9 @@
             },
             "identity": "pass",
             "last_frame": "pass",
-            "voiceover": "pass"
+            "voiceover": "pass",
+            "process_contact": "pass",
+            "fake_tells": "pass"
           },
           "2": {
             "continuity": "pass",
@@ -526,7 +528,9 @@
             "guardrails": "pass",
             "identity": "pass",
             "last_frame": "pass",
-            "voiceover": "pass"
+            "voiceover": "pass",
+            "process_contact": "pass",
+            "fake_tells": "pass"
           }
         }
       },
@@ -1760,6 +1764,64 @@
         "shot_seconds": 5.0,
         "transition": "the button becomes the progress bar"
       }
+    },
+    {
+      "expect": {
+        "contains": [
+          "mirror",
+          "knock off the excess",
+          "quick light pats",
+          "no powder cloud",
+          "under the skin"
+        ],
+        "pack": "makeup"
+      },
+      "id": "realism-makeup-pack-mechanics",
+      "idea": "a makeup transformation with a powder puff and blush",
+      "kind": "realism"
+    },
+    {
+      "expect": {
+        "misses_contains": [
+          "split-screen wording",
+          "catalogue-perfect set",
+          "instant transformation",
+          "powder cloud from a matte puff"
+        ],
+        "score_max": 40
+      },
+      "id": "realism-fake-makeup-prompt-flagged",
+      "idea": "makeup transformation",
+      "kind": "realism",
+      "prompt": "A beautiful woman sits at a perfectly arranged vanity display. She presses a powder puff to her cheek and instantly becomes fully made up, a saturated pink patch on each cheek, a small cloud of powder rising. Split screen panels show her face from three angles."
+    },
+    {
+      "expect": {
+        "hits_contains": [
+          "prop contact stated",
+          "gradual build",
+          "check-and-adjust loop",
+          "material behaviour"
+        ],
+        "score_min": 80
+      },
+      "id": "realism-real-makeup-prompt-passes",
+      "idea": "makeup transformation",
+      "kind": "realism",
+      "prompt": "She tucks her hair behind her ear and holds a small round mirror up. The puff is tapped twice into the compact, excess knocked off on the edge. Quick light pats along the cheekbone: the first pass is barely visible, colour builds gradually and feathers out with no visible edge, sheen continues across the blush like blood colour under the skin. She checks the mirror, compares both sides and matches the other cheek. The vanity is slightly untidy, a scuffed compact case in frame. Light list is exhaustive: one soft key only. Contact briefly compresses the cheek; she settles with an exhale."
+    },
+    {
+      "expect": {
+        "contains": [
+          "Real process staging",
+          "mirror",
+          "Gate R"
+        ],
+        "realism_min_all": 80
+      },
+      "id": "realism-auto-makeup-package",
+      "idea": "a makeup transformation at a vanity, powder puff and blush",
+      "kind": "auto"
     }
   ],
   "description": "PromptForge regression evals. Run: promptforge eval (or promptforge eval --file evals/cases.json). Each case asserts score ranges, required phrases or warning triggers against the real generators; CI runs the suite on every push.",

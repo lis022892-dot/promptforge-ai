@@ -30,7 +30,8 @@ from __future__ import annotations
 from .core import state_to_text, validate_snapshot_chain, validate_state_chain
 
 CHECK_KINDS = ("first_frame", "last_frame", "identity", "continuity",
-               "guardrails", "voiceover", "safe_area", "upscale_plan")
+               "guardrails", "voiceover", "safe_area", "upscale_plan",
+               "process_contact", "fake_tells")
 
 # Four-level review verdict (v1.3; structure after the review
 # contract in masonmosen/muse-video-prompt-skill's integration notes,
@@ -44,7 +45,12 @@ CHECK_KINDS = ("first_frame", "last_frame", "identity", "continuity",
 # an upscale pass before interpolation (v2.2, Karloeb0 15-repo round:
 # milk-wave safe-area lesson + Real-ESRGAN station).
 POST_FIXABLE = ("guardrails", "voiceover", "safe_area", "upscale_plan")
-REGENERATE_CHECKS = ("first_frame", "last_frame", "identity", "continuity")
+# process_contact / fake_tells (v2.4 realism layer): a prop that
+# never touches its surface, a result that appears in one touch, a
+# hard colour-patch edge or a split-panel opening cannot be graded
+# away — the segment regenerates with the process staging fixed.
+REGENERATE_CHECKS = ("first_frame", "last_frame", "identity", "continuity",
+                     "process_contact", "fake_tells")
 
 # What frame inspection can never verify. Printed on every QC run so
 # "no problems found" is never claimed for things nobody checked —
@@ -194,6 +200,34 @@ def build_qc_checklist(board: dict) -> dict:
                                 "extension), not by regenerating blindly."),
                 "expect": safe_zone,
             })
+        checks.append({
+            "shot": n, "check": "process_contact",
+            "snapshot_id": None,
+            "instruction": ("Real-process contact: extract dense frames "
+                            "(>=4 fps) across the action. Every action prop "
+                            "must visibly touch its surface — a real contact "
+                            "frame exists, the surface state changes after "
+                            "contact, and the result builds over repetitions "
+                            "instead of appearing complete in one touch. "
+                            "Hands must not fidget with the tool; two-sided "
+                            "tasks are completed on both sides."),
+            "expect": "contact frames + gradual state change",
+        })
+        checks.append({
+            "shot": n, "check": "fake_tells",
+            "snapshot_id": None,
+            "instruction": ("Fake-tell screen: colour/finish edges feather "
+                            "out with no hard patch border and sheen "
+                            "continues across the worked area; the set is "
+                            "lived-in, not catalogue-perfect; no light "
+                            "source beyond the shot's light list; opening "
+                            "frame is one single continuous frame (no split "
+                            "panels or duplicated figures); the subject's "
+                            "two sides are not mirror-identical; contact "
+                            "compresses the surface briefly and motion "
+                            "settles with breath."),
+            "expect": "no hard edges / no extra lights / single frame",
+        })
         upscale = _upscale_expectation(board, s)
         if upscale:
             checks.append({
