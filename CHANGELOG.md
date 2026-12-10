@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.1 — 2026-12-11
+
+- Realism penalty guard: the fake-tell screen's negation window
+  now recognises "nothing" and "not" alongside "no"/"never"/
+  "without", so the layer's own guardrail wording ("nothing is
+  catalogue-perfect") is no longer penalised as a fake tell.
+  Auto makeup packages now score realism 100 instead of 85.
+
 ## 2.4.0 — 2026-12-11
 
 The realism release. Generated clips read as fake when the action

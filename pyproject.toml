@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "promptforge-video"
-version = "2.4.0"
+version = "2.4.1"
 description = "Local-first AI video storyboard generator with optional multi-provider LLM enhancement (Grok, OpenAI, Claude, Gemini, DeepSeek, OpenRouter, custom OpenAI-compatible endpoints), batch project-file mode, self-contained HTML storyboard previews, a cinematic prompt builder with lint + auto-fix, character consistency sheets, Agent Skill safety checker with scoring + SARIF, and an MCP server. No API key required."
 readme = "README.md"
 requires-python = ">=3.10"
