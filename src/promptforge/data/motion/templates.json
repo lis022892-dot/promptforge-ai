@@ -7,7 +7,7 @@
   "product-ui": "Product and interface showcases: screens, features and before/after states.",
   "steps-proof": "Step lists and proof beats: process, evidence and checklists the viewer can copy."
  },
- "note": "Original PromptForge motion template catalog. The catalog-and-match structure (pick shots from a catalog, keep one look across the film) follows the catalog-matching method studied from Yihui's Motion Skill write-up (2026-12-09); every template, keyword set and motion spec below is written from scratch for PromptForge's own genres and beats.",
+ "note": "Original PromptForge motion template catalog. The catalog-and-match structure (pick shots from a catalog, keep one look across the film) follows the catalog-matching method studied from Yihui's Motion Skill write-up (2026-12-09); every template, keyword set and motion spec below is written from scratch for PromptForge's own genres and beats. v2.5 adds product-reveal-beats, exploded-teardown, concept-mapping-diagram and match-morph-transition (technique values after annnguyentt/anatomy-reveal-skill, wheresryan22/anatomy and motiondivision/motion, all MIT; wording original).",
  "templates": [
   {
    "aspect": [
@@ -1192,6 +1192,200 @@
     "options"
    ],
    "title": "Reply Question CTA"
+  },
+  {
+   "id": "product-reveal-beats",
+   "category": "product-ui",
+   "title": "Product Reveal Beats",
+   "description": "The 10-second product reveal: tumble-in, a 0.24s whip into macro, a living detail hold, one function demo, exploded separation, hero settle.",
+   "duration_range": [
+    8,
+    12
+   ],
+   "beats": [
+    "Hook",
+    "Detail",
+    "Payoff"
+   ],
+   "genres": [
+    "product",
+    "tech",
+    "gaming"
+   ],
+   "keywords": [
+    "reveal",
+    "unveil",
+    "hero shot",
+    "macro",
+    "product launch",
+    "发布",
+    "揭示",
+    "特写",
+    "新品"
+   ],
+   "looks": "all",
+   "required_fields": [
+    "product",
+    "signature_detail",
+    "function"
+   ],
+   "motion": {
+    "entrance": "product tumbles in, yaw swings ~180deg, roll settles to 0",
+    "hold": "whip 0.24s to 4-8x macro, hold 0.6-1s with light crawling the detail",
+    "exit": "explode ease-out 0.4s, reassemble into the hero frame"
+   },
+   "aspect": [
+    "9:16",
+    "16:9"
+   ],
+   "fallback": false
+  },
+  {
+   "id": "exploded-teardown",
+   "category": "steps-proof",
+   "title": "Exploded Teardown",
+   "description": "Parts separate along their real teardown axes under one apart 0-1 driver, hold with a slow yaw drift, then reassemble in reverse order.",
+   "duration_range": [
+    4,
+    8
+   ],
+   "beats": [
+    "Detail",
+    "Payoff"
+   ],
+   "genres": [
+    "product",
+    "tech",
+    "education",
+    "knowledge"
+   ],
+   "keywords": [
+    "exploded",
+    "teardown",
+    "inside",
+    "how it works",
+    "分解",
+    "拆解",
+    "内部结构",
+    "爆炸图"
+   ],
+   "looks": [
+    "isometric-section",
+    "isometric-2-5d",
+    "ember-dark",
+    "clean-light"
+   ],
+   "required_fields": [
+    "parts",
+    "teardown_order"
+   ],
+   "motion": {
+    "entrance": "outer shells leave first, core last, ease-out 0.4s",
+    "hold": "exploded hold, 10-15deg yaw drift, no part interpenetrates",
+    "exit": "reassembly reverses the teardown order exactly"
+   },
+   "aspect": [
+    "16:9",
+    "9:16",
+    "1:1"
+   ],
+   "fallback": false
+  },
+  {
+   "id": "concept-mapping-diagram",
+   "category": "data-chart",
+   "title": "Concept Mapping Machine",
+   "description": "An abstract concept drawn as one physical machine whose working is the concept: input, work, output, reset — readings taken from the parts themselves.",
+   "duration_range": [
+    4,
+    8
+   ],
+   "beats": [
+    "Build",
+    "Detail"
+   ],
+   "genres": [
+    "education",
+    "knowledge",
+    "tech",
+    "workplace"
+   ],
+   "keywords": [
+    "how it works",
+    "mechanism",
+    "system",
+    "原理",
+    "机制",
+    "图解",
+    "概念"
+   ],
+   "looks": [
+    "isometric-section",
+    "paper-ink",
+    "clean-light",
+    "grid-bauhaus"
+   ],
+   "required_fields": [
+    "concept",
+    "machine_parts",
+    "readings"
+   ],
+   "motion": {
+    "entrance": "machine assembles station by station along the ground axes",
+    "hold": "one full cycle runs: input, work, output, reset",
+    "exit": "the accent part completes the cycle and the frame rests as a readable thumbnail"
+   },
+   "aspect": [
+    "16:9",
+    "1:1"
+   ],
+   "fallback": false
+  },
+  {
+   "id": "match-morph-transition",
+   "category": "hook-title",
+   "title": "Shared-Element Match Morph",
+   "description": "One watched element carries the cut: a button becomes the progress bar, a tile opens into its interior, a silhouette becomes the logo.",
+   "duration_range": [
+    2,
+    4
+   ],
+   "beats": [
+    "Hook",
+    "Turn"
+   ],
+   "genres": [
+    "product",
+    "tech",
+    "gaming",
+    "education"
+   ],
+   "keywords": [
+    "morph",
+    "becomes",
+    "transform",
+    "transition",
+    "变形",
+    "变成",
+    "转场",
+    "无缝"
+   ],
+   "looks": "all",
+   "required_fields": [
+    "shared_element",
+    "from_state",
+    "to_state"
+   ],
+   "motion": {
+    "entrance": "the shared element is already on screen and watched",
+    "hold": "position and scale interpolate — identity never swaps mid-seam",
+    "exit": "the element lands in its new role and the next shot continues its motion"
+   },
+   "aspect": [
+    "9:16",
+    "16:9"
+   ],
+   "fallback": false
   }
  ],
  "version": 1

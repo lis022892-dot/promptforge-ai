@@ -27,11 +27,257 @@ Everything is local and deterministic: no network, no API key.
 from __future__ import annotations
 
 import json
+import math
+import re
 from pathlib import Path
 
 _MOVES_DIR = Path(__file__).parent / "data" / "moves"
+_CAMERAS_DIR = Path(__file__).parent / "data" / "cameras"
 
 SEAM_LIMIT_DEG = 30
+
+# ---------------------------------------------------------------------------
+# Parametric camera specs (v2.5). The parameter model — vertical fov,
+# filmGauge=35 focal<->fov conversion, orbit (theta) / tilt (phi) /
+# radius separation, dolly (move the camera) vs zoom (change focal
+# length), dampingFactor 0.05 inertia settle — follows three.js
+# PerspectiveCamera + OrbitControls (mrdoob/three.js, MIT; method and
+# parameter semantics studied 2026-12-11, values recomputed for a
+# full-frame 36x24 mm sensor in data/cameras/focal_table.json).
+# ---------------------------------------------------------------------------
+
+_SENSOR_H_MM = 24.0
+_SENSOR_W_MM = 36.0
+DAMPING_FACTOR_DEFAULT = 0.05
+TILT_POLE_WARN_DEG = 80.0
+
+_FOCAL_DATA = json.loads(
+    (_CAMERAS_DIR / "focal_table.json").read_text(encoding="utf-8"))
+FOCAL_BANDS: list[dict] = list(_FOCAL_DATA["bands"])
+
+
+def focal_to_vfov(focal_mm: float, sensor_h_mm: float = _SENSOR_H_MM) -> float:
+    """Vertical field of view (degrees) for a focal length — the
+    three.js ``fov`` convention (vertical, filmGauge family)."""
+    if focal_mm <= 0:
+        raise ValueError(f"focal_mm must be positive, got {focal_mm}")
+    return math.degrees(2 * math.atan((sensor_h_mm / 2) / focal_mm))
+
+
+def focal_to_hfov(focal_mm: float, sensor_w_mm: float = _SENSOR_W_MM) -> float:
+    if focal_mm <= 0:
+        raise ValueError(f"focal_mm must be positive, got {focal_mm}")
+    return math.degrees(2 * math.atan((sensor_w_mm / 2) / focal_mm))
+
+
+def vfov_to_focal(fov_deg: float, sensor_h_mm: float = _SENSOR_H_MM) -> float:
+    if not 0 < fov_deg < 180:
+        raise ValueError(f"fov_deg must be in (0, 180), got {fov_deg}")
+    return (sensor_h_mm / 2) / math.tan(math.radians(fov_deg / 2))
+
+
+def focal_band(focal_mm: float) -> dict:
+    """Nearest standard band (24/35/50/85 mm) with its table values."""
+    band = min(FOCAL_BANDS, key=lambda b: abs(b["focal_mm"] - focal_mm))
+    return dict(band)
+
+
+def build_camera_spec(focal_mm: float = 35, orbit_deg: float = 0.0,
+                      tilt_deg: float = 0.0,
+                      dolly: dict | None = None,
+                      zoom: dict | None = None,
+                      pan: str | None = None,
+                      damping: bool | float = False) -> dict:
+    """Build a parametric camera spec.
+
+    ``dolly`` is {"from_m": x, "to_m": y} (camera physically moves —
+    perspective changes); ``zoom`` is {"from_x": a, "to_x": b}
+    (focal length changes — perspective does not). Declaring both is
+    an error: the two read completely differently on screen.
+    ``orbit_deg`` is the azimuth travel (theta), ``tilt_deg`` the
+    polar tilt from level (phi offset), ``pan`` a target-shift
+    phrase, ``damping`` True for the standard 0.05 inertia settle
+    or a float factor in (0, 1).
+    """
+    if dolly is not None and zoom is not None:
+        raise ValueError(
+            "declare dolly OR zoom, not both — dolly moves the camera "
+            "(perspective deepens), zoom changes focal length "
+            "(perspective stays); mixing them reads as neither")
+    spec: dict = {
+        "focal_mm": focal_mm,
+        "fov_deg": round(focal_to_vfov(focal_mm), 1),
+        "hfov_deg": round(focal_to_hfov(focal_mm), 1),
+        "orbit_deg": float(orbit_deg),
+        "tilt_deg": float(tilt_deg),
+    }
+    if dolly is not None:
+        if float(dolly["from_m"]) == float(dolly["to_m"]):
+            raise ValueError(
+                "dolly from_m == to_m is no move at all — "
+                "omit dolly for a static camera")
+        spec["dolly"] = {"from_m": float(dolly["from_m"]),
+                         "to_m": float(dolly["to_m"])}
+    if zoom is not None:
+        spec["zoom"] = {"from_x": float(zoom["from_x"]),
+                        "to_x": float(zoom["to_x"])}
+    if pan:
+        spec["pan"] = str(pan)
+    if damping:
+        factor = DAMPING_FACTOR_DEFAULT if damping is True else float(damping)
+        if not 0 < factor < 1:
+            raise ValueError(
+                f"damping factor must be in (0, 1), got {factor}")
+        spec["damping"] = factor
+    return spec
+
+
+def camera_spec_text(spec: dict) -> str:
+    """The parameterized lens/camera sentence for prompt text."""
+    focal = spec.get("focal_mm")
+    fov = spec.get("fov_deg")
+    parts = []
+    if focal:
+        parts.append(f"{focal:g}mm lens ({fov:g}° vertical field of view)"
+                     if fov else f"{focal:g}mm lens")
+    dolly = spec.get("dolly")
+    if isinstance(dolly, dict):
+        direction = ("dollies in" if dolly["to_m"] < dolly["from_m"]
+                     else "dollies out")
+        parts.append(
+            f"camera {direction} from {dolly['from_m']:g}m to "
+            f"{dolly['to_m']:g}m — a physical move, perspective deepens "
+            "as it travels (not a zoom)")
+    zoom = spec.get("zoom")
+    if isinstance(zoom, dict):
+        direction = ("zooms in" if zoom["to_x"] > zoom["from_x"]
+                     else "zooms out")
+        parts.append(
+            f"lens {direction} {zoom['from_x']:g}x to {zoom['to_x']:g}x "
+            "— focal length changes, camera position and perspective "
+            "stay put (not a dolly)")
+    orbit = float(spec.get("orbit_deg") or 0)
+    if orbit:
+        parts.append(f"orbits {abs(orbit):g}° around the subject")
+    tilt = float(spec.get("tilt_deg") or 0)
+    if tilt:
+        parts.append(f"tilts {abs(tilt):g}° {'down' if tilt > 0 else 'up'}")
+    if spec.get("pan"):
+        parts.append(f"pans {spec['pan']}")
+    if spec.get("damping"):
+        parts.append(
+            f"movement settles with inertia damping "
+            f"(factor {spec['damping']:g}) — eases to rest, never "
+            "stops dead")
+    if not parts:
+        return "locked camera, no move"
+    return "; ".join(parts)
+
+
+_PUSH_RE = re.compile(
+    r"push[- ]?in|dolly[- ]?in|zoom[- ]?in|pushes in|moves closer|"
+    r"推近|推进|推镜|拉近", re.I)
+_PULL_RE = re.compile(
+    r"pull[- ]?back|dolly[- ]?out|zoom[- ]?out|pulls back|"
+    r"拉远|拉开|退远", re.I)
+
+
+def _cam_warn(rule: str, message: str, fix: str) -> dict:
+    return {"level": "warning", "rule": rule, "message": message,
+            "fix": fix}
+
+
+def lint_camera(spec: dict) -> list[dict]:
+    """Camera-spec lint (warnings only, camera.* family).
+
+    Accepts a camera spec dict (from build_camera_spec) optionally
+    carrying shot context: ``move``/``camera_move`` (move name) or
+    ``text``/``camera_text`` (prompt wording). Rules:
+    push/pull language without a dolly-or-zoom declaration; tilt
+    near the ±90° pole (frame flip risk — the OrbitControls phi
+    clamp lesson); focal/fov mismatch; dolly and zoom both
+    declared. Specs without push language or tilt stay clean."""
+    findings: list[dict] = []
+    if not isinstance(spec, dict):
+        return [_cam_warn("camera.spec", "camera spec is not a dict",
+                          "pass a spec from build_camera_spec()")]
+    cam = spec.get("camera_spec") if isinstance(
+        spec.get("camera_spec"), dict) else spec
+    text = " ".join(str(spec.get(k, "")) for k in
+                    ("move", "camera_move", "text", "camera_text",
+                     "camera_motion"))
+    move_name = ALIASES.get(
+        str(spec.get("move") or spec.get("camera_move") or ""),
+        str(spec.get("move") or spec.get("camera_move") or ""))
+    push_family = move_name in ("slow_push", "crash_push")
+    pull_family = move_name in ("slow_pull", "fast_pull_rise")
+    vertigo = move_name == "dolly_zoom"
+    has_dolly = isinstance(cam.get("dolly"), dict)
+    has_zoom = isinstance(cam.get("zoom"), dict)
+    if has_dolly and has_zoom and not vertigo:
+        findings.append(_cam_warn(
+            "camera.dolly-zoom-both",
+            "spec declares both dolly and zoom — the two read "
+            "completely differently (dolly deepens perspective, "
+            "zoom does not); a shot doing both at once is a "
+            "vertigo move and must be named as one",
+            "keep one: dolly {from_m,to_m} for a physical move, "
+            "zoom {from_x,to_x} for a focal change"))
+    if (push_family or _PUSH_RE.search(text)) and not (has_dolly or has_zoom):
+        findings.append(_cam_warn(
+            "camera.push-undeclared",
+            "push-in language without a dolly/zoom declaration — "
+            "'push in' hides two different shots: dolly (camera "
+            "moves, perspective deepens) vs zoom (focal length "
+            "changes, perspective flat)",
+            "declare dolly {from_m,to_m} or zoom {from_x,to_x} "
+            "in the camera spec"))
+    if (pull_family or _PULL_RE.search(text)) and not (has_dolly or has_zoom):
+        findings.append(_cam_warn(
+            "camera.push-undeclared",
+            "pull-back language without a dolly/zoom declaration — "
+            "declare whether the camera retreats (dolly out) or "
+            "the lens widens (zoom out)",
+            "declare dolly {from_m,to_m} or zoom {from_x,to_x} "
+            "in the camera spec"))
+    tilt = cam.get("tilt_deg")
+    if isinstance(tilt, (int, float)) and not isinstance(tilt, bool) \
+            and abs(tilt) >= TILT_POLE_WARN_DEG:
+        findings.append(_cam_warn(
+            "camera.tilt-pole",
+            f"tilt {tilt:g}° sits near the ±90° pole — at the "
+            "pole the frame's up direction flips and an orbit "
+            "reads as a roll (the polar clamp lesson)",
+            "keep |tilt| under 80°, or name the flip as a "
+            "deliberate roll move"))
+    focal, fov = cam.get("focal_mm"), cam.get("fov_deg")
+    if isinstance(focal, (int, float)) and isinstance(fov, (int, float)) \
+            and focal > 0:
+        expected = focal_to_vfov(focal)
+        if abs(expected - fov) > 1.5:
+            findings.append(_cam_warn(
+                "camera.focal-fov-mismatch",
+                f"{focal:g}mm is {expected:.1f}° vertical FOV on "
+                f"full frame, not {fov:g}° — the spec contradicts "
+                "itself (check vertical vs horizontal FOV)",
+                f"use fov_deg {expected:.1f} for {focal:g}mm, or "
+                f"focal {vfov_to_focal(fov):.0f}mm for {fov:g}°"))
+    return findings
+
+
+def camera_table_text() -> str:
+    """Human-readable focal band table for the CLI."""
+    lines = ["focal bands (full-frame 36x24mm; fov = vertical, "
+             "three.js convention, filmGauge=35):"]
+    for band in FOCAL_BANDS:
+        lines.append(
+            f"  {band['focal_mm']:>3}mm  vfov {band['fov_deg']:>5}°  "
+            f"hfov {band['hfov_deg']:>5}°  {band['feel']}")
+    lines.append(
+        "dolly moves the camera (perspective changes); zoom "
+        "changes focal length (perspective stays) — declare one. "
+        "Damping 0.05 settles movement with inertia.")
+    return "\n".join(lines)
 
 
 def _load() -> dict:

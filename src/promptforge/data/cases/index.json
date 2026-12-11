@@ -87,6 +87,88 @@
         "over-shoulder",
         "state-chain"
       ]
+    },
+    {
+      "id": "product-reveal-beats",
+      "file": "product-reveal-beats.json",
+      "title": "产品揭示节拍（翻滚→甩镜微距→分解→hero）",
+      "genres": [
+        "product",
+        "tech"
+      ],
+      "tags": [
+        "product-reveal",
+        "whip-macro",
+        "exploded",
+        "hero-shot",
+        "beat-template"
+      ]
+    },
+    {
+      "id": "exploded-view-teardown",
+      "file": "exploded-view-teardown.json",
+      "title": "爆炸分解（真实拆解序 + apart 驱动）",
+      "genres": [
+        "product",
+        "tech",
+        "education"
+      ],
+      "tags": [
+        "exploded-view",
+        "teardown",
+        "apart",
+        "cutaway",
+        "parts"
+      ]
+    },
+    {
+      "id": "isometric-section-diagram",
+      "file": "isometric-section-diagram.json",
+      "title": "等距剖面图解（45°/30° 四色调）",
+      "genres": [
+        "tech",
+        "education",
+        "knowledge"
+      ],
+      "tags": [
+        "isometric",
+        "section",
+        "diagram",
+        "cutaway",
+        "explainer"
+      ]
+    },
+    {
+      "id": "concept-mapping-machine",
+      "file": "concept-mapping-machine.json",
+      "title": "概念映射机（把概念做成实物）",
+      "genres": [
+        "education",
+        "knowledge",
+        "tech"
+      ],
+      "tags": [
+        "concept-mapping",
+        "explainer",
+        "mechanism",
+        "metaphor-machine"
+      ]
+    },
+    {
+      "id": "shared-element-match-morph",
+      "file": "shared-element-match-morph.json",
+      "title": "共享元素匹配变形转场",
+      "genres": [
+        "product",
+        "tech",
+        "education"
+      ],
+      "tags": [
+        "match-morph",
+        "shared-element",
+        "transition",
+        "layout-morph"
+      ]
     }
   ]
 }

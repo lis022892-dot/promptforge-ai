@@ -126,6 +126,10 @@ TOOLS = [
                 "prompt": {"type": "string", "description": "Optional prompt text to score for fake tells"},
                 "style": {"type": "string", "default": "live", "enum": ["live", "anime"]},
                 "compact": {"type": "boolean", "default": False},
+                "gravity": {"type": ["string", "number"], "description": "Physics vocabulary (v2.5): earth/moon/space or a gravity scale number; adds the quantified physics sentence (rapier parameter model, method only)"},
+                "restitution": {"type": "number", "description": "Bounce 0-1 (0.1-0.3 wood/flesh, 0.6-0.8 basketball)"},
+                "friction": {"type": "number", "description": "Friction (0.1 ice, 0.5 wood floor, >=1 rubber)"},
+                "damping": {"type": "number", "description": "Linear damping (0 vacuum, 0.5 water drag)"},
             },
             "required": ["idea"],
         },
@@ -445,6 +449,38 @@ TOOLS = [
                 "genre": {"type": "string", "description": "Storyboard genre: returns its default personality"},
                 "spec": {"type": "object", "description": "Motion spec dict to lint against the quantified budgets"},
                 "board": {"type": "object", "description": "Storyboard board to apply a personality to (per-shot motion spec + quantified prompt sentence)"},
+                "spring": {"type": "object", "description": "Spring spec (v2.5): {stiffness,damping,mass} or {duration_ms,bounce} or a spring name — returns analytic settle frames (Motion parameter model, MIT)"},
+                "stagger": {"type": "object", "description": "Stagger spec (v2.5): {each_ms, count, from: start|center|end|grid, delay_children_ms, when, distances} — returns per-item delays"},
+                "fps": {"type": "number", "description": "Frame rate for spring settle estimates (default 24)"},
+            },
+        },
+    },
+    {
+        "name": "camera_spec",
+        "description": "Parametric camera specs (v2.5, three.js parameter model MIT): focal<->vertical-FOV bands (24/35/50/85mm, filmGauge=35), orbit/tilt, dolly (camera moves, perspective changes) vs zoom (focal changes, perspective stays), inertia damping 0.05. Build a spec from focal_mm/orbit_deg/tilt_deg/dolly/zoom/pan/damping, or lint a spec/shot dict (push-undeclared, tilt-pole near ±90°, focal-fov-mismatch). No arguments returns the focal band table. Returns JSON.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "focal_mm": {"type": "number", "description": "Focal length mm (24/35/50/85 standard bands)"},
+                "orbit_deg": {"type": "number", "description": "Orbit (azimuth) travel in degrees"},
+                "tilt_deg": {"type": "number", "description": "Tilt from level in degrees (+ down); |tilt| >= 80 warns (pole flip)"},
+                "dolly": {"type": "object", "description": "{from_m, to_m} camera distances — physical move", "properties": {"from_m": {"type": "number"}, "to_m": {"type": "number"}}},
+                "zoom": {"type": "object", "description": "{from_x, to_x} zoom factors — focal change (declare dolly OR zoom)", "properties": {"from_x": {"type": "number"}, "to_x": {"type": "number"}}},
+                "pan": {"type": "string", "description": "Pan phrase, e.g. 'left to right'"},
+                "damping": {"type": "boolean", "description": "Inertia damping settle (factor 0.05)"},
+                "spec": {"type": "object", "description": "Camera/shot spec dict to lint instead of building"},
+            },
+        },
+    },
+    {
+        "name": "lottie_export",
+        "description": "Export a motion spec to Lottie JSON (v2.5, Lottie format MIT): composition header, null/shape layers, ks keyframes (p/s/r/o) with bezier easing handles, rect/ellipse primitives; springs sampled every 2-3 frames. Pass spec {fps,width,height,duration_frames,layers:[{name,type,shape,keyframes,easing}]} or personality for a demo document; pass lottie (an existing document) to validate it. Returns JSON.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "spec": {"type": "object", "description": "Motion spec to export (see description)"},
+                "personality": {"type": "string", "description": "Demo personality when spec is omitted: playful/premium/corporate/energetic"},
+                "lottie": {"type": "object", "description": "Existing Lottie document to validate instead"},
             },
         },
     },
@@ -500,18 +536,68 @@ def handle(req: dict) -> dict | None:
             text = (ugc_matrix_to_markdown(matrix) + "\n\n```json\n"
                     + json.dumps(matrix, ensure_ascii=False, indent=2) + "\n```")
         elif name == "realism_check":
-            from .realism import (process_chain, realism_block,
-                                  realism_repairs, realism_score)
+            from .realism import (physics_spec, process_chain,
+                                  realism_block, realism_repairs,
+                                  realism_score)
             chain = process_chain(args["idea"])
+            physics = None
+            if args.get("gravity") is not None:
+                physics = physics_spec(
+                    args["gravity"],
+                    float(args.get("restitution", 0.2)),
+                    float(args.get("friction", 0.5)),
+                    float(args.get("damping", 0.1)))
             out = {"pack": chain["pack"],
                    "block": realism_block(args["idea"],
                                           args.get("style", "live"),
-                                          compact=bool(args.get("compact")))}
+                                          compact=bool(args.get("compact")),
+                                          physics=physics)}
+            if physics is not None:
+                out["physics"] = physics
             if args.get("prompt"):
                 report = realism_score(args["prompt"], args["idea"])
                 report["repairs"] = realism_repairs(report["misses"])
                 out["score"] = report
             text = json.dumps(out, ensure_ascii=False, indent=2)
+        elif name == "camera_spec":
+            from .cameramoves import (build_camera_spec,
+                                      camera_spec_text,
+                                      camera_table_text, lint_camera)
+            if isinstance(args.get("spec"), dict):
+                findings = lint_camera(args["spec"])
+                text = json.dumps({"findings": findings,
+                                   "ok": not findings},
+                                  ensure_ascii=False, indent=2)
+            elif args.get("focal_mm") is not None:
+                spec = build_camera_spec(
+                    focal_mm=float(args["focal_mm"]),
+                    orbit_deg=float(args.get("orbit_deg", 0)),
+                    tilt_deg=float(args.get("tilt_deg", 0)),
+                    dolly=args.get("dolly"), zoom=args.get("zoom"),
+                    pan=args.get("pan"),
+                    damping=bool(args.get("damping")))
+                text = json.dumps(
+                    {"spec": spec, "text": camera_spec_text(spec),
+                     "findings": lint_camera(spec)},
+                    ensure_ascii=False, indent=2)
+            else:
+                text = camera_table_text()
+        elif name == "lottie_export":
+            from .lottie import build_lottie, demo_lottie, validate_lottie
+            if isinstance(args.get("lottie"), dict):
+                findings = validate_lottie(args["lottie"])
+                text = json.dumps(
+                    {"findings": findings,
+                     "ok": not [f for f in findings
+                                if f["level"] == "error"]},
+                    ensure_ascii=False, indent=2)
+            elif isinstance(args.get("spec"), dict):
+                text = json.dumps(build_lottie(args["spec"]),
+                                  ensure_ascii=False, indent=2)
+            else:
+                text = json.dumps(
+                    demo_lottie(args.get("personality", "playful")),
+                    ensure_ascii=False, indent=2)
         elif name == "check_skill":
             text = json.dumps(check_skill(args["path"]), ensure_ascii=False, indent=2)
         elif name == "preview_storyboard":
@@ -764,6 +850,23 @@ def handle(req: dict) -> dict | None:
                     "motion_personality")
             if args.get("spec") is not None:
                 payload["findings"] = lint_motion(args["spec"])
+            if args.get("spring") is not None:
+                from .motion import spring_settle_frames
+                fps = float(args.get("fps", 24))
+                payload["spring"] = {
+                    "settle_frames": spring_settle_frames(
+                        args["spring"], fps),
+                    "fps": fps}
+            if args.get("stagger") is not None:
+                from .motion import stagger_spec as _stagger
+                st = args["stagger"]
+                payload["stagger"] = _stagger(
+                    float(st.get("each_ms", 60)),
+                    int(st.get("count", 1)),
+                    str(st.get("from", "start")),
+                    float(st.get("delay_children_ms", 0)),
+                    st.get("when") or "withChildren",
+                    st.get("distances"))
             if args.get("personality"):
                 payload["personality"] = personality(args["personality"])
                 payload["shot_spec"] = shot_motion_spec(

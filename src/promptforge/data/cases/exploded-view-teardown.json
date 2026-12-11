@@ -1,0 +1,54 @@
+{
+  "id": "exploded-view-teardown",
+  "title": "爆炸分解（真实拆解序 + apart 驱动）",
+  "source": "promptforge-research/business-tuna-20 (2026-12-11 verification round)",
+  "license": "MIT-adapted method (attribution in technique text); wording original",
+  "genres": [
+    "product",
+    "tech",
+    "education"
+  ],
+  "tags": [
+    "exploded-view",
+    "teardown",
+    "apart",
+    "cutaway",
+    "parts"
+  ],
+  "technique": {
+    "camera": "locked three-quarter view; slow 10-15deg yaw drift during the exploded hold so layer depth reads",
+    "lighting": "even product light with a soft contact glow under each part; cut faces take the ground tone",
+    "composition": "parts separate along their real assembly axes into a readable stack; the core stays centred, shells travel farthest",
+    "motion": "apart driver 0->1 with ease-out ~0.4s: outer shells and fasteners leave first, core last; reassembly reverses the order exactly (teardown discipline after annnguyentt/anatomy-reveal-skill, MIT)",
+    "guardrails": [
+      "no two parts interpenetrate at any apart value",
+      "every part keeps its silhouette and material at full apart — no morphing, no merging",
+      "parts travel only along assembly axes"
+    ],
+    "negative": [
+      "parts passing through each other",
+      "core leaving before the shell",
+      "diagonal shortcut travel"
+    ],
+    "post": [
+      "sweep the apart range frame by frame in QC for interpenetration",
+      "check the exploded hold from a second angle for hidden overlaps"
+    ]
+  },
+  "evidence": {
+    "verdict": "technique card adopted v2.5 (MIT method, attribution kept)",
+    "metrics": {
+      "apart_range": "0-1",
+      "explode_ease_s": 0.4,
+      "hold_yaw_drift_deg": "10-15"
+    }
+  },
+  "applies_when": "showing how a product is built: earbuds, watches, tools, layered food, machine assemblies",
+  "avoid_when": "products with no separable structure; emotional lifestyle shots where mechanism talk breaks the mood",
+  "aliases": [
+    "爆炸图",
+    "exploded view",
+    "分解图",
+    "拆解"
+  ]
+}

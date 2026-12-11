@@ -39,9 +39,181 @@ shape of the clips viewers call fake.
 """
 from __future__ import annotations
 
+import json
 import re
+from pathlib import Path
 
 REALISM_THRESHOLD = 80
+
+# ---------------------------------------------------------------------------
+# Physics vocabulary (v2.5): gravity scale, restitution and
+# friction bands, damping feel, and the rigid-body three types.
+# Parameter model after pmndrs/react-three-rapier (MIT binding;
+# Rapier engine Apache-2.0) as method only — PromptForge emits
+# specifications, never simulations. Tables live in
+# data/realism/physics.json.
+# ---------------------------------------------------------------------------
+
+_PHYSICS = json.loads(
+    (Path(__file__).parent / "data" / "realism" / "physics.json")
+    .read_text(encoding="utf-8"))
+GRAVITY_SCALE: dict[str, float] = {
+    g["name"]: float(g["scale"]) for g in _PHYSICS["gravity_scale"]}
+RESTITUTION_BANDS: list[dict] = list(_PHYSICS["restitution_bands"])
+FRICTION_BANDS: list[dict] = list(_PHYSICS["friction_bands"])
+DAMPING_FEEL: list[dict] = list(_PHYSICS["damping_feel"])
+BODY_TYPES = ("dynamic", "fixed", "kinematic")
+
+
+def _band_label(bands: list[dict], value: float) -> str:
+    for band in bands:
+        lo, hi = band["range"]
+        if lo <= value <= hi:
+            return band["label"]
+    return bands[-1]["label"] if value > bands[-1]["range"][1] \
+        else bands[0]["label"]
+
+
+def physics_spec(gravity: str | float = "earth",
+                 restitution: float = 0.2,
+                 friction: float = 0.5,
+                 linear_damping: float = 0.1,
+                 angular_damping: float = 0.1) -> dict:
+    """A quantified physics spec for a shot's matter: gravity
+    scale (name or number), restitution/friction with their
+    material bands, and damping with its feel label."""
+    if isinstance(gravity, str):
+        key = gravity.strip().lower()
+        if key not in GRAVITY_SCALE:
+            raise ValueError(
+                f"unknown gravity {gravity!r}; expected one of "
+                f"{sorted(GRAVITY_SCALE)} or a scale number")
+        scale = GRAVITY_SCALE[key]
+        gravity_name = key
+    else:
+        scale = float(gravity)
+        gravity_name = min(GRAVITY_SCALE,
+                           key=lambda k: abs(GRAVITY_SCALE[k] - scale))
+    if not 0 <= restitution <= 1:
+        raise ValueError(
+            f"restitution must be in [0, 1], got {restitution}")
+    if friction < 0:
+        raise ValueError(f"friction must be >= 0, got {friction}")
+    feel = min(DAMPING_FEEL,
+               key=lambda d: abs(d["linear"] - linear_damping))
+    return {
+        "gravity": gravity_name, "gravity_scale": scale,
+        "restitution": float(restitution),
+        "restitution_band": _band_label(RESTITUTION_BANDS, restitution),
+        "friction": float(friction),
+        "friction_band": _band_label(FRICTION_BANDS, friction),
+        "linear_damping": float(linear_damping),
+        "angular_damping": float(angular_damping),
+        "damping_feel": feel["feel"],
+    }
+
+
+def physics_prompt_text(spec: dict) -> str:
+    """The quantified physics sentence carried in prompt text."""
+    return (
+        f"Physics: gravity x{spec['gravity_scale']:g} "
+        f"({spec['gravity']}); restitution "
+        f"{spec['restitution']:g} ({spec['restitution_band']} — "
+        "landings thud and stay, no rubber bounce); friction "
+        f"{spec['friction']:g} ({spec['friction_band']}); "
+        f"damping {spec['linear_damping']:g} — "
+        f"{spec['damping_feel']}; every falling object "
+        "accelerates, lands with weight, and settles through "
+        "its contacts instead of stopping dead.")
+
+
+def body_type_for_state(state: dict, fixed: bool = False) -> str:
+    """Rigid-body type of a prop state: held -> kinematic
+    (driven by the hand), fixed-lock -> fixed, free -> dynamic."""
+    if fixed:
+        return "fixed"
+    holder = str((state or {}).get("holder") or "").strip().lower()
+    if holder and not holder.startswith("none"):
+        return "kinematic"
+    return "dynamic"
+
+
+def annotate_prop_bodies(board: dict) -> dict:
+    """Return a copy of the board with body_type stamped on
+    every prop state (start/end), derived from holder + the
+    fixed lock. The input board is not mutated."""
+    import copy as _copy
+
+    out = _copy.deepcopy(board)
+    fixed = bool((out.get("prop_lock") or {}).get("fixed"))
+    for shot in out.get("shots") or []:
+        if not isinstance(shot, dict):
+            continue
+        for label in ("start_prop_state", "end_prop_state"):
+            state = shot.get(label)
+            if isinstance(state, dict):
+                state["body_type"] = body_type_for_state(state, fixed)
+    return out
+
+
+def lint_prop_physics(board: dict) -> list[dict]:
+    """Prop body-type checks over the state chain (warnings and
+    errors in the physics.* family):
+
+    - a prop declared kinematic whose holder is gone at shot
+      end (released but never turned dynamic) — it would hover;
+    - a fixed prop whose position changes — an error;
+    - a dynamic prop held in a hand with no grip action —
+      it should be kinematic while held.
+    Derived types (annotate_prop_bodies) always pass; declared
+    body_type fields are what get checked."""
+    findings: list[dict] = []
+
+    def add(level, rule, message, fix):
+        findings.append({"level": level, "rule": rule,
+                         "message": message, "fix": fix})
+
+    fixed = bool((board.get("prop_lock") or {}).get("fixed"))
+    shots = board.get("shots", [])
+    for i, s in enumerate(shots):
+        if not isinstance(s, dict):
+            continue
+        start = s.get("start_prop_state") or {}
+        end = s.get("end_prop_state") or {}
+        if not start and not end:
+            continue
+        declared_end = end.get("body_type")
+        derived_end = body_type_for_state(end, fixed)
+        if declared_end == "kinematic" and derived_end == "dynamic":
+            add("warning", "physics.kinematic-hover",
+                f"shot {i + 1}: prop leaves the hand but stays "
+                "kinematic — a released prop must turn dynamic "
+                "and fall/settle under gravity, or it hovers",
+                "on release, switch the prop to dynamic: it "
+                "drops, lands with weight, and settles")
+        if declared_end == "dynamic" and derived_end == "kinematic":
+            add("warning", "physics.dynamic-held",
+                f"shot {i + 1}: prop is dynamic while held — a "
+                "held prop is kinematic (the hand drives it; "
+                "gravity does not fight the grip)",
+                "mark held props kinematic; dynamic begins at "
+                "release")
+        if declared_end is not None and declared_end not in BODY_TYPES:
+            add("warning", "physics.body-type",
+                f"shot {i + 1}: body_type {declared_end!r} is "
+                f"not one of {BODY_TYPES}",
+                "use dynamic, fixed or kinematic")
+        if (fixed or declared_end == "fixed" or start.get("body_type") == "fixed") \
+                and start and end \
+                and start.get("position") != end.get("position"):
+            add("error", "physics.fixed-moved",
+                f"shot {i + 1}: fixed prop changed position "
+                f"({start.get('position')!r} -> "
+                f"{end.get('position')!r}) — a fixed body never "
+                "moves; the camera and eyelines do the moving",
+                "hold the fixed prop's state for the whole "
+                "film, or reclassify it dynamic/kinematic")
+    return findings
 
 # ---------------------------------------------------------------------------
 # Process packs: how the real activity actually goes.
@@ -360,8 +532,11 @@ def process_chain(idea: str) -> dict:
 
 
 def realism_block(idea: str, style: str = "live",
-                  compact: bool = False) -> str:
-    """Prompt block carrying the real-process staging for one shot."""
+                  compact: bool = False,
+                  physics: dict | None = None) -> str:
+    """Prompt block carrying the real-process staging for one shot.
+    With ``physics`` (a physics_spec dict) the quantified physics
+    sentence is appended; without it the block is unchanged."""
     if style == "anime":
         # Anime keeps its own grammar; only the process logic and
         # single-frame integrity carry over.
@@ -376,11 +551,16 @@ def realism_block(idea: str, style: str = "live",
                 + " One single continuous frame throughout, no "
                   "split screen, no panels, no duplicated figures.")
     if compact:
-        return _COMPACT_REALISM
-    chain = process_chain(idea)
-    parts = [chain["prep"], chain["load"], chain["contact"],
-             chain["build"], chain["check"], chain["material"]]
-    return "Real process staging: " + " ".join(parts) + "\n" + _ANTI_FAKE_CLAUSES
+        block = _COMPACT_REALISM
+    else:
+        chain = process_chain(idea)
+        parts = [chain["prep"], chain["load"], chain["contact"],
+                 chain["build"], chain["check"], chain["material"]]
+        block = ("Real process staging: " + " ".join(parts)
+                 + "\n" + _ANTI_FAKE_CLAUSES)
+    if physics:
+        block += "\n" + physics_prompt_text(physics)
+    return block
 
 
 # ---------------------------------------------------------------------------

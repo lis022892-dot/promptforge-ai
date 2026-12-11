@@ -1,0 +1,54 @@
+{
+  "id": "product-reveal-beats",
+  "title": "产品揭示节拍（翻滚→甩镜微距→分解→hero）",
+  "source": "promptforge-research/business-tuna-20 (2026-12-11 verification round)",
+  "license": "MIT-adapted method (attribution in technique text); wording original",
+  "genres": [
+    "product",
+    "tech"
+  ],
+  "tags": [
+    "product-reveal",
+    "whip-macro",
+    "exploded",
+    "hero-shot",
+    "beat-template"
+  ],
+  "technique": {
+    "camera": "channel-key timeline (yaw/pitch/roll/zoom-log/focus/apart): tumble-in with yaw swinging ~180deg and roll settling -30deg to 0, then a ~0.24s whip into a 4-8x macro, pull-out, exploded separation, hero push settling to still (beat values after annnguyentt/anatomy-reveal-skill, MIT)",
+    "lighting": "one raking key light that crawls across the surface during the macro hold so the detail stays alive while the camera holds",
+    "composition": "product fills ~60% of frame width on entry, ~75% at the hero; macro anchors on the signature detail, never the logo alone",
+    "motion": "tumble-in -> breathe -> whip ~0.24s -> macro glide -> hold 0.6-1s with micro-motion -> function demo and reset -> pull-out -> explode ease-out ~0.4s -> exploded hold with 10-15deg yaw drift -> reassemble -> hero; the only fully still moment is the final second",
+    "guardrails": [
+      "the whip lands ON the signature detail, not near it",
+      "the detail hold keeps micro-motion (light crawl, reflection, dust) — a frozen macro reads as a still photo",
+      "retiming keeps the whip segment's length; every other segment scales proportionally"
+    ],
+    "negative": [
+      "frozen macro hold",
+      "whip landing on empty surface",
+      "product morphing during the tumble"
+    ],
+    "post": [
+      "sample the whip landing frame and the hold midpoint in QC: detail sharp, micro-motion visible",
+      "verify exploded parts never interpenetrate across the full apart range"
+    ]
+  },
+  "evidence": {
+    "verdict": "technique card adopted v2.5; beat values are the source author's measured defaults (single-commit MIT repo, 210 stars at verification)",
+    "metrics": {
+      "whip_s": 0.24,
+      "hold_s": "0.6-1.0",
+      "explode_s": 0.4,
+      "hero_frame_width_pct": 75
+    }
+  },
+  "applies_when": "product hero films and gadget reveals that must show material, one function and internal structure inside ~10 seconds",
+  "avoid_when": "lifestyle scenes with people as the subject; products whose teardown would expose nothing (sealed blobs)",
+  "aliases": [
+    "产品揭示",
+    "product reveal",
+    "产品展示节拍",
+    "whip macro"
+  ]
+}

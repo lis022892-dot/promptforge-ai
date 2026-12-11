@@ -1,4 +1,4 @@
-"""CLI: promptforge storyboard | character | check-skill | cinematic | shotcard | lint-prompt | fix-prompt | preview | compare | batch | eval | qc | subtitles | auto | cases | dry-run | assets | motion | mcp"""
+"""CLI: promptforge storyboard | character | check-skill | cinematic | shotcard | lint-prompt | fix-prompt | preview | compare | batch | eval | qc | subtitles | auto | cases | dry-run | assets | motion | moves | camera | lottie | realism | mcp"""
 from __future__ import annotations
 
 import argparse
@@ -131,6 +131,14 @@ def main(argv: list[str] | None = None) -> int:
                     help="visual style for the staging block (default live)")
     rl.add_argument("--compact", action="store_true",
                     help="print the compact block used for char-limited dialects")
+    rl.add_argument("--gravity", default=None,
+                    help="physics vocabulary (v2.5): gravity earth/moon/space or a scale number; appends the quantified physics sentence")
+    rl.add_argument("--restitution", type=float, default=0.2,
+                    help="bounce coefficient 0-1 (0.1-0.3 wood/flesh, 0.6-0.8 basketball)")
+    rl.add_argument("--friction", type=float, default=0.5,
+                    help="friction coefficient (0.1 ice, 0.5 wood floor, >=1 rubber)")
+    rl.add_argument("--damping", type=float, default=0.1,
+                    help="linear damping (0 vacuum, 0.5 water drag)")
 
     rt = sub.add_parser("route", help="goal-first genre routing over the six Muse schools: 起号练手/带货/分成/接单/连载 -> ranked schools + genres with budget bands and red lines")
     rt.add_argument("goal", help="creator goal: 起号练手, 带货, 分成, 接单 or 连载 (aliases accepted)")
@@ -156,6 +164,27 @@ def main(argv: list[str] | None = None) -> int:
     mvs = mv_sub.add_parser("seam", help="check a storyboard JSON (or comma-separated move names) for motion-heading breaks over 30 degrees; exit 1 on warnings")
     mvs.add_argument("source", help="storyboard JSON path, or comma-separated move names like slow_push,follow_front")
     mvs.add_argument("--format", choices=["text", "json"], default="text")
+
+    cam = sub.add_parser("camera", help="parametric camera specs (v2.5): focal<->vertical-FOV bands (24/35/50/85mm, filmGauge=35), orbit/tilt, dolly vs zoom declaration, inertia damping; lint catches undeclared push-ins and near-pole tilts")
+    cam_sub = cam.add_subparsers(dest="camera_cmd", required=True)
+    cam_sub.add_parser("table", help="print the focal band table")
+    cams = cam_sub.add_parser("spec", help="build a camera spec from flags; prints JSON + the prompt sentence")
+    cams.add_argument("--focal", type=float, default=35, help="focal length mm (default 35)")
+    cams.add_argument("--orbit", type=float, default=0, help="orbit travel degrees (azimuth)")
+    cams.add_argument("--tilt", type=float, default=0, help="tilt degrees from level (+ down)")
+    cams.add_argument("--dolly", default=None, metavar="FROM,TO", help="dolly distances in metres, e.g. 3,1.5")
+    cams.add_argument("--zoom", default=None, metavar="FROM,TO", help="zoom factors, e.g. 1,2.5 (declare dolly OR zoom)")
+    cams.add_argument("--pan", default=None, help="pan phrase, e.g. 'left to right'")
+    cams.add_argument("--damping", action="store_true", help="inertia damping settle (factor 0.05)")
+    caml = cam_sub.add_parser("lint", help="lint a camera/shot spec JSON (push-undeclared, tilt-pole, focal-fov-mismatch); exit 1 on warnings")
+    caml.add_argument("spec", help="camera spec JSON file (or shot dict with move/text + camera fields)")
+    caml.add_argument("--format", choices=["text", "json"], default="text")
+
+    lo = sub.add_parser("lottie", help="export a motion spec to Lottie JSON (v2.5): composition header, null/shape layers, ks keyframes with bezier handles, springs sampled every 2-3 frames; validates before writing")
+    lo.add_argument("--spec", default=None, metavar="JSON", help="motion spec JSON file (layers/keyframes/shape); omit for a personality demo")
+    lo.add_argument("--personality", default="playful", help="demo personality when --spec is omitted (playful/premium/corporate/energetic)")
+    lo.add_argument("--out", default=None, metavar="JSON", help="write the Lottie JSON to this file (default: print)")
+    lo.add_argument("--check", default=None, metavar="JSON", help="validate an existing Lottie JSON file instead; exit 1 on errors")
 
     fp = sub.add_parser("fix-prompt", help="rebuild a naive video prompt as a five-stage cinematic prompt, with before/after lint scores")
     fp.add_argument("prompt", nargs="?", help="the naive prompt text (or use --file)")
@@ -799,12 +828,26 @@ def main(argv: list[str] | None = None) -> int:
             print(f"      fix: {w['fix']}")
         return 0 if r["score"] >= 13 else 1
     if args.cmd == "realism":
-        from .realism import (REALISM_THRESHOLD, process_chain,
-                              realism_block, realism_repairs, realism_score)
+        from .realism import (REALISM_THRESHOLD, physics_spec,
+                              process_chain, realism_block,
+                              realism_repairs, realism_score)
         chain = process_chain(args.idea)
         print(f"process pack: {chain['pack']}")
         print()
-        print(realism_block(args.idea, args.style, compact=args.compact))
+        physics = None
+        if args.gravity is not None:
+            try:
+                gravity = float(args.gravity)
+            except ValueError:
+                gravity = args.gravity
+            try:
+                physics = physics_spec(gravity, args.restitution,
+                                       args.friction, args.damping)
+            except ValueError as exc:
+                print(f"promptforge: {exc}", file=sys.stderr)
+                return 2
+        print(realism_block(args.idea, args.style,
+                            compact=args.compact, physics=physics))
         if args.prompt:
             text = Path(args.prompt).read_text(encoding="utf-8")
             r = realism_score(text, args.idea)
@@ -895,6 +938,89 @@ def main(argv: list[str] | None = None) -> int:
             print("motion continuity: OK (all seams within 30 degrees "
                   "or reset by a transition/stopped frame)")
         return 1 if warnings else 0
+    if args.cmd == "camera":
+        from .cameramoves import (build_camera_spec, camera_spec_text,
+                                  camera_table_text, lint_camera)
+        if args.camera_cmd == "table":
+            print(camera_table_text())
+            return 0
+        if args.camera_cmd == "spec":
+            def _pair(raw, label):
+                if raw is None:
+                    return None
+                parts = [p.strip() for p in raw.split(",")]
+                if len(parts) != 2:
+                    raise ValueError(f"--{label} needs FROM,TO")
+                return float(parts[0]), float(parts[1])
+            try:
+                dolly_pair = _pair(args.dolly, "dolly")
+                zoom_pair = _pair(args.zoom, "zoom")
+                spec = build_camera_spec(
+                    focal_mm=args.focal, orbit_deg=args.orbit,
+                    tilt_deg=args.tilt,
+                    dolly=({"from_m": dolly_pair[0], "to_m": dolly_pair[1]}
+                           if dolly_pair else None),
+                    zoom=({"from_x": zoom_pair[0], "to_x": zoom_pair[1]}
+                          if zoom_pair else None),
+                    pan=args.pan, damping=args.damping)
+            except ValueError as exc:
+                print(f"promptforge: {exc}", file=sys.stderr)
+                return 2
+            print(json.dumps(spec, ensure_ascii=False, indent=2))
+            print(camera_spec_text(spec))
+            findings = lint_camera(spec)
+            for f in findings:
+                print(f"[{f['level']}] {f['rule']}: {f['message']}")
+            return 1 if findings else 0
+        # lint
+        try:
+            spec = json.loads(Path(args.spec).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"promptforge: cannot read spec: {exc}", file=sys.stderr)
+            return 2
+        findings = lint_camera(spec)
+        if args.format == "json":
+            print(json.dumps(findings, ensure_ascii=False, indent=2))
+        elif findings:
+            for f in findings:
+                print(f"[{f['level']}] {f['rule']}: {f['message']} "
+                      f"(fix: {f['fix']})")
+        else:
+            print("camera spec: OK")
+        return 1 if findings else 0
+    if args.cmd == "lottie":
+        from .lottie import build_lottie, demo_lottie, validate_lottie
+        if args.check:
+            try:
+                doc = json.loads(Path(args.check).read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError) as exc:
+                print(f"promptforge: cannot read lottie: {exc}",
+                      file=sys.stderr)
+                return 2
+            findings = validate_lottie(doc)
+            errors = [f for f in findings if f["level"] == "error"]
+            for f in findings:
+                print(f"[{f['level']}] {f['rule']}: {f['message']}")
+            print("lottie: OK" if not errors else "lottie: INVALID")
+            return 1 if errors else 0
+        try:
+            if args.spec:
+                spec = json.loads(Path(args.spec).read_text(encoding="utf-8"))
+                doc = build_lottie(spec)
+            else:
+                doc = demo_lottie(args.personality)
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            print(f"promptforge: {exc}", file=sys.stderr)
+            return 2
+        text = json.dumps(doc, ensure_ascii=False, indent=2)
+        if args.out:
+            Path(args.out).write_text(text + "\n", encoding="utf-8")
+            print(f"lottie written: {args.out} "
+                  f"({len(doc['layers'])} layers, {doc['op']} frames "
+                  f"at {doc['fr']:g}fps)")
+        else:
+            print(text)
+        return 0
     if args.cmd == "fix-prompt":
         from .fixprompt import fix_prompt, format_fix_report
 

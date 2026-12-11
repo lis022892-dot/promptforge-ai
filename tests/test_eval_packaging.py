@@ -28,7 +28,7 @@ def test_packaged_cases_exist_and_match_repo_copy():
 
 def test_packaged_cases_load_and_pass():
     cases = load_cases(PACKAGED_CASES)
-    assert len(cases) == 123  # 119 + 4 v2.4 realism cases
+    assert len(cases) == 133  # 123 + 10 v2.5 parameter-layer cases
     summary = run_suite(cases)
     assert summary["failed"] == 0, summary
 

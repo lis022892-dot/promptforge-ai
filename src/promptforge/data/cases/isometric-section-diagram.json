@@ -1,0 +1,56 @@
+{
+  "id": "isometric-section-diagram",
+  "title": "等距剖面图解（45°/30° 四色调）",
+  "source": "promptforge-research/business-tuna-20 (2026-12-11 verification round)",
+  "license": "MIT-adapted method (attribution in technique text); wording original",
+  "genres": [
+    "tech",
+    "education",
+    "knowledge"
+  ],
+  "tags": [
+    "isometric",
+    "section",
+    "diagram",
+    "cutaway",
+    "explainer"
+  ],
+  "technique": {
+    "camera": "locked orthographic isometric: azimuth 45deg, elevation 30deg (2:1 projection, k=sin30=0.5); the camera never orbits — parts slide along the two ground axes or rise vertically (camera values after wheresryan22/anatomy and lucasmarkes/hairline, both MIT)",
+    "lighting": "four flat shades per solid: top lightest, two side tones, cut faces in the ground tone; soft contact glow under every part",
+    "composition": "painter order back-to-front with cut walls lifting away as cutaways; labels pin to faces, never float free",
+    "motion": "blocks drop, slide and stack along the ground axes; a wall lifts and the room behind it becomes the next scene; rest state is a designed thumbnail, never flat",
+    "guardrails": [
+      "verticals stay vertical and ground axes stay at 30deg — drift reads as a broken model",
+      "every part is a convex solid with real thickness",
+      "one accent-coloured moving part carries the eye through the system"
+    ],
+    "negative": [
+      "perspective convergence",
+      "camera orbit",
+      "floating labels",
+      "hidden-line X-ray clutter"
+    ],
+    "post": [
+      "check painter order at every overlap: nearer parts must fully cover farther ones",
+      "verify the rest frame works as a thumbnail at small size"
+    ]
+  },
+  "evidence": {
+    "verdict": "technique card adopted v2.5 (MIT method and values, attribution kept)",
+    "metrics": {
+      "azimuth_deg": 45,
+      "elevation_deg": 30,
+      "k": 0.5,
+      "shades": 4
+    }
+  },
+  "applies_when": "explainer and systems films: how a factory, app backend, supply chain or machine works, drawn as a walkable model",
+  "avoid_when": "faces and feelings at close range; photoreal product hero shots",
+  "aliases": [
+    "等距剖面",
+    "isometric section",
+    "剖面图",
+    "等距图解"
+  ]
+}

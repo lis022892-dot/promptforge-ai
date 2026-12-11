@@ -294,6 +294,17 @@ def _parts(idea: str, genre: str, duration: int, aspect: str,
     ref_exclusions = [x.strip() for x in
                       (ref_case or {}).get("technique", {}).get("negative", [])
                       if x.strip()]
+    # v2.5 parametric camera line: the anchor's focal length
+    # becomes a camera spec (vertical FOV from the three.js
+    # filmGauge model, MIT) with inertia damping on the float;
+    # the Camera rules line carries the parameterized text.
+    from .cameramoves import build_camera_spec, camera_spec_text
+    anchor_text = CAMERAS.get(camera, CAMERAS["imax"])
+    focal_match = re.search(r"(\d+(?:\.\d+)?)mm focal", anchor_text)
+    focal_mm = float(focal_match.group(1)) if focal_match else 35.0
+    camera_spec = build_camera_spec(focal_mm=focal_mm, damping=True)
+    camera_line = (f"Lens spec: {camera_spec_text(camera_spec)}; "
+                   "the float never stops dead")
     return {
         "idea": idea,
         "genre": genre if genre in GENRE_PACKS else "epic",
@@ -326,6 +337,8 @@ def _parts(idea: str, genre: str, duration: int, aspect: str,
                             "composition and lighting; reference filenames "
                             "ASCII only" if character else None),
         "camera_motion": camera_motion,
+        "camera_spec": camera_spec,
+        "camera_line": camera_line,
         "lighting": ref_lines.get("lighting") or None,
         "composition": ref_lines.get("composition") or None,
         "reference_case": ({"id": ref_case["id"],
@@ -422,7 +435,7 @@ def build_cinematic_prompt(idea: str, genre: str = "epic", duration: int = 10,
             *([f"Lighting: {p['lighting']}."] if p["lighting"] else []),
             *([f"Composition: {p['composition']}."] if p["composition"] else []),
             f"Colour palette: {p['colour_palette']}.",
-            f"Camera rules: {p['camera_motion']}. "
+            f"Camera rules: {p['camera_motion']}. {p['camera_line']}. "
             f"Camera imperfections kept in, not polished out: {p['camera_imperfections']}.",
             f"Shot {shot} ({p['beat_ranges'][shot - 1]}): {p['beats'][shot - 1].split(': ', 1)[1]}",
             p["audio_line"],
@@ -447,7 +460,7 @@ def build_cinematic_prompt(idea: str, genre: str = "epic", duration: int = 10,
         *([f"Lighting: {p['lighting']}."] if p["lighting"] else []),
         *([f"Composition: {p['composition']}."] if p["composition"] else []),
         f"Colour palette: {p['colour_palette']}.",
-        f"Camera rules: {p['camera_motion']}. "
+        f"Camera rules: {p['camera_motion']}. {p['camera_line']}. "
         f"Camera imperfections kept in, not polished out: {p['camera_imperfections']}.",
         "Storyboard:",
         *[f"  {beat}" for beat in p["beats"]],

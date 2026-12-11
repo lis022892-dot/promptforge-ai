@@ -27,7 +27,7 @@ def test_shipped_suite_covers_every_kind():
     assert kinds == {"lint", "cinematic", "storyboard", "fix", "dialect", "batch",
                      "qc", "subtitles", "shotcard", "auto", "narrative",
                      "dryrun", "case_ref", "motion", "motion_design",
-                     "realism"}
+                     "realism", "v25"}
 
 
 def test_runner_catches_a_wrong_assertion():

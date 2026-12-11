@@ -1,0 +1,51 @@
+{
+  "id": "concept-mapping-machine",
+  "title": "概念映射机（把概念做成实物）",
+  "source": "promptforge-research/business-tuna-20 (2026-12-11 verification round)",
+  "license": "MIT-adapted method (attribution in technique text); wording original",
+  "genres": [
+    "education",
+    "knowledge",
+    "tech"
+  ],
+  "tags": [
+    "concept-mapping",
+    "explainer",
+    "mechanism",
+    "metaphor-machine"
+  ],
+  "technique": {
+    "camera": "locked diagram framing on one machine; the camera serves the mechanism, never decorates it",
+    "lighting": "flat diagram light; the working part carries the single accent colour",
+    "composition": "one concept, one machine: inputs enter one side, the mechanism works in the middle, outputs leave the other side",
+    "motion": "the machine runs a full cycle — input, work, output, reset — and its moving parts map 1:1 onto the concept's moving parts (method after wheresryan22/anatomy, MIT: a cache as a pin tumbler lock, a shared resource as a gantry plotter)",
+    "guardrails": [
+      "every on-screen number is read from the same state that drives the parts — readings and motion share one source",
+      "no caption explains what the mechanism should show by itself"
+    ],
+    "negative": [
+      "decorative gears that drive nothing",
+      "readings that disagree with part positions",
+      "two concepts in one machine"
+    ],
+    "post": [
+      "stranger test: a viewer who never heard the term retells the mechanism after one viewing",
+      "freeze three frames and check every reading against the parts' positions"
+    ]
+  },
+  "evidence": {
+    "verdict": "technique card adopted v2.5 (MIT method, attribution kept)",
+    "metrics": {
+      "concepts_per_machine": 1,
+      "cycles_shown": 1
+    }
+  },
+  "applies_when": "teaching abstract systems: caching, queues, encryption, supply chains, feedback loops",
+  "avoid_when": "concepts with no honest physical analogue; forcing a machine metaphor that misleads",
+  "aliases": [
+    "概念映射",
+    "concept mapping",
+    "概念机",
+    "机制图解"
+  ]
+}

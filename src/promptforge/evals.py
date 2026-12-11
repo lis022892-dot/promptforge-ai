@@ -530,6 +530,88 @@ def _run_case(case: dict) -> list[str]:
                 if name not in report["hits"]:
                     failures.append(f"realism hits {report['hits']} missing {name!r}")
 
+    elif kind == "v25":
+        # v2.5 layer: parametric camera, frame timeline, physics
+        # vocabulary, technique cards, Lottie export. Sub-checks
+        # are driven by the case's "check" block; expect carries
+        # rules_contains / clean / value expectations.
+        check = case.get("check", {})
+
+        def _rules(findings):
+            return [f.get("rule") for f in findings]
+
+        def _expect_rules(findings):
+            if expect.get("clean") and findings:
+                failures.append(
+                    f"v25 {case.get('id')}: expected clean, got "
+                    f"{_rules(findings)}")
+            for rule in expect.get("rules_contains", []):
+                if rule not in _rules(findings):
+                    failures.append(
+                        f"v25 {case.get('id')}: expected rule "
+                        f"{rule!r}, got {_rules(findings)}")
+
+        if "camera" in check:
+            from .cameramoves import lint_camera
+            _expect_rules(lint_camera(check["camera"]))
+        if "beat_windows" in check:
+            from .timeline import validate_beat_windows
+            _expect_rules(validate_beat_windows(
+                check["beat_windows"], check["shot_frames"]))
+        if "interpolate" in check:
+            from .timeline import evaluate_interpolate
+            value = evaluate_interpolate(
+                check["interpolate"], check["at"])
+            if abs(value - expect["value"]) > expect.get("tol", 1e-6):
+                failures.append(
+                    f"v25 interpolate: got {value}, expected "
+                    f"{expect['value']}")
+        if "spring" in check:
+            from .motion import lint_motion
+            spec = {"spring": check["spring"]}
+            if "shot_seconds" in check:
+                spec["shot_seconds"] = check["shot_seconds"]
+            _expect_rules(lint_motion(spec))
+        if "stagger" in check:
+            from .motion import lint_motion
+            _expect_rules(lint_motion({"stagger": check["stagger"]}))
+        if "physics_board" in check:
+            from .realism import lint_prop_physics
+            _expect_rules(lint_prop_physics(check["physics_board"]))
+        if "lottie_demo" in check or "lottie_spec" in check:
+            from .lottie import build_lottie, demo_lottie, validate_lottie
+            doc = (demo_lottie(check["lottie_demo"])
+                   if "lottie_demo" in check
+                   else build_lottie(check["lottie_spec"]))
+            _expect_rules(validate_lottie(doc))
+            if len(doc["layers"]) < expect.get("min_layers", 1):
+                failures.append(
+                    f"v25 lottie: {len(doc['layers'])} layers < "
+                    f"expected {expect.get('min_layers', 1)}")
+        if "reveal_seconds" in check:
+            from .techniques import product_reveal_plan
+            plan = product_reveal_plan(check["reveal_seconds"])
+            _expect_rules(plan["findings"])
+            whip = [b for b in plan["beats"]
+                    if b["name"] == "whip-to-macro"]
+            if not whip or abs(whip[0]["seconds"] - 0.24) > 0.01:
+                failures.append(
+                    "v25 reveal: whip beat must stay ~0.24s")
+        if "reveal_lint" in check:
+            from .techniques import lint_product_reveal
+            _expect_rules(lint_product_reveal(check["reveal_lint"]))
+        if "exploded" in check:
+            from .techniques import exploded_spec, lint_exploded
+            spec = exploded_spec(check["exploded"]["parts"],
+                                 check["exploded"].get("apart", 0.6))
+            _expect_rules(lint_exploded(spec))
+            if "order_first" in expect and \
+                    spec["order"][0] != expect["order_first"]:
+                failures.append(
+                    f"v25 exploded: first part "
+                    f"{spec['order'][0]!r} != "
+                    f"{expect['order_first']!r}")
+
     else:
         failures.append(f"unknown case kind {kind!r}")
     return failures

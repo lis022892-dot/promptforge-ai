@@ -1822,6 +1822,229 @@
       "id": "realism-auto-makeup-package",
       "idea": "a makeup transformation at a vanity, powder puff and blush",
       "kind": "auto"
+    },
+    {
+      "id": "v25-camera-lint-push",
+      "kind": "v25",
+      "check": {
+        "camera": {
+          "move": "slow_push",
+          "focal_mm": 35
+        }
+      },
+      "expect": {
+        "rules_contains": [
+          "camera.push-undeclared"
+        ]
+      }
+    },
+    {
+      "id": "v25-camera-spec-clean",
+      "kind": "v25",
+      "check": {
+        "camera": {
+          "focal_mm": 50,
+          "fov_deg": 27.0,
+          "dolly": {
+            "from_m": 3,
+            "to_m": 1.5
+          },
+          "tilt_deg": 5,
+          "damping": 0.05
+        }
+      },
+      "expect": {
+        "clean": true
+      }
+    },
+    {
+      "id": "v25-timeline-beats",
+      "kind": "v25",
+      "check": {
+        "beat_windows": [
+          {
+            "from_frame": 0,
+            "duration_frames": 30
+          },
+          {
+            "from_frame": 20,
+            "duration_frames": 30
+          }
+        ],
+        "shot_frames": 48
+      },
+      "expect": {
+        "rules_contains": [
+          "timeline.beat-overlap",
+          "timeline.beat-overflow"
+        ]
+      }
+    },
+    {
+      "id": "v25-interpolate-wrap",
+      "kind": "v25",
+      "check": {
+        "interpolate": {
+          "property": "opacity",
+          "input": [
+            0,
+            10
+          ],
+          "output": [
+            0,
+            100
+          ],
+          "easing": "linear",
+          "extrapolate": "wrap"
+        },
+        "at": 12
+      },
+      "expect": {
+        "value": 20.0,
+        "tol": 0.001
+      }
+    },
+    {
+      "id": "v25-spring-overrun",
+      "kind": "v25",
+      "check": {
+        "spring": {
+          "stiffness": 100,
+          "damping": 5,
+          "mass": 1
+        },
+        "shot_seconds": 0.5
+      },
+      "expect": {
+        "rules_contains": [
+          "motion.spring-overrun"
+        ]
+      }
+    },
+    {
+      "id": "v25-physics-bodies",
+      "kind": "v25",
+      "check": {
+        "physics_board": {
+          "shots": [
+            {
+              "shot": 1,
+              "start_prop_state": {
+                "prop": "vase",
+                "position": "table",
+                "holder": null,
+                "condition": "intact",
+                "body_type": "fixed"
+              },
+              "end_prop_state": {
+                "prop": "vase",
+                "position": "floor",
+                "holder": null,
+                "condition": "intact",
+                "body_type": "fixed"
+              }
+            },
+            {
+              "shot": 2,
+              "start_prop_state": {
+                "prop": "cup",
+                "position": "hand",
+                "holder": "girl",
+                "condition": "full",
+                "body_type": "kinematic"
+              },
+              "end_prop_state": {
+                "prop": "cup",
+                "position": "air",
+                "holder": null,
+                "condition": "full",
+                "body_type": "kinematic"
+              }
+            }
+          ]
+        }
+      },
+      "expect": {
+        "rules_contains": [
+          "physics.fixed-moved",
+          "physics.kinematic-hover"
+        ]
+      }
+    },
+    {
+      "id": "v25-lottie-demo",
+      "kind": "v25",
+      "check": {
+        "lottie_demo": "playful"
+      },
+      "expect": {
+        "clean": true,
+        "min_layers": 3
+      }
+    },
+    {
+      "id": "v25-product-reveal",
+      "kind": "v25",
+      "check": {
+        "reveal_seconds": 10
+      },
+      "expect": {
+        "clean": true
+      }
+    },
+    {
+      "id": "v25-stagger-distance",
+      "kind": "v25",
+      "check": {
+        "stagger": {
+          "each_ms": 60,
+          "count": 3,
+          "from": "grid",
+          "delays_ms": [
+            120,
+            0,
+            60
+          ],
+          "distances": [
+            10,
+            50,
+            30
+          ],
+          "total_ms": 120
+        }
+      },
+      "expect": {
+        "rules_contains": [
+          "motion.stagger-distance"
+        ]
+      }
+    },
+    {
+      "id": "v25-exploded-order",
+      "kind": "v25",
+      "check": {
+        "exploded": {
+          "parts": [
+            {
+              "name": "core",
+              "depth": 0
+            },
+            {
+              "name": "shell",
+              "depth": 2
+            },
+            {
+              "name": "screw",
+              "depth": 3
+            }
+          ],
+          "apart": 0.6
+        }
+      },
+      "expect": {
+        "clean": true,
+        "order_first": "screw"
+      }
     }
   ],
   "description": "PromptForge regression evals. Run: promptforge eval (or promptforge eval --file evals/cases.json). Each case asserts score ranges, required phrases or warning triggers against the real generators; CI runs the suite on every push.",

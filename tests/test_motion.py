@@ -623,7 +623,7 @@ def test_v23_style_cards_complete():
     expected = {"line-boil", "isometric-2-5d", "hud-cyber",
                 "collage", "grid-bauhaus", "variety-caption"}
     assert expected <= set(LOOKS)
-    assert len(LOOKS) == 13
+    assert len(LOOKS) == 14  # v2.5 adds isometric-section
     card_fields = {"output_spec", "technique", "creative_seed",
                    "signature", "params", "motif_motion",
                    "signature_transition", "weakness"}

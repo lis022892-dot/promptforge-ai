@@ -27,6 +27,8 @@ state/snapshot chains) are reported before any frame is judged.
 """
 from __future__ import annotations
 
+import re
+
 from .core import state_to_text, validate_snapshot_chain, validate_state_chain
 
 CHECK_KINDS = ("first_frame", "last_frame", "identity", "continuity",
@@ -262,10 +264,25 @@ def build_qc_checklist(board: dict) -> dict:
                            f"-vf \"fps={3.0 / secs:.3f}\" -frames:v 3 "
                            f"shot{n}-mid-%d.png") if secs else "",
         })
+    # v2.5 spec-level warnings (not QC kinds — the 18-item count
+    # is unchanged): prop physics body types, spec completeness
+    # (anti-placeholder coverage), readings same-source. Physics
+    # errors join the structural problems.
+    from .realism import lint_prop_physics
+
+    physics = lint_prop_physics(board)
+    physics_errors = [f["message"] for f in physics
+                      if f["level"] == "error"]
+    spec_warnings = ([f for f in physics if f["level"] != "error"]
+                     + lint_spec_completeness(board)
+                     + lint_readings(board))
     return {
         "format": "promptforge.qc/1",
         "title": board.get("title", ""),
-        "structural_problems": validate_state_chain(board) + validate_snapshot_chain(board),
+        "structural_problems": (validate_state_chain(board)
+                                + validate_snapshot_chain(board)
+                                + physics_errors),
+        "spec_warnings": spec_warnings,
         "frame_extraction": extraction,
         "checks": checks,
     }
@@ -395,7 +412,138 @@ def format_qc(report: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-def review_sampling_plan(board: dict, max_frames: int = 24) -> dict:
+# ---------------------------------------------------------------------------
+# Spec-level warnings (v2.5): completeness and readings honesty.
+# These are lint warnings, never new QC kinds — the 18-item count
+# is unchanged. The coverage rule adapts anatomy's stand-in audit
+# (wheresryan22/anatomy, MIT): a stand-in covering under 60% of
+# the drawing fails; a spec whose real fields cover under 60%
+# of the required set is a placeholder, not a spec. The readings
+# rule adapts the same source's single-fact-source discipline:
+# a number on screen and the state that drives it must agree.
+# ---------------------------------------------------------------------------
+
+SHOT_SPEC_FIELDS = ("visual_prompt", "camera_move", "start_state",
+                    "end_state", "cut_point", "motion_design",
+                    "start_prop_state", "end_prop_state")
+SPEC_COVERAGE_FLOOR = 0.6
+_PLACEHOLDER_RE = re.compile(
+    r"^\s*(tbd|todo|placeholder|lorem|xxx+|待定|占位|待补|"
+    r"same as (above|before)|as before)\s*\.?\s*$", re.I)
+
+
+def _field_covered(shot: dict, field: str) -> bool:
+    value = shot.get(field)
+    if field == "camera_move":
+        value = value or shot.get("move") or (
+            shot.get("move_spec") or {}).get("move")
+    if value is None:
+        return False
+    if isinstance(value, str):
+        return bool(value.strip()) and not _PLACEHOLDER_RE.match(value)
+    if isinstance(value, dict):
+        if not value:
+            return False
+        return any(not (isinstance(v, str)
+                        and _PLACEHOLDER_RE.match(v))
+                   for v in value.values())
+    return True
+
+
+def spec_completeness(board: dict) -> dict:
+    """Per-shot spec coverage: real (non-placeholder) fields
+    over the required set. Returns {shots: [{shot, coverage,
+    missing}], coverage: film-level mean}."""
+    rows = []
+    for i, s in enumerate(board.get("shots", [])):
+        if not isinstance(s, dict):
+            continue
+        missing = [f for f in SHOT_SPEC_FIELDS
+                   if not _field_covered(s, f)]
+        coverage = 1 - len(missing) / len(SHOT_SPEC_FIELDS)
+        rows.append({"shot": s.get("index", i + 1),
+                     "coverage": round(coverage, 3),
+                     "missing": missing})
+    mean = (sum(r["coverage"] for r in rows) / len(rows)
+            if rows else 0.0)
+    return {"shots": rows, "coverage": round(mean, 3),
+            "floor": SPEC_COVERAGE_FLOOR}
+
+
+def lint_spec_completeness(board: dict) -> list[dict]:
+    """Anti-placeholder lint: any shot under 60% real-field
+    coverage warns (the stand-in rule)."""
+    findings: list[dict] = []
+    for row in spec_completeness(board)["shots"]:
+        if row["coverage"] < SPEC_COVERAGE_FLOOR:
+            findings.append({
+                "level": "warning", "rule": "qc.spec-coverage",
+                "message": (
+                    f"shot {row['shot']}: spec coverage "
+                    f"{row['coverage']:.0%} is under the 60% "
+                    f"floor — missing/placeholder fields: "
+                    f"{', '.join(row['missing'])}; a stand-in "
+                    "under 60% is a placeholder, not a spec"),
+                "fix": ("fill the missing fields with real "
+                        "content (prompt, move, states, cut "
+                        "point, motion design, prop states)")})
+    return findings
+
+
+_READING_NUM_RE = re.compile(r"(\d+(?:\.\d+)?)\s*(%|°|mm|cm|m|kg|s|fps|x)?")
+
+
+def lint_readings(board: dict) -> list[dict]:
+    """Readings same-source lint: numbers the prompt states
+    must match the state that drives them. Checks (a) a shot's
+    declared ``readings`` {label: value} against numbers next
+    to the label in the visual prompt, and (b) 'cut at N%' in
+    the prompt against cut_point.progress_pct."""
+    findings: list[dict] = []
+    for i, s in enumerate(board.get("shots", [])):
+        if not isinstance(s, dict):
+            continue
+        n = s.get("index", i + 1)
+        prompt = str(s.get("visual_prompt", ""))
+        readings = s.get("readings")
+        if isinstance(readings, dict):
+            for label, value in readings.items():
+                if not isinstance(value, (int, float)):
+                    continue
+                m = re.search(
+                    re.escape(str(label)) +
+                    r"[^0-9]{0,24}?(\d+(?:\.\d+)?)", prompt, re.I)
+                if m and abs(float(m.group(1)) - float(value)) > 1e-9:
+                    findings.append({
+                        "level": "warning",
+                        "rule": "qc.reading-mismatch",
+                        "message": (
+                            f"shot {n}: prompt reads {label}="
+                            f"{m.group(1)} but the declared "
+                            f"reading is {value:g} — screen "
+                            "numbers and state must share one "
+                            "source"),
+                        "fix": ("make the prompt number and the "
+                                "state value the same number, "
+                                "from the same field")})
+        pct = (s.get("cut_point") or {}).get("progress_pct")
+        if isinstance(pct, (int, float)):
+            m = re.search(r"cut at\s*(\d+(?:\.\d+)?)\s*%", prompt, re.I)
+            if m and abs(float(m.group(1)) - float(pct)) > 1e-9:
+                findings.append({
+                    "level": "warning",
+                    "rule": "qc.reading-mismatch",
+                    "message": (
+                        f"shot {n}: prompt says cut at "
+                        f"{m.group(1)}% but cut_point declares "
+                        f"{pct:g}% — one cut, one number"),
+                    "fix": "align the prompt's cut percentage "
+                           "with cut_point.progress_pct"})
+    return findings
+
+
+def review_sampling_plan(board: dict, max_frames: int = 24,
+                         fps: float = 24) -> dict:
     """Frame-sampling plan for semantic (vision) review of a render.
 
     Our numeric QC (frame-diff, cadence, loudness) catches *that*
@@ -429,22 +577,24 @@ def review_sampling_plan(board: dict, max_frames: int = 24) -> dict:
     shots = board.get("shots", [])
     picks: list[dict] = []
     seen: set[float] = set()
+    frame_s = 1.0 / fps if fps > 0 else 1 / 24
 
-    def add(t: float, shot_idx, why: str) -> None:
-        t = round(float(t), 2)
+    def add(t: float, shot_idx, why: str, mandatory: bool = False) -> None:
+        t = round(float(t), 3)
         if t in seen:
             return
         seen.add(t)
-        picks.append({"time_s": t, "shot": shot_idx, "why": why})
+        picks.append({"time_s": t, "shot": shot_idx, "why": why,
+                      "mandatory": mandatory})
 
-    for s in shots:
+    for pos, s in enumerate(shots):
         start = float(s.get("start", 0.0))
         end = float(s.get("end", start + float(s.get("seconds", 0.0))))
         idx = s.get("index")
         add(start, idx,
             "first frame at t=0 — the thumbnail （首帧缩略图）: subject "
             "unmistakable, hook visible, readable frozen; identity "
-            "and framing vs prompt")
+            "and framing vs prompt", mandatory=True)
         pct = float((s.get("cut_point") or {}).get("progress_pct", 40)) / 100.0
         add(start + (end - start) * pct, idx,
             "cut-point frame — action phase and seam overlap")
@@ -456,10 +606,30 @@ def review_sampling_plan(board: dict, max_frames: int = 24) -> dict:
                         "at the peak")
         add(start + (end - start) * 0.5, idx, mid_why)
         add(max(start, end - 0.05), idx, "last frame — end state vs next shot start")
+        # v2.5 reversal-frame sampling (anatomy audit discipline,
+        # MIT): the frames one frame either side of the cut are
+        # where seam state breaks hide — sample cut-1f and
+        # cut+1f at every boundary, mandatory under the cap.
+        if pos + 1 < len(shots):
+            add(max(start, end - frame_s), idx,
+                "cut-1f — last frame before the cut: end state "
+                "must already match the next shot's opening "
+                "state (reversal-frame audit)", mandatory=True)
+            add(end + frame_s, shots[pos + 1].get("index"),
+                "cut+1f — first frame after the cut: resumed "
+                "state, no pose/prop/gaze jump across the seam "
+                "(reversal-frame audit)", mandatory=True)
     picks.sort(key=lambda p: p["time_s"])
-    capped = picks[:max_frames] if max_frames > 0 else picks
+    if max_frames > 0 and len(picks) > max_frames:
+        mandatory = [p for p in picks if p["mandatory"]]
+        optional = [p for p in picks if not p["mandatory"]]
+        capped = (mandatory + optional)[:max_frames]
+        capped.sort(key=lambda p: p["time_s"])
+    else:
+        capped = picks
     return {
         "frames": capped,
+        "fps": fps,
         "total_candidates": len(picks),
         "capped": len(capped) < len(picks),
         "questions": [
@@ -469,6 +639,7 @@ def review_sampling_plan(board: dict, max_frames: int = 24) -> dict:
             "any melted hands, extra people, readable text or logos?",
             "as a thumbnail, does the t=0 frame name its subject and hook at small size?",
             "paused on each mid-shot still, does the frame still look human-made (hands, props, texture)?",
+            "across each cut-1f/cut+1f pair, do pose, prop, gaze and momentum continue without a jump?",
         ],
         "feed_back": "record answers as evaluate_qc observations per shot",
     }

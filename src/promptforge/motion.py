@@ -60,6 +60,7 @@ pure functions; still no network, no environment reads.
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 
@@ -621,7 +622,236 @@ EASINGS: dict[str, dict] = {
     "hairline-discrete": {"bezier": (0.32, 0.72, 0, 1), "family": "ease-out"},
     "sine": {"bezier": None, "family": "sine"},
     "linear": {"bezier": (0, 0, 1, 1), "family": "linear"},
+    # v2.5 (Motion, MIT — motiondivision/motion values): the
+    # standard trio, backOut's exact bezier, and anticipate
+    # (first half backIn, second half expo-out — a composite,
+    # evaluated piecewise by easing_value).
+    "ease-in": {"bezier": (0.42, 0, 1, 1), "family": "ease-in"},
+    "ease-out": {"bezier": (0, 0, 0.58, 1), "family": "ease-out"},
+    "ease-in-out": {"bezier": (0.42, 0, 0.58, 1),
+                    "family": "ease-in-out"},
+    "back-out": {"bezier": (0.33, 1.53, 0.69, 0.99),
+                 "family": "ease-out"},
+    "anticipate": {"bezier": None, "family": "anticipate",
+                   "composite": "back-in 50% + expo-out 50%"},
+    # v2.5: hairline's EASE_LIFT under its own name (MIT).
+    "lift": {"bezier": (0.32, 0.72, 0, 1), "family": "ease-out"},
+    # v2.5: whip-pan snap — a sharp ease-in-out for the ~0.24s
+    # whip segment of the product-reveal timeline.
+    "whip": {"bezier": (0.7, 0, 0.2, 1), "family": "ease-in-out"},
 }
+
+# GSAP naming alignment (v2.5). GSAP is under Webflow's standard
+# licence (not OSI) — method and vocabulary only: easing names are
+# generic mathematics terms, no GSAP code or text ships here.
+# power1-4 map to the quad/cubic/quart/quint polynomial families;
+# back's default overshoot is 1.70158; elastic takes
+# (amplitude, period).
+GSAP_POWER_FAMILIES = {"power0": "linear", "power1": "quad",
+                       "power2": "cubic", "power3": "quart",
+                       "power4": "quint"}
+GSAP_BACK_OVERSHOOT = 1.70158
+_POLY_DEGREE = {"quad": 2, "cubic": 3, "quart": 4, "quint": 5}
+
+
+def _bezier_y(x1: float, y1: float, x2: float, y2: float,
+              t: float) -> float:
+    """Cubic-bezier easing value at t (Newton + bisection,
+    the hairline solver discipline)."""
+    if t <= 0:
+        return 0.0
+    if t >= 1:
+        return 1.0
+
+    def bx(u: float) -> float:
+        return (3 * (1 - u) ** 2 * u * x1 + 3 * (1 - u) * u ** 2 * x2
+                + u ** 3)
+
+    def by(u: float) -> float:
+        return (3 * (1 - u) ** 2 * u * y1 + 3 * (1 - u) * u ** 2 * y2
+                + u ** 3)
+
+    def dbx(u: float) -> float:
+        return (3 * (1 - u) ** 2 * x1 + 6 * (1 - u) * u * (x2 - x1)
+                + 3 * u ** 2 * (1 - x2))
+
+    u = t
+    for _ in range(8):
+        err = bx(u) - t
+        if abs(err) < 1e-6:
+            return by(u)
+        slope = dbx(u)
+        if abs(slope) < 1e-6:
+            break
+        u -= err / slope
+    lo, hi = 0.0, 1.0
+    u = t
+    for _ in range(32):
+        if bx(u) < t:
+            lo = u
+        else:
+            hi = u
+        u = (lo + hi) / 2
+    return by(u)
+
+
+def _back_value(t: float, overshoot: float, direction: str) -> float:
+    s = overshoot
+    if direction == "in":
+        return (s + 1) * t ** 3 - s * t ** 2
+    if direction == "inOut":
+        if t < 0.5:
+            return 0.5 * _back_value(2 * t, s * 1.525, "in")
+        return 0.5 + 0.5 * _back_value(2 * t - 1, s * 1.525, "out")
+    u = t - 1
+    return 1 + (s + 1) * u ** 3 + s * u ** 2
+
+
+def _elastic_value(t: float, amplitude: float, period: float,
+                   direction: str) -> float:
+    if t <= 0 or t >= 1:
+        return float(t)
+    a = max(amplitude, 1.0)
+    s = period / (2 * math.pi) * math.asin(1 / a)
+    if direction == "in":
+        return -(a * 2 ** (10 * (t - 1))
+                 * math.sin((t - 1 - s) * 2 * math.pi / period))
+    if direction == "inOut":
+        if t < 0.5:
+            return 0.5 * _elastic_value(2 * t, a, period, "in")
+        return 0.5 + 0.5 * _elastic_value(2 * t - 1, a, period, "out")
+    return (a * 2 ** (-10 * t)
+            * math.sin((t - s) * 2 * math.pi / period) + 1)
+
+
+def resolve_easing(name: str) -> dict:
+    """Resolve an easing name to an evaluable spec.
+
+    Accepts table names (``ease-out-back``), GSAP-style names
+    (``power2.out``, ``back.out(1.7)``, ``elastic.out(1, 0.5)``,
+    ``quad.inOut``) and returns {name, family, bezier|params,
+    direction}. Raises ValueError on unknown names."""
+    raw = str(name or "").strip()
+    key = raw.lower()
+    if key in EASINGS:
+        entry = EASINGS[key]
+        return {"name": key, "family": entry["family"],
+                "bezier": entry["bezier"], "direction": "out"
+                if entry["family"] == "ease-out" else
+                "in" if entry["family"] == "ease-in" else "inOut"}
+    m = re.fullmatch(
+        r"(power[0-4]|quad|cubic|quart|quint|sine|expo|circ|back|"
+        r"elastic|bounce|linear)(?:\.(in|out|inout))?"
+        r"(?:\(([^)]*)\))?", key)
+    if not m:
+        raise ValueError(
+            f"unknown easing {name!r}; table names: "
+            f"{sorted(EASINGS)}; GSAP-style: power1-4/quad/cubic/"
+            "quart/quint/back/elastic with .in/.out/.inOut")
+    base, direction, params = m.group(1), m.group(2) or "out", m.group(3)
+    direction = {"in": "in", "out": "out", "inout": "inOut"}[direction]
+    nums = []
+    if params:
+        try:
+            nums = [float(p) for p in params.split(",") if p.strip()]
+        except ValueError:
+            raise ValueError(
+                f"easing {name!r}: parameters must be numbers") from None
+    family = GSAP_POWER_FAMILIES.get(base, base)
+    spec: dict = {"name": raw, "family": family, "direction": direction,
+                  "bezier": None}
+    if base == "back":
+        spec["overshoot"] = nums[0] if nums else GSAP_BACK_OVERSHOOT
+    elif base == "elastic":
+        spec["amplitude"] = nums[0] if len(nums) > 0 else 1.0
+        spec["period"] = nums[1] if len(nums) > 1 else 0.3
+    elif base in ("sine", "expo", "circ"):
+        spec["curve"] = base
+    elif family in _POLY_DEGREE:
+        spec["degree"] = _POLY_DEGREE[family]
+    elif base == "linear":
+        spec["bezier"] = (0, 0, 1, 1)
+    elif base == "bounce":
+        spec["curve"] = "bounce"
+    return spec
+
+
+def easing_value(easing_spec, t: float) -> float:
+    """Eased progress at t in [0, 1] for a table name, a GSAP-style
+    name, or a resolved spec dict. Pure math, deterministic."""
+    spec = (resolve_easing(easing_spec)
+            if isinstance(easing_spec, str) else easing_spec)
+    t = min(1.0, max(0.0, float(t)))
+    if spec.get("bezier"):
+        x1, y1, x2, y2 = spec["bezier"]
+        return _bezier_y(x1, y1, x2, y2, t)
+    name = str(spec.get("name", "")).lower()
+    if name == "anticipate" or spec.get("family") == "anticipate":
+        # Motion's composite: first half backIn (scaled), second
+        # half expo-out landing on 1.
+        if t < 0.5:
+            return 0.5 * _back_value(2 * t, GSAP_BACK_OVERSHOOT, "in")
+        u = 2 * t - 1
+        return 0.5 + 0.5 * (1 - 2 ** (-10 * u)) if u < 1 else 1.0
+    if name == "sine" or spec.get("curve") == "sine":
+        d = spec.get("direction", "inOut")
+        if d == "in":
+            return 1 - math.cos(t * math.pi / 2)
+        if d == "out":
+            return math.sin(t * math.pi / 2)
+        return -(math.cos(math.pi * t) - 1) / 2
+    if "overshoot" in spec:
+        return _back_value(t, float(spec["overshoot"]),
+                           spec.get("direction", "out"))
+    if "amplitude" in spec:
+        return _elastic_value(t, float(spec["amplitude"]),
+                              float(spec.get("period", 0.3)),
+                              spec.get("direction", "out"))
+    curve = spec.get("curve")
+    d = spec.get("direction", "out")
+    if curve == "expo":
+        if d == "in":
+            return 2 ** (10 * t - 10) if t > 0 else 0.0
+        if d == "inOut":
+            return (2 ** (20 * t - 10) / 2 if t < 0.5
+                    else (2 - 2 ** (-20 * t + 10)) / 2)
+        return 1 - 2 ** (-10 * t) if t < 1 else 1.0
+    if curve == "circ":
+        if d == "in":
+            return 1 - math.sqrt(1 - t * t)
+        if d == "inOut":
+            return ((1 - math.sqrt(1 - 4 * t * t)) / 2 if t < 0.5
+                    else (math.sqrt(1 - (-2 * t + 2) ** 2) + 1) / 2)
+        return math.sqrt(1 - (t - 1) ** 2)
+    if curve == "bounce":
+        # Standard easeOutBounce; in/inOut by mirroring.
+        def out_bounce(x: float) -> float:
+            n1, d1 = 7.5625, 2.75
+            if x < 1 / d1:
+                return n1 * x * x
+            if x < 2 / d1:
+                x -= 1.5 / d1
+                return n1 * x * x + 0.75
+            if x < 2.5 / d1:
+                x -= 2.25 / d1
+                return n1 * x * x + 0.9375
+            x -= 2.625 / d1
+            return n1 * x * x + 0.984375
+        if d == "in":
+            return 1 - out_bounce(1 - t)
+        if d == "inOut":
+            return (0.5 * (1 - out_bounce(1 - 2 * t)) if t < 0.5
+                    else 0.5 + 0.5 * out_bounce(2 * t - 1))
+        return out_bounce(t)
+    degree = spec.get("degree")
+    if degree:
+        if d == "in":
+            return t ** degree
+        if d == "inOut":
+            return (2 ** (degree - 1) * t ** degree if t < 0.5
+                    else 1 - ((-2 * t + 2) ** degree) / 2)
+        return 1 - (1 - t) ** degree
+    return t
 
 # Direction rules: which easing family a movement role takes.
 # Linear is legal only for rotation, progress bars and timers —
@@ -645,6 +875,284 @@ SPRINGS: dict[str, dict] = {
                          "mass": 1},
     "remotion-no-bounce": {"stiffness": (None, None), "damping": (200, 200)},
 }
+
+# Spring duration+bounce parameterisation (v2.5, Motion MIT):
+# bounce 0 = critically damped; positive bounce underdamps
+# (zeta = 1 - bounce); negative bounce overdamps with the
+# frequency scaled so the arrival moment is preserved.
+# Rest detection: restDelta / restSpeed (Motion defaults 0.5 / 2
+# in value units; granular small-value scenes use 0.005 / 0.01).
+REST_DEFAULTS = {"rest_delta": 0.005, "rest_speed": 0.01}
+REST_VALUE_UNITS = {"rest_delta": 0.5, "rest_speed": 2.0}
+
+
+def bounce_to_zeta(bounce: float) -> float:
+    """Bounce (-1..1) -> damping ratio. bounce>=0: zeta=1-bounce
+    (clamped so a spring still settles); bounce<0: zeta=1+|bounce|
+    (overdamped, no overshoot, arrival preserved by construction
+    in duration_spring)."""
+    b = float(bounce)
+    if not -1.0 <= b <= 1.0:
+        raise ValueError(f"bounce must be in [-1, 1], got {bounce}")
+    if b >= 0:
+        return max(0.05, 1.0 - b)
+    return 1.0 - b
+
+
+def _settle_seconds(zeta: float, omega0: float,
+                    rest_delta: float) -> float:
+    """Analytic settle time: envelope of the damped oscillator
+    reaches rest_delta (fraction of travel). Underdamped uses the
+    exp(-zeta*omega0*t) envelope; overdamped/critical use the
+    slow pole."""
+    rd = min(max(rest_delta, 1e-6), 0.5)
+    if zeta < 1:
+        return -math.log(rd * math.sqrt(1 - zeta * zeta)) / (zeta * omega0)
+    if zeta == 1:
+        # (1 + w t) e^{-w t} = rd — solve by a few Newton steps.
+        t = -math.log(rd) / omega0
+        for _ in range(6):
+            f = (1 + omega0 * t) * math.exp(-omega0 * t) - rd
+            d = -omega0 * omega0 * t * math.exp(-omega0 * t)
+            if d == 0:
+                break
+            t -= f / d
+        return max(t, 0.0)
+    slow = omega0 * (zeta - math.sqrt(zeta * zeta - 1))
+    return -math.log(rd) / slow
+
+
+def spring_params(spec) -> tuple[float, float, float]:
+    """Normalise a spring spec to (zeta, omega0, rest_delta).
+
+    Accepts a preset name, {stiffness, damping, mass?} (ranges
+    take midpoints), or {duration_s|duration_ms, bounce}. For the
+    duration form omega0 is derived so the envelope reaches
+    rest_delta exactly at the duration — negative bounce keeps
+    the arrival moment while removing overshoot."""
+    rest_delta = REST_DEFAULTS["rest_delta"]
+    if isinstance(spec, str):
+        spec = spring(spec)
+    if not isinstance(spec, dict):
+        raise ValueError(f"spring spec must be a name or dict, got {spec!r}")
+    if isinstance(spec.get("rest"), dict):
+        rest_delta = float(spec["rest"].get("rest_delta", rest_delta))
+    elif "rest_delta" in spec:
+        rest_delta = float(spec["rest_delta"])
+    if "duration_s" in spec or "duration_ms" in spec:
+        if "duration_s" in spec:
+            duration = float(spec["duration_s"])
+        else:
+            duration = float(spec["duration_ms"]) / 1000
+        if duration <= 0:
+            raise ValueError("spring duration must be positive")
+        zeta = bounce_to_zeta(float(spec.get("bounce", 0.0)))
+        # Invert the settle formula for omega0 at t=duration.
+        rd = min(max(rest_delta, 1e-6), 0.5)
+        if zeta < 1:
+            omega0 = -math.log(rd * math.sqrt(1 - zeta * zeta)) / (
+                zeta * duration)
+        elif zeta == 1:
+            omega0 = _settle_seconds(1.0, 1.0, rd) / duration
+        else:
+            slow_factor = zeta - math.sqrt(zeta * zeta - 1)
+            omega0 = -math.log(rd) / (slow_factor * duration)
+        return zeta, omega0, rest_delta
+    k = spec.get("stiffness")
+    c = spec.get("damping")
+    if isinstance(k, (list, tuple)):
+        k = (k[0] or k[1] or 100)
+        if len(spec["stiffness"]) == 2 and spec["stiffness"][1]:
+            k = (spec["stiffness"][0] + spec["stiffness"][1]) / 2 \
+                if spec["stiffness"][0] else spec["stiffness"][1]
+    if isinstance(c, (list, tuple)):
+        vals = [v for v in c if v]
+        c = sum(vals) / len(vals) if vals else 10
+    if k is None:
+        # Damping-only preset (remotion-no-bounce): treat as a
+        # critically damped spring with omega0 from damping/mass.
+        k = 100.0
+    mass = float(spec.get("mass", 1.0))
+    omega0 = math.sqrt(float(k) / mass)
+    zeta = float(c) / (2 * math.sqrt(float(k) * mass))
+    return zeta, omega0, rest_delta
+
+
+def duration_spring(duration_s: float, bounce: float = 0.0,
+                    mass: float = 1.0) -> dict:
+    """Duration+bounce spring as an equivalent physical spec:
+    {duration_s, bounce, zeta, stiffness, damping, mass,
+    rest_delta, rest_speed} — the arrival moment is the duration
+    for every bounce, negative bounce included."""
+    zeta, omega0, rest_delta = spring_params(
+        {"duration_s": duration_s, "bounce": bounce})
+    return {
+        "duration_s": float(duration_s), "bounce": float(bounce),
+        "zeta": round(zeta, 4),
+        "stiffness": round(omega0 * omega0 * mass, 2),
+        "damping": round(2 * zeta * omega0 * mass, 2),
+        "mass": mass, "rest_delta": rest_delta,
+        "rest_speed": REST_DEFAULTS["rest_speed"],
+    }
+
+
+def spring_settle_frames(spec, fps: float = 24) -> int:
+    """Estimated frames until the spring rests (analytic envelope
+    vs rest_delta; the measureSpring discipline — measure first,
+    then schedule)."""
+    zeta, omega0, rest_delta = spring_params(spec)
+    seconds = _settle_seconds(zeta, omega0, rest_delta)
+    return max(1, math.ceil(seconds * fps))
+
+
+def spring_response(spec, t: float) -> float:
+    """Spring progress 0->1 at time t (closed-form damped
+    oscillator; used to sample springs into keyframes)."""
+    zeta, omega0, _rd = spring_params(spec)
+    if t <= 0:
+        return 0.0
+    if zeta < 1:
+        wd = omega0 * math.sqrt(1 - zeta * zeta)
+        env = math.exp(-zeta * omega0 * t)
+        return 1 - env * (math.cos(wd * t)
+                          + (zeta * omega0 / wd) * math.sin(wd * t))
+    if zeta == 1:
+        return 1 - (1 + omega0 * t) * math.exp(-omega0 * t)
+    s = math.sqrt(zeta * zeta - 1)
+    r1 = -omega0 * (zeta - s)
+    r2 = -omega0 * (zeta + s)
+    return 1 - (r2 * math.exp(r1 * t) - r1 * math.exp(r2 * t)) / (r2 - r1)
+
+
+# Inertia generator (v2.5, Motion MIT): a fling decays with
+# amplitude = power x velocity over timeConstant; bounds bounce
+# the overshoot back.
+INERTIA = {"power": 0.8, "time_constant_ms": 325,
+           "rest_delta": 0.5}
+
+
+def inertia_spec(velocity: float, min_value: float | None = None,
+                 max_value: float | None = None) -> dict:
+    """Fling/throw motion spec: exponential decay from an initial
+    velocity, optionally bouncing inside [min, max] bounds."""
+    return {
+        "velocity": float(velocity),
+        "amplitude": round(INERTIA["power"] * float(velocity), 3),
+        "power": INERTIA["power"],
+        "time_constant_ms": INERTIA["time_constant_ms"],
+        "rest_delta": INERTIA["rest_delta"],
+        "min": min_value, "max": max_value,
+        "prompt": ("fling with inertia: fast release decaying "
+                   "exponentially (325 ms time constant), "
+                   "overshoot bouncing softly off the bounds, "
+                   "settling without a hard stop"),
+    }
+
+
+# Stagger orchestration (v2.5): Motion variants fields
+# (staggerChildren / delayChildren / when) with GSAP-style
+# from-origins; hairline rule 02 orders the cascade by distance.
+STAGGER_FROM = ("start", "center", "end", "grid")
+STAGGER_WHEN = ("beforeChildren", "withChildren", "afterChildren")
+
+
+def stagger_spec(each_ms: float, count: int, from_: str = "start",
+                 delay_children_ms: float = 0,
+                 when: str = "withChildren",
+                 distances: list[float] | None = None) -> dict:
+    """Per-element stagger delays. ``from_`` start/center/end
+    spreads from that origin; grid orders by ``distances``
+    (nearest first — hairline rule 02, stagger by distance)."""
+    if from_ not in STAGGER_FROM:
+        raise ValueError(f"stagger from must be one of {STAGGER_FROM}")
+    if when not in STAGGER_WHEN:
+        raise ValueError(f"stagger when must be one of {STAGGER_WHEN}")
+    if count < 1:
+        raise ValueError("stagger count must be >= 1")
+    if from_ == "start":
+        order = list(range(count))
+    elif from_ == "end":
+        order = list(range(count - 1, -1, -1))
+    elif from_ == "center":
+        mid = (count - 1) / 2
+        order = sorted(range(count), key=lambda i: (abs(i - mid), i))
+    else:  # grid
+        if not distances or len(distances) != count:
+            raise ValueError(
+                "grid stagger needs one distance per element")
+        order = sorted(range(count), key=lambda i: distances[i])
+    delays = [0.0] * count
+    for rank, idx in enumerate(order):
+        delays[idx] = float(delay_children_ms) + rank * float(each_ms)
+    spec = {"each_ms": float(each_ms), "count": count,
+            "from": from_, "delay_children_ms": float(delay_children_ms),
+            "when": when, "delays_ms": delays,
+            "total_ms": max(delays) if delays else 0.0}
+    if distances is not None:
+        spec["distances"] = [float(d) for d in distances]
+    return spec
+
+
+# Dual-clock classification (v2.5, hairline rule 08): discrete
+# changes (a target that sits still) take a timed tween;
+# continuous following (a target that moves every frame) takes
+# a spring — a timed tween would chase forever.
+CLOCK_CLASSES = {
+    "discrete": {"kind": "tween", "duration_ms": 700,
+                 "easing": "lift",
+                 "use": "state switches, card changes, entrances "
+                        "to a fixed target"},
+    "continuous": {"kind": "spring", "spring": "hairline-pointer",
+                   "use": "pointer/camera following, drag, any "
+                          "target that moves every frame"},
+}
+
+
+def classify_motion_clock(spec: dict) -> str:
+    """'discrete' or 'continuous' for a motion spec: springs,
+    inertia and follow targets are continuous; fixed-target
+    tweens are discrete."""
+    if not isinstance(spec, dict):
+        return "discrete"
+    if spec.get("clock") in CLOCK_CLASSES:
+        return str(spec["clock"])
+    if spec.get("spring") or spec.get("inertia") \
+            or spec.get("follow") or spec.get("continuous"):
+        return "continuous"
+    return "discrete"
+
+
+# Intensity triple presets (v2.5, hairline format): one 0-1 knob
+# maps through a [v0, v0.5, v1] table, two straight segments
+# joined at 0.5.
+INTENSITY_PRESETS: dict[str, dict] = {
+    "exploded-gap": {"triple": [12, 28, 40], "unit": "px",
+                     "use": "exploded-view part spacing"},
+    "slow-rate": {"triple": [0.6, 0.2, 0.05], "unit": "x",
+                  "use": "slow-motion playback rate"},
+    "afterglow-ms": {"triple": [150, 520, 1500], "unit": "ms",
+                     "use": "phosphor/trail afterglow duration"},
+}
+
+
+def intensity_value(preset, x: float) -> float:
+    """Intensity knob x in [0,1] -> physical value via the
+    [v0, v0.5, v1] piecewise-linear table."""
+    if isinstance(preset, str):
+        if preset not in INTENSITY_PRESETS:
+            raise ValueError(
+                f"unknown intensity preset {preset!r}; "
+                f"expected one of {sorted(INTENSITY_PRESETS)}")
+        preset = INTENSITY_PRESETS[preset]
+    triple = preset.get("triple") if isinstance(preset, dict) else preset
+    if not (isinstance(triple, (list, tuple)) and len(triple) == 3):
+        raise ValueError("intensity preset needs a [v0, v0.5, v1] triple")
+    x = min(1.0, max(0.0, float(x)))
+    v0, v05, v1 = (float(v) for v in triple)
+    if x <= 0.5:
+        return v0 + (v05 - v0) * (x / 0.5)
+    return v05 + (v1 - v05) * ((x - 0.5) / 0.5)
+
 
 EMOTIONS: dict[str, dict] = {
     "joy": {"path": "arc up", "easing": "ease-out-back",
@@ -796,11 +1304,24 @@ def shot_motion_spec(personality_name: str, beat: str = "") -> dict:
     olo = max(pers["overshoot_pct"][0], budget[0])
     ohi = min(pers["overshoot_pct"][1], budget[1])
     overshoot = [olo, ohi] if olo <= ohi else list(pers["overshoot_pct"])
+    band_ms = _band_ms(pers, band)
     return {
         "personality": pers["name"],
         "easing": pers["easing"],
         "duration_band": band,
-        "duration_ms": list(_band_ms(pers, band)),
+        "duration_ms": list(band_ms),
+        # v2.5: discrete clock (fixed-target entrances) plus the
+        # duration+bounce spring twin of the band — bounce scales
+        # with the overshoot budget, arrival stays at the band
+        # midpoint; rest thresholds use the granular small-value
+        # defaults. Lint-clean by construction (no shot duration
+        # is claimed here, so no overrun can fire).
+        "clock": "discrete",
+        "spring": {
+            "duration_ms": (band_ms[0] + band_ms[1]) // 2,
+            "bounce": round(min(0.5, overshoot[1] / 50), 2),
+        },
+        "rest": dict(REST_DEFAULTS),
         "overshoot_pct": overshoot,
         "overshoot_context": context,
         "secondary_motion": {
@@ -953,10 +1474,14 @@ def lint_motion(spec: dict) -> list[dict]:
             "enter ease-out, exit ease-in, on-screen ease-in-out, "
             "loops sine"))
     elif easing_name and easing_name not in EASINGS:
-        findings.append(_warn(
-            "motion.easing",
-            f"easing {easing_name!r} is not in the easing table",
-            f"use one of {sorted(EASINGS)}"))
+        try:
+            resolve_easing(easing_name)
+        except ValueError:
+            findings.append(_warn(
+                "motion.easing",
+                f"easing {easing_name!r} is not in the easing table",
+                f"use one of {sorted(EASINGS)} or a GSAP-style "
+                "name (power2.out, back.out(1.7), elastic.out)"))
 
     stagger = spec.get("stagger_ms")
     if isinstance(stagger, (list, tuple)):
@@ -1125,6 +1650,120 @@ def lint_motion(spec: dict) -> list[dict]:
                 "name the carrier: the watched object becomes, "
                 "opens into, or is dived into the next shot "
                 "(button -> progress bar, tile -> its interior)"))
+
+    # v2.5 vocabulary checks. Spring overrun (measureSpring
+    # discipline): a spring whose settle time exceeds the shot
+    # is still moving when the cut lands.
+    spring_spec = spec.get("spring")
+    if spring_spec is not None:
+        try:
+            fps = float(spec.get("fps", 24))
+            settle = spring_settle_frames(spring_spec, fps)
+        except (ValueError, TypeError, KeyError) as exc:
+            findings.append(_warn(
+                "motion.spring-spec",
+                f"spring spec is not measurable: {exc}",
+                "use a preset name, {stiffness, damping, mass?} "
+                "or {duration_ms, bounce}"))
+            settle = None
+        shot_frames = spec.get("shot_frames")
+        if shot_frames is None and isinstance(
+                shot_seconds, (int, float)) \
+                and not isinstance(shot_seconds, bool):
+            shot_frames = shot_seconds * float(spec.get("fps", 24))
+        if settle is not None and isinstance(
+                shot_frames, (int, float)) \
+                and not isinstance(shot_frames, bool) \
+                and settle > shot_frames:
+            findings.append(_warn(
+                "motion.spring-overrun",
+                f"spring needs ~{settle} frames to rest but the "
+                f"shot is {shot_frames:g} frames — the cut lands "
+                "mid-bounce",
+                "stiffen the spring, shorten its duration, or "
+                "give the shot more frames (measure first, then "
+                "schedule)"))
+    rest = spec.get("rest")
+    if isinstance(rest, dict):
+        rd = rest.get("rest_delta")
+        rs = rest.get("rest_speed")
+        if isinstance(rd, (int, float)) and rd <= 0:
+            findings.append(_warn(
+                "motion.rest-params",
+                f"rest_delta {rd} never triggers — a spring with "
+                "a non-positive rest threshold runs forever",
+                "use rest_delta 0.005 (granular) or 0.5 (value "
+                "units)"))
+        if isinstance(rs, (int, float)) and rs < 0:
+            findings.append(_warn(
+                "motion.rest-params",
+                f"rest_speed {rs} is negative",
+                "rest_speed is a speed floor: 0.01 granular, "
+                "2.0 in value units"))
+    # Stagger orchestration: distance-ordered cascade (hairline
+    # rule 02) and the total budget over the built delays.
+    stagger_spec_in = spec.get("stagger")
+    if isinstance(stagger_spec_in, dict):
+        delays = stagger_spec_in.get("delays_ms")
+        distances = stagger_spec_in.get("distances")
+        if isinstance(delays, (list, tuple)) and delays:
+            total = max(v for v in delays
+                        if isinstance(v, (int, float)))
+            if total > STAGGER_TOTAL_MAX_MS:
+                findings.append(_warn(
+                    "motion.stagger-budget",
+                    f"stagger cascade ends at {total:g} ms, past "
+                    f"the {STAGGER_TOTAL_MAX_MS} ms budget",
+                    "shrink each_ms or split the cascade"))
+            if isinstance(distances, (list, tuple)) \
+                    and len(distances) == len(delays):
+                pairs = sorted(zip(distances, delays))
+                ordered = all(
+                    pairs[i][1] <= pairs[i + 1][1]
+                    for i in range(len(pairs) - 1))
+                if not ordered:
+                    findings.append(_warn(
+                        "motion.stagger-distance",
+                        "stagger delays do not follow distance "
+                        "order — a farther element starts before "
+                        "a nearer one and the cascade reads as "
+                        "noise (hairline rule 02: stagger by "
+                        "distance)",
+                        "order delays by distance from the "
+                        "origin (nearest first), or drop the "
+                        "distances and use from=start/center/end"))
+        from_ = stagger_spec_in.get("from")
+        if from_ is not None and from_ not in STAGGER_FROM:
+            findings.append(_warn(
+                "motion.stagger-spec",
+                f"stagger from {from_!r} is not one of "
+                f"{STAGGER_FROM}",
+                "use start, center, end or grid"))
+    # Dual clock: a continuous (moving-target) spec timed with a
+    # fixed tween chases its target forever (hairline rule 08).
+    clock = spec.get("clock")
+    if clock is not None and clock not in CLOCK_CLASSES:
+        findings.append(_warn(
+            "motion.clock-spec",
+            f"clock {clock!r} is not one of {sorted(CLOCK_CLASSES)}",
+            "discrete = fixed-target tween, continuous = spring "
+            "following"))
+    elif classify_motion_clock(spec) == "continuous" \
+            and not spec.get("spring") and not spec.get("inertia"):
+        findings.append(_warn(
+            "motion.clock-mismatch",
+            "continuous-clock motion (moving target) timed with "
+            "a fixed tween — the tween chases a target that "
+            "moves every frame and never arrives (hairline "
+            "rule 08: dual clock)",
+            "drive continuous following with a spring "
+            "(hairline-pointer k=100 c=18) or an inertia spec"))
+    # Timeline fields (frame windows / interpolate / channel
+    # keys) delegate to the timeline module.
+    if any(k in spec for k in ("beat_windows", "interpolate",
+                               "channel_keys", "frame_window")):
+        from .timeline import lint_timeline_fields
+        findings.extend(lint_timeline_fields(spec))
     return findings
 
 
@@ -1191,7 +1830,7 @@ def format_design_tables() -> str:
     lines.append("easings (cubic-bezier):")
     for name, e in EASINGS.items():
         bez = e["bezier"]
-        shown = ("sine" if bez is None
+        shown = (e.get("composite", "sine") if bez is None
                  else "(" + ", ".join(str(v) for v in bez) + ")")
         lines.append(f"  {name:<19} {shown:<28} {e['family']}")
     lines.append("springs (stiffness / damping):")

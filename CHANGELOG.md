@@ -1,5 +1,67 @@
 # Changelog
 
+## 2.5.0 — 2026-12-12
+
+The parameter release. Specs now carry numbers, not adjectives —
+camera, timing and physics become quantified, lintable data
+instead of prose. Parameter models after three.js, Motion,
+hairline, anatomy and anatomy-reveal (MIT, adapted with
+attribution); rapier, GSAP and Remotion contribute vocabulary
+only, zero code. The 18 QC kinds are unchanged; every new check
+is a lint/warning, and generated specs stay lint-clean.
+
+- **Parametric camera** (`cameramoves.py` + `data/cameras/focal_table.json`):
+  focal↔vertical-FOV bands 24/35/50/85mm (filmGauge=35, vertical
+  convention), orbit/tilt, dolly vs zoom declared separately,
+  inertia damping 0.05. `lint_camera` flags undeclared push-ins,
+  near-pole tilts (±90° flip risk), dolly+zoom double-declaration
+  and focal/FOV mismatches. The five-stage Camera rules line is
+  parameterized from the lens anchor. CLI `promptforge camera
+  table|spec|lint`; MCP `camera_spec`.
+- **Frame timeline** (new `timeline.py`): shot frame windows
+  chained end to end, beat sub-windows (overlap/overflow/gap),
+  interpolate specs (clamp/extend/wrap/identity), analytic spring
+  settle estimates with overrun lint, channel-key timelines
+  (yaw/pitch/roll/log-zoom/apart; t=0 completeness; whip segments
+  keep their length when retiming).
+- **Motion vocabulary** (`motion.py`): duration+bounce springs
+  (negative bounce = overdamped, same arrival moment),
+  restDelta/restSpeed settle criteria, anticipate / backOut /
+  lift easings, GSAP name alignment (power1–4, back overshoot
+  1.70158, elastic(amplitude,period)), inertia cards
+  (power 0.8, timeConstant 325ms), stagger specs with
+  distance-order lint, discrete/continuous dual clocks, intensity
+  triples. Generated shot specs now carry clock/spring/rest
+  fields and stay lint-clean.
+- **Physics vocabulary** (`realism.py` + `data/realism/physics.json`):
+  gravityScale 1/0.16/0, restitution bands (0.1–0.3 wood/flesh,
+  0.6–0.8 basketball), friction bands (0.1 ice, 0.5 wood floor,
+  ≥1 rubber), damping feel table. Props get dynamic/fixed/
+  kinematic body types checked across the state chain: a released
+  prop that stays kinematic hovers (warning), a fixed prop that
+  moves is an error. `promptforge realism --gravity ...`; MCP
+  `realism_check` physics arguments.
+- **Technique cards** (new `techniques.py` + `data/techniques.json`):
+  product-reveal beats (tumble → 0.24s whip → macro → hold →
+  explode → hero) with rhythm lint, exploded teardown order
+  (outer-first, apart 0–1, no interpenetration), isometric
+  section (45°/30°, four shades, 2:1 painter order), concept
+  mapping, shared-element match morphs. Registered as five new
+  cases, the `isometric-section` look and four motion templates,
+  so the Studio catalog picks them up on rebuild.
+- **QC upgrades** (`qc.py`): review sampling adds cut±1f reversal
+  frames (mandatory picks survive the frame cap), a ≥60%
+  spec-coverage anti-placeholder check, a readings single-source
+  lint, and physics/spec warnings surfaced as `spec_warnings`
+  (fixed-prop errors join structural problems). QC kind count
+  stays 18.
+- **Lottie export** (new `lottie.py`): motion specs to Lottie JSON
+  — composition header, null/shape layers, ks keyframes with
+  bezier easing handles, rect/ellipse primitives, springs sampled
+  every 2–3 frames — plus structural validation. CLI
+  `promptforge lottie`; MCP `lottie_export` (32 tools total).
+- Eval grows to 133 cases (10 new `v25` cases); 24 new tests.
+
 ## 2.4.1 — 2026-12-11
 
 - Realism penalty guard: the fake-tell screen's negation window

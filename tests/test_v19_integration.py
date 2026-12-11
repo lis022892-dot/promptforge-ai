@@ -65,7 +65,9 @@ def test_cli_cases_list_and_show(capsys):
     assert main(["cases", "list", "--genre", "product",
                  "--format", "json"]) == 0
     cases = json.loads(capsys.readouterr().out)
-    assert [c["id"] for c in cases] == ["milk-wave-slow-motion"]
+    assert [c["id"] for c in cases] == [
+        "milk-wave-slow-motion", "product-reveal-beats",
+        "exploded-view-teardown", "shared-element-match-morph"]
     assert main(["cases", "show", "milk-wave-slow-motion"]) == 0
     out = capsys.readouterr().out
     assert "typography safe-area" in out

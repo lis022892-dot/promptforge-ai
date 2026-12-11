@@ -1,0 +1,49 @@
+{
+  "id": "shared-element-match-morph",
+  "title": "共享元素匹配变形转场",
+  "source": "promptforge-research/business-tuna-20 (2026-12-11 verification round)",
+  "license": "MIT-adapted method (attribution in technique text); wording original",
+  "genres": [
+    "product",
+    "tech",
+    "education"
+  ],
+  "tags": [
+    "match-morph",
+    "shared-element",
+    "transition",
+    "layout-morph"
+  ],
+  "technique": {
+    "camera": "the camera holds its heading across the seam; the shared element, not the camera, does the travelling",
+    "lighting": "lighting may cut hard; the shared element keeps its own light and material across the seam",
+    "composition": "the shared element sits where the eye already is before the cut — centre-weighted, never at the frame edge",
+    "motion": "the watched object carries the cut: a button becomes the progress bar, a tile opens into its interior, a product silhouette becomes the logo; position and scale interpolate, identity never swaps (layoutId shared-element idea after motiondivision/motion, MIT, restated as a camera rule)",
+    "guardrails": [
+      "freeze either side of the seam: the shared element is recognisably the same object in both frames",
+      "the element's motion direction is continuous across the seam"
+    ],
+    "negative": [
+      "element teleporting to a new position",
+      "identity swap mid-seam",
+      "decorative morphs on objects nobody was watching"
+    ],
+    "post": [
+      "seam-check the pair with the 30-degree heading rule; the element's own travel must also stay continuous"
+    ]
+  },
+  "evidence": {
+    "verdict": "technique card adopted v2.5 (MIT concept, attribution kept)",
+    "metrics": {
+      "shared_elements_per_seam": 1
+    }
+  },
+  "applies_when": "UI and product films: app flows, feature tours, logo reveals, before/after transforms",
+  "avoid_when": "seams where nothing on screen deserves the eye's loyalty; narrative cuts that need a hard break",
+  "aliases": [
+    "匹配变形",
+    "shared element",
+    "共享元素转场",
+    "match morph"
+  ]
+}

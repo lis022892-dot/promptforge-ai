@@ -27,6 +27,10 @@ EXPECTED_IDS = {
     "milk-wave-slow-motion", "chinese-dance-watersleeve",
     "tibetan-girl-documentary", "tibetan-pov-golden-mountain",
     "cafe-morning-dialogue", "mug-table-continuity",
+    # v2.5 technique cases
+    "product-reveal-beats", "exploded-view-teardown",
+    "isometric-section-diagram", "concept-mapping-machine",
+    "shared-element-match-morph",
 }
 
 
@@ -40,7 +44,10 @@ def test_casebook_validates_clean():
 def test_six_cases_ship_with_real_genre_keys():
     assert set(CASES) == EXPECTED_IDS
     for case in CASES.values():
-        assert case["license"] == "user-owned"
+        # original six are user-owned; v2.5 technique cases
+        # carry an honest MIT-adapted-method license note
+        assert case["license"] == "user-owned" or \
+            case["license"].startswith("MIT-adapted method"), case["id"]
         assert case["genres"], case["id"]
         for genre in case["genres"]:
             assert genre in GENRES, (case["id"], genre)
