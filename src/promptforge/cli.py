@@ -814,10 +814,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "compare":
         from .compare import compare_idea, format_compare
 
-        result = compare_idea(args.idea, seconds=args.seconds, shots=args.shots,
-                              platform=args.platform, genre=args.genre,
-                              duration=args.duration, aspect=args.aspect,
-                              camera=args.camera)
+        try:
+            result = compare_idea(args.idea, seconds=args.seconds, shots=args.shots,
+                                  platform=args.platform, genre=args.genre,
+                                  duration=args.duration, aspect=args.aspect,
+                                  camera=args.camera)
+        except ValueError as exc:
+            print(f"promptforge: {exc}", file=sys.stderr)
+            return 2
         print(format_compare(result))
         if args.full:
             print("\n--- storyboard ---\n")
@@ -827,7 +831,13 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if args.cmd == "lint-prompt":
         from .cinematic import lint_prompt
-        r = lint_prompt(Path(args.path).read_text(encoding="utf-8"),
+        try:
+            text = Path(args.path).read_text(encoding="utf-8")
+        except OSError as exc:
+            print(f"promptforge: cannot read {args.path}: {exc}",
+                  file=sys.stderr)
+            return 2
+        r = lint_prompt(text,
                         dialect=args.dialect, genre=args.genre,
                         seconds=args.seconds, has_refs=args.has_refs)
         print(f"score: {r['score']}/{r['max']}")
@@ -862,7 +872,12 @@ def main(argv: list[str] | None = None) -> int:
         print(realism_block(args.idea, args.style,
                             compact=args.compact, physics=physics))
         if args.prompt:
-            text = Path(args.prompt).read_text(encoding="utf-8")
+            try:
+                text = Path(args.prompt).read_text(encoding="utf-8")
+            except OSError as exc:
+                print(f"promptforge: cannot read {args.prompt}: {exc}",
+                      file=sys.stderr)
+                return 2
             r = realism_score(text, args.idea)
             print()
             print(f"realism score: {r['score']}/{r['max']} "

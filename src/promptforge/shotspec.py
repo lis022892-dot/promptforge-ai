@@ -493,9 +493,17 @@ def beat_times(bpm: float, seconds: float,
                offset: float = 0.0) -> list[float]:
     """Beat timestamps: offset + k * (60 / bpm), inside the
     shot. The interval is exact BPM arithmetic."""
-    if bpm <= 0:
+    if not math.isfinite(bpm) or bpm <= 0:
         raise ValueError(f"bpm must be positive, got {bpm}")
+    if not math.isfinite(seconds) or seconds < 0:
+        raise ValueError(f"seconds must be >= 0, got {seconds}")
+    if not math.isfinite(offset):
+        raise ValueError(f"offset must be finite, got {offset}")
     interval = 60.0 / float(bpm)
+    if (seconds - offset) / interval > 100_000:
+        raise ValueError(
+            f"bpm {bpm} over {seconds}s would produce over "
+            "100000 beats; check the tempo")
     beats = []
     t = float(offset)
     while t <= seconds + 1e-9:
@@ -622,13 +630,20 @@ def shot_spec(idea: str, seconds: float, *,
     ``bpm=None`` uses the default 120 BPM grid and marks it
     assumed; pass a BPM to lock the grid to a track."""
     seconds = float(seconds)
-    if seconds <= 0:
+    if not math.isfinite(seconds) or seconds <= 0:
         raise ValueError(f"seconds must be positive, got {seconds}")
+    if seconds > 3600:
+        raise ValueError(
+            f"seconds must be <= 3600 for one shot, got {seconds}")
     trajectory = select_trajectory(idea, camera_path)
     traj = TRAJECTORIES[trajectory]
     els = detect_elements(idea, trajectory, elements)
     assumed_bpm = bpm is None
     bpm_value = DEFAULT_BPM if assumed_bpm else float(bpm)
+    if not math.isfinite(bpm_value) or bpm_value <= 0:
+        raise ValueError(f"bpm must be positive, got {bpm_value}")
+    if bpm_value > 1000:
+        raise ValueError(f"bpm must be <= 1000, got {bpm_value}")
     beats = beat_times(bpm_value, seconds)
 
     segments, turns = _build_segments(idea, seconds, trajectory)

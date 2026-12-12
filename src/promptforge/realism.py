@@ -40,6 +40,7 @@ shape of the clips viewers call fake.
 from __future__ import annotations
 
 import json
+import math
 import re
 from pathlib import Path
 
@@ -92,13 +93,21 @@ def physics_spec(gravity: str | float = "earth",
         gravity_name = key
     else:
         scale = float(gravity)
+        if not math.isfinite(scale) or scale < 0:
+            raise ValueError(
+                f"gravity scale must be a finite number >= 0, "
+                f"got {gravity}")
         gravity_name = min(GRAVITY_SCALE,
                            key=lambda k: abs(GRAVITY_SCALE[k] - scale))
     if not 0 <= restitution <= 1:
         raise ValueError(
             f"restitution must be in [0, 1], got {restitution}")
-    if friction < 0:
+    if not math.isfinite(friction) or friction < 0:
         raise ValueError(f"friction must be >= 0, got {friction}")
+    for _name, _val in (("linear_damping", linear_damping),
+                        ("angular_damping", angular_damping)):
+        if not math.isfinite(_val) or _val < 0:
+            raise ValueError(f"{_name} must be >= 0, got {_val}")
     feel = min(DAMPING_FEEL,
                key=lambda d: abs(d["linear"] - linear_damping))
     return {
