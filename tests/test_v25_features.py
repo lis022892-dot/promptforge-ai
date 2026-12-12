@@ -48,7 +48,7 @@ from promptforge.timeline import (
 # ---------------------------------------------------------------- camera
 
 def test_version_is_250():
-    assert __version__ == "2.5.0"
+    assert __version__ == "2.6.0"  # v2.6 shot-spec release
 
 
 def test_focal_bands_match_threejs_model():

@@ -3,7 +3,7 @@ name: promptforge
 description: Builds AI short-video storyboards, five-stage cinematic prompts, compositor shot-card prompts, character consistency sheets and HTML preview/share-card pages from one-line ideas, validates prompts against Seedance/Kling model limits, and safety-checks other Agent Skills before installation. Use when the user wants a video storyboard or shot list, a film-grade video prompt, a shot that must look photographed not rendered, a prompt scored or fixed, a character sheet, or a safety report on a skill folder.
 license: MIT
 metadata:
-  version: 2.5.0
+  version: 2.6.0
   homepage: https://github.com/lis022892-dot/promptforge-ai
 ---
 
@@ -91,6 +91,8 @@ application), `realism_check` (v2.4: process-pack staging block +
 fake-tell score with repairs; v2.5 gravity/restitution/friction
 physics), `camera_spec` (v2.5: parametric camera build/lint),
 `lottie_export` (v2.5: motion spec → Lottie JSON / validate),
+`shot_spec` (v2.6: single-shot second-by-second timeline,
+camera trajectory, BPM beat map, element-derived negatives),
 `resume_plan`, and the casebook tools `list_cases`,
 `get_case`, `dry_run_check`. Storyboard/auto/shot-card tools accept a
 `reference` case id. Use the tools when present; use the CLI

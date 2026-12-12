@@ -485,6 +485,21 @@ TOOLS = [
         },
     },
     {
+        "name": "shot_spec",
+        "description": "Single-shot spec (v2.6): cut one continuous shot into a second-by-second timeline (0.3-0.6s segments, each with timecodes, frame content and perception order), a physical camera trajectory (path verbs, roll/pitch travel, motion blur, near/far parallax; templates selfie_whip_arc / push_orbit / dolly_reveal / whip_pan_settle / orbit_rise, auto-selected from the idea), a BPM beat map (beat timestamps, turn points aligned to the nearest beat), element-derived negatives (window_frame, camera_roll, close_fabric, mirror, phone_selfie, water, text_surface, hands_closeup; generic negatives kept at the tail), and light-zone transitions. Returns the paste-ready prompt text plus the spec JSON and self-check findings.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "idea": {"type": "string", "description": "The one-line idea for the single shot"},
+                "seconds": {"type": "number", "description": "Shot duration in seconds (default 8)"},
+                "bpm": {"type": "number", "description": "Music tempo for the beat map (default: assumed 120 BPM grid)"},
+                "trajectory": {"type": "string", "description": "Trajectory template name (default: auto-selected)"},
+                "elements": {"type": "array", "items": {"type": "string"}, "description": "Shot elements for negative derivation (default: detected from the idea)"},
+            },
+            "required": ["idea"],
+        },
+    },
+    {
         "name": "resume_plan",
         "description": "Read a segment checkpoint state file and return per-segment status plus the resume plan: which segments to run (unfinished or checksum-stale), which are blocked after exhausting attempts, and the next segment. Done means the artifact exists and its SHA-256 still matches. Returns JSON.",
         "inputSchema": {
@@ -582,6 +597,20 @@ def handle(req: dict) -> dict | None:
                     ensure_ascii=False, indent=2)
             else:
                 text = camera_table_text()
+        elif name == "shot_spec":
+            from .shotspec import (format_shot_spec, shot_spec,
+                                   validate_shot_spec)
+            spec = shot_spec(
+                args["idea"], float(args.get("seconds", 8)),
+                camera_path=args.get("trajectory"),
+                bpm=(float(args["bpm"]) if args.get("bpm")
+                     else None),
+                elements=args.get("elements"))
+            text = (format_shot_spec(spec) + "\n\n```json\n"
+                    + json.dumps(
+                        {"spec": spec,
+                         "findings": validate_shot_spec(spec)},
+                        ensure_ascii=False, indent=2) + "\n```")
         elif name == "lottie_export":
             from .lottie import build_lottie, demo_lottie, validate_lottie
             if isinstance(args.get("lottie"), dict):

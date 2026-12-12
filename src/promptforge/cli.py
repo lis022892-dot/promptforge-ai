@@ -140,6 +140,19 @@ def main(argv: list[str] | None = None) -> int:
     rl.add_argument("--damping", type=float, default=0.1,
                     help="linear damping (0 vacuum, 0.5 water drag)")
 
+    ss = sub.add_parser("shotspec", help="single-shot spec (v2.6): cut one continuous shot into a second-by-second timeline (0.3-0.6s segments with timecodes and perception order), a physical camera trajectory (path verbs, roll, blur, near/far parallax), a BPM beat map with turn points aligned to the nearest beat, element-derived negatives (window frame -> no bent frames, roll -> no auto-leveled horizon), and light-zone transitions; prints paste-ready prompt text or JSON")
+    ss.add_argument("idea", help="the one-line idea for the single shot")
+    ss.add_argument("--seconds", type=float, default=8.0,
+                    help="shot duration in seconds (default 8)")
+    ss.add_argument("--bpm", type=float, default=None,
+                    help="music tempo for the beat map (default: assumed 120 BPM grid)")
+    ss.add_argument("--trajectory", default=None,
+                    help="camera trajectory template: selfie_whip_arc / push_orbit / dolly_reveal / whip_pan_settle / orbit_rise (default: auto-selected from the idea)")
+    ss.add_argument("--elements", default=None,
+                    help="comma-separated shot elements for negative derivation: window_frame,camera_roll,close_fabric,mirror,phone_selfie,water,text_surface,hands_closeup (default: detected from the idea)")
+    ss.add_argument("--format", choices=["md", "json"], default="md",
+                    help="md prints the paste-ready prompt text; json prints the spec dict")
+
     rt = sub.add_parser("route", help="goal-first genre routing over the six Muse schools: 起号练手/带货/分成/接单/连载 -> ranked schools + genres with budget bands and red lines")
     rt.add_argument("goal", help="creator goal: 起号练手, 带货, 分成, 接单 or 连载 (aliases accepted)")
     rt.add_argument("--monetization", default=None, help="money path filter that re-ranks routes (e.g. 分成, 带货, 会员订阅)")
@@ -867,6 +880,28 @@ def main(argv: list[str] | None = None) -> int:
                     print(f"  + {sentence}")
             return 0 if r["score"] >= REALISM_THRESHOLD else 1
         return 0
+    if args.cmd == "shotspec":
+        from .shotspec import (format_shot_spec, shot_spec,
+                               validate_shot_spec)
+        elements = ([e.strip() for e in args.elements.split(",")
+                     if e.strip()] if args.elements else None)
+        try:
+            spec = shot_spec(args.idea, args.seconds,
+                             camera_path=args.trajectory,
+                             bpm=args.bpm, elements=elements)
+        except ValueError as exc:
+            print(f"promptforge: {exc}", file=sys.stderr)
+            return 2
+        findings = validate_shot_spec(spec)
+        errors = [f for f in findings if f["level"] == "error"]
+        if args.format == "json":
+            print(json.dumps(spec, ensure_ascii=False, indent=2))
+        else:
+            print(format_shot_spec(spec))
+        for f in findings:
+            print(f"  [{f['level']}] {f['rule']}: {f['message']}",
+                  file=sys.stderr)
+        return 1 if errors else 0
     if args.cmd == "route":
         from .schools import route_genre, route_to_markdown
         result = route_genre(args.goal, monetization=args.monetization)

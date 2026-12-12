@@ -2045,6 +2045,66 @@
         "clean": true,
         "order_first": "screw"
       }
+    },
+    {
+      "check": {
+        "bpm": 115,
+        "idea": "young woman hotel room window selfie, black crop top and grey jeans, phone swings down to her hand on the waistband then arcs back to her face",
+        "seconds": 8
+      },
+      "expect": {
+        "beat_interval": 0.5217,
+        "clean": true,
+        "min_segments": 14,
+        "negatives_contains": [
+          "no bent or warped window frames",
+          "no auto-leveled horizon",
+          "no phone body blocking the frame",
+          "no extra fingers"
+        ],
+        "trajectory": "selfie_whip_arc"
+      },
+      "id": "v26-shotspec-selfie-beats",
+      "kind": "shotspec"
+    },
+    {
+      "check": {
+        "bpm": 100,
+        "idea": "woman in a dressing room taking a mirror selfie, clothes rack beside her",
+        "seconds": 6
+      },
+      "expect": {
+        "clean": true,
+        "min_segments": 10,
+        "negatives_absent": [
+          "no bent or warped window frames",
+          "no reversed or uphill water flow"
+        ],
+        "negatives_contains": [
+          "the reflection must match the subject's motion exactly"
+        ]
+      },
+      "id": "v26-shotspec-mirror-negative",
+      "kind": "shotspec"
+    },
+    {
+      "check": {
+        "bpm": 120,
+        "idea": "a ceramic vase on a wooden table, camera orbits around it",
+        "seconds": 5
+      },
+      "expect": {
+        "beat_interval": 0.5,
+        "clean": true,
+        "min_segments": 8,
+        "negatives_absent": [
+          "no phone body blocking the frame",
+          "no auto-leveled horizon"
+        ],
+        "trajectory": "push_orbit"
+      },
+      "id": "v26-shotspec-orbit-coverage",
+      "kind": "shotspec"
     }
   ],
   "description": "PromptForge regression evals. Run: promptforge eval (or promptforge eval --file evals/cases.json). Each case asserts score ranges, required phrases or warning triggers against the real generators; CI runs the suite on every push.",

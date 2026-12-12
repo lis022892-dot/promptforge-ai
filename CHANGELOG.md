@@ -1,5 +1,62 @@
 # Changelog
 
+## 2.6.0 — 2026-12-12
+
+The single-shot release. The storyboard layer always knew how
+shots join; now it also specifies what happens *inside* one
+continuous shot. A side-by-side study against a hand-written
+second-by-second selfie prompt showed the gaps: no intra-shot
+timeline, camera moves as labels instead of trajectories, no
+beat map, generic negatives, no perception staging — plus two
+template-fill defects on single-shot boards (Want/Need spine
+fill, an exterior dusk rig on an indoor selfie). All six are
+closed here; multi-shot boards are byte-for-byte unaffected in
+behaviour.
+
+- **Shot spec** (new `shotspec.py`): `shot_spec(idea, seconds,
+  camera_path=, bpm=, elements=)` cuts one shot into 0.3–0.6s
+  segments with timecodes; every segment states the frame
+  content and a perception line (what the viewer feels first,
+  what they recognise second). Five named camera trajectories
+  (`selfie_whip_arc`, `push_orbit`, `dolly_reveal`,
+  `whip_pan_settle`, `orbit_rise`) carry path-verb chains,
+  roll/pitch travel, speed-following motion blur and near/far
+  parallax sentences; auto-selection from idea cues is
+  deterministic. `format_shot_spec` renders the paste-ready
+  prompt text; `validate_shot_spec` self-checks coverage,
+  segment band, beat arithmetic and turn alignment.
+- **Beat map**: beat timestamps from BPM (`offset + k·60/BPM`),
+  turn points aligned to the nearest beat, segment boundaries
+  snapped onto the beat when the shift is ≤0.12s and both
+  neighbours stay in band; `bpm=None` uses a marked assumed
+  120 BPM grid.
+- **Element-derived negatives**: eight elements
+  (`window_frame`, `camera_roll`, `close_fabric`, `mirror`,
+  `phone_selfie`, `water`, `text_surface`, `hands_closeup`)
+  map to the concrete failure each invites; detection from
+  idea cues plus trajectory defaults; generic negatives kept
+  at the tail.
+- **Light zones**: light written as zones the camera crosses
+  (window side → crossing → interior), brightness and skin
+  tone shifting gradually, never in a jump.
+- **Storyboard integration**: single-shot boards carry
+  `board["shot_spec"]`, render a Shot spec section, and use
+  the element-derived negative. Two fill defects fixed on the
+  single-shot path only: the Want/Need narrative fill is
+  replaced by one honest shot-intent line (story sentence and
+  opening/final images derived from the spec's first/last
+  segments), and indoor ideas get a window-daylight rig
+  instead of the genre fallback's exterior dusk.
+- **CLI/MCP**: `promptforge shotspec "<idea>" [--seconds]
+  [--bpm] [--trajectory] [--elements] [--format md|json]`;
+  MCP `shot_spec` (33 tools total).
+- **Evals/tests**: 3 shot-spec eval cases (136 total);
+  `tests/test_shotspec.py` covers coverage, band, beat math,
+  alignment, negative triggering/non-triggering, trajectory
+  selection, single-shot integration and multi-shot
+  regression. Version assertions updated (2.5.0 → 2.6.0,
+  32 → 33 tools, 133 → 136 eval cases).
+
 ## 2.5.0 — 2026-12-12
 
 The parameter release. Specs now carry numbers, not adjectives —

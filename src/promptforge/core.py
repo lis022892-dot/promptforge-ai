@@ -2036,6 +2036,36 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
         segment=("seg2" if cont else narrative_segment),
         inherited=(dict(cont["narrative"]) if cont.get("narrative") else None),
         prev_seconds=float(cont.get("prev_seconds") or 0.0))
+    # Single-shot spec (v2.6): a one-shot board carries the
+    # second-by-second shot spec, and its narrative spine is
+    # rewritten from template fill ("wants one clear change to
+    # happen on screen") to the honest intent of the shot: the
+    # camera move itself is the event. Multi-shot boards keep
+    # the v1.7 spine untouched.
+    single_spec = None
+    if shots == 1 and not cont:
+        from .shotspec import shot_spec as _shot_spec
+        single_spec = _shot_spec(idea, float(total_seconds))
+        _segs = single_spec["segments"]
+        narrative["story_sentence"] = (
+            f"{single_spec['subject']} in one unbroken "
+            f"{single_spec['trajectory_label']} shot; the "
+            "camera travels, returns, and the last frame "
+            "re-reads the first.")
+        narrative["want"] = single_spec["intent"]
+        narrative["need"] = (
+            "underneath, the viewer must read one continuous "
+            "camera gesture — closeness, detail, then the "
+            "face — with no cut to hide behind")
+        narrative["opening_image"] = (
+            f"{single_spec['subject']} — {_segs[0]['content']}")
+        narrative["final_image"] = (
+            f"{single_spec['subject']} — {_segs[-1]['content']}")
+        if isinstance(narrative.get("hook"), dict):
+            narrative["hook"]["open_loop"] = (
+                f"will the {single_spec['trajectory_label']} "
+                "move complete — and what does the final frame "
+                "reveal that the first one hid?")
     # Asset registry (v1.1 numbering, v1.9 registry fields): one
     # character, one scene, one signature prop per board, numbered
     # once and referenced by every shot, so a multi-segment project
@@ -2123,6 +2153,30 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
     _fill = "no other fill light; anything not listed here does not light the scene"
     lights = {"setting": _rig["setting"], "key": _rig["key"],
               "points": list(_rig["points"]), "fill": _fill}
+    # Indoor lighting guard (v2.6, single-shot path only): an
+    # indoor idea must not inherit an exterior rig — the v2.5
+    # board for a hotel-room selfie shipped "open exterior at
+    # dusk" because the general genre falls back to the epic
+    # rig. Indoor single shots get a window-daylight rig;
+    # multi-shot boards keep the genre rig verbatim.
+    if shots == 1 and not cont.get("lights"):
+        from .shotspec import is_indoor as _is_indoor
+        _exteriorish = any(
+            cue in lights["setting"]
+            for cue in ("exterior", "street", "alley",
+                        "horizon", "golden-hour"))
+        if _exteriorish and _is_indoor(idea):
+            lights = {
+                "setting": "daylit interior beside a large "
+                           "window, pale walls, lived-in room "
+                           "depth behind",
+                "key": "soft daylight through the window from "
+                       "frame-left, bright and slightly warm, "
+                       "falling off into the room",
+                "points": ["the window itself, near-white at "
+                           "its brightest",
+                           "a soft bounce off the pale wall"],
+                "fill": _fill}
     if cont.get("lights"):
         prev_lights = cont["lights"]
         if not cont.get("time_skip"):
@@ -2590,6 +2644,13 @@ def make_storyboard(idea: str, total_seconds: int = 25, shots: int = 5, platform
         "version": "storyboard-grammar v2",
         "problems": validate_storyboard_grammar(board),
     }
+    # Single-shot spec (v2.6): attach the second-by-second
+    # spec and replace the generic negative with the
+    # element-derived one (generic items kept at the tail).
+    if single_spec is not None:
+        board["shot_spec"] = single_spec
+        board["shots"][0]["negative_prompt"] = "; ".join(
+            single_spec["negatives"])
     # Stage traceability (v1.9): every board says which stage made
     # it and which director review round it is on.
     from .meta import stamp as _stamp
@@ -2649,15 +2710,23 @@ def to_markdown(board: dict) -> str:
                   f"value: {nv.get('value_name', '')} | narrative score: "
                   f"{_rep['score']}/100 ({_rep['verdict']})"
                   + (" — BLOCKED" if _rep.get("blocked") else ""),
-                  f"- Want: {nv.get('want', '')}",
-                  f"- Need: {nv.get('need', '')}"]
-        if nv.get("shape") == "kishotenketsu":
-            lines.append(f"- Reframe: {nv.get('reframe', '')}")
+                  ]
+        if board.get("shot_spec"):
+            # Single-shot (v2.6): no Want/Need spine fill —
+            # one honest intent line instead.
+            lines.append(
+                f"- Shot intent: "
+                f"{board['shot_spec'].get('intent', '')}")
         else:
-            lines.append(f"- Obstacle: {nv.get('obstacle', '')}")
-        lines += [f"- Stakes: {nv.get('stakes', '')}",
-                  f"- Turn: {nv.get('turn', '')}",
-                  f"- Opening image: {nv.get('opening_image', '')}",
+            lines += [f"- Want: {nv.get('want', '')}",
+                      f"- Need: {nv.get('need', '')}"]
+            if nv.get("shape") == "kishotenketsu":
+                lines.append(f"- Reframe: {nv.get('reframe', '')}")
+            else:
+                lines.append(f"- Obstacle: {nv.get('obstacle', '')}")
+            lines += [f"- Stakes: {nv.get('stakes', '')}",
+                      f"- Turn: {nv.get('turn', '')}"]
+        lines += [f"- Opening image: {nv.get('opening_image', '')}",
                   f"- Final image: {nv.get('final_image', '')}"]
         _hook = nv.get("hook") or {}
         if _hook:
@@ -2721,6 +2790,10 @@ def to_markdown(board: dict) -> str:
             ch = s["choreography"]
             lines.append(f"- Choreography: bar {ch['bar']} counts {ch['counts']} — {ch['phrase']}")
         lines.append("")
+    if board.get("shot_spec"):
+        from .shotspec import format_shot_spec as _fmt_spec
+        lines += ["## Shot spec (v2.6 single-shot)", "",
+                  "```", _fmt_spec(board["shot_spec"]), "```", ""]
     if board.get("tail_frame"):
         tf = board["tail_frame"]
         lines += ["## Tail frame (action cut point)", ""]

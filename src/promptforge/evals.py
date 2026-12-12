@@ -612,6 +612,52 @@ def _run_case(case: dict) -> list[str]:
                     f"{spec['order'][0]!r} != "
                     f"{expect['order_first']!r}")
 
+    elif kind == "shotspec":
+        # v2.6 layer: single-shot spec. check carries the
+        # shot_spec arguments; expect asserts trajectory,
+        # coverage, segment band, beat alignment and the
+        # element-derived negatives.
+        from .shotspec import shot_spec, validate_shot_spec
+        check = case.get("check", {})
+        spec = shot_spec(
+            check.get("idea", ""), float(check.get("seconds", 8)),
+            camera_path=check.get("trajectory"),
+            bpm=check.get("bpm"),
+            elements=check.get("elements"))
+        if expect.get("trajectory") and \
+                spec["trajectory"] != expect["trajectory"]:
+            failures.append(
+                f"shotspec {case.get('id')}: trajectory "
+                f"{spec['trajectory']!r} != "
+                f"{expect['trajectory']!r}")
+        if len(spec["segments"]) < expect.get("min_segments", 1):
+            failures.append(
+                f"shotspec {case.get('id')}: "
+                f"{len(spec['segments'])} segments < "
+                f"{expect.get('min_segments', 1)}")
+        neg_text = "; ".join(spec["negatives"])
+        for phrase in expect.get("negatives_contains", []):
+            if phrase not in neg_text:
+                failures.append(
+                    f"shotspec {case.get('id')}: negatives "
+                    f"missing {phrase!r}")
+        for phrase in expect.get("negatives_absent", []):
+            if phrase in neg_text:
+                failures.append(
+                    f"shotspec {case.get('id')}: negatives "
+                    f"must not contain {phrase!r}")
+        findings = validate_shot_spec(spec)
+        if expect.get("clean") and findings:
+            failures.append(
+                f"shotspec {case.get('id')}: expected clean, "
+                f"got {[f['rule'] for f in findings]}")
+        if expect.get("beat_interval") is not None:
+            got = spec["beat_map"]["interval_s"]
+            if abs(got - expect["beat_interval"]) > 0.001:
+                failures.append(
+                    f"shotspec {case.get('id')}: beat interval "
+                    f"{got} != {expect['beat_interval']}")
+
     else:
         failures.append(f"unknown case kind {kind!r}")
     return failures
