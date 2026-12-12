@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.6.1 — 2026-12-12
+
+Patch release from a full bug hunt (every defect reproduced
+before fixing; 29 new regression tests, suite 864 → 893).
+
+- **shotspec input validation** (`shotspec.py`): `seconds` and
+  `bpm` now must be finite and bounded (seconds ≤ 3600,
+  bpm ≤ 1000, beat map capped at 100k beats). Previously
+  `--bpm inf` / `--seconds inf` hung forever, huge values
+  OOM'd, and `--bpm nan` emitted invalid JSON — the MCP
+  `shot_spec` tool could be hung the same way via an
+  `Infinity` literal. All now raise `ValueError` (CLI exit 2,
+  MCP error reply).
+- **realism physics validation** (`realism.py`): gravity
+  scale, friction and damping must be finite and ≥ 0;
+  `nan`/negative values previously produced nonsense output
+  such as "gravity xnan".
+- **Graceful CLI errors** (`cli.py`): `lint-prompt`,
+  `compare` and `realism --prompt` no longer dump raw
+  tracebacks on missing paths or out-of-range values; they
+  match the other subcommands (`promptforge: ...`, exit 2).
+
 ## 2.6.0 — 2026-12-12
 
 The single-shot release. The storyboard layer always knew how
